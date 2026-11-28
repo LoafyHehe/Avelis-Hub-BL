@@ -2,6 +2,17 @@
 
 Avelis Hub BL is an Android-only **BONELAB code mod** for standalone Meta Quest. It adds a page to BoneLib’s existing Bone Menu and an interactive **wrist-attached** VR panel styled in deep obsidian glass with specular hairline rims, monochrome Lucide icons, subtle procedural UI audio (`UnityEngine.AudioModule`), and an onboarding setup flow for **language** and **handedness** (Right-Handed or Left-Handed). Everything works in both Solo and **LabFusion** multiplayer sessions, with networked spawning automatically routed through `LabFusion.RPC.NetworkAssetSpawner`.
 
+## In-Game Preview (v0.4.0)
+
+**1. Onboarding Intro — Language Selection (Left Wrist)**  
+![Avelis Hub BL v0.4.0 Step 1 Language Selector on Left Wrist](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132651_5d2d322c.jpg)
+
+**2. Onboarding Intro — Dominant Hand & Wrist Anchor**  
+![Avelis Hub BL v0.4.0 Step 2 Handedness & Wrist Anchor Setup](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132703_36eecdaf.jpg)
+
+**3. Left-Wrist Hub — Obsidian Dark UI & Fusion Ops**  
+![Avelis Hub BL v0.4.0 Left-Wrist Obsidian Hub Interface](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132714_d3c19508.jpg)
+
 ## Install on Quest
 
 1. Back up your BONELAB data and OBBs before patching. Patch and launch BONELAB with **LemonLoader 0.6.5.1**, grant its requested file permissions, and let the first run finish.
