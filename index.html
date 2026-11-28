@@ -1238,7 +1238,7 @@
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.1" download="AvelisHubBL-source.zip">Download Source</a>
+      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.6.0" download="AvelisHubBL-source.zip">Download Source</a>
     </div>
   </header>
 
@@ -1255,11 +1255,11 @@
             <span aria-hidden="true">·</span>
             <span>Solo &amp; LabFusion</span>
             <span aria-hidden="true">·</span>
-            <span>v0.5.1</span>
+            <span>v0.6.0</span>
           </div>
           <h1>Dark obsidian wrist glass, calibrated to your hand.</h1>
           <p>
-            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with Quest-optimized Drawing ESP visuals (chams, boxes, health bars, tools &amp; distance), no-BodyLog avatar swapping, height override, lobby level switching, and Host Fusion locks.
+            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with Solo &amp; Fusion God Mode, Fusion-safe reserve ammo &amp; pouch fill, ragdoll &amp; hand unstuck recovery, strength/vitality multipliers, Quest-optimized Drawing ESP visuals, favorite spawn crates, and lobby spawn rule checks.
           </p>
         </div>
         <div class="hero-actions">
@@ -1295,7 +1295,7 @@
           <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
             <div class="intro-kicker-row">
               <span class="intro-kicker">AVELIS HUB BL</span>
-              <span class="vr-version">Quest · 0.5.1</span>
+              <span class="vr-version">Quest · 0.6.0</span>
             </div>
             <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
             <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub BL · Wrist Command</p>
@@ -1310,7 +1310,7 @@
           <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
             <div class="rail-brand">
               <div class="rail-title">Avelis Hub BL</div>
-              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.5.1</div>
+              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.6.0</div>
             </div>
             <div class="rail-nav" id="rail-nav"></div>
           </aside>
@@ -1319,9 +1319,9 @@
             <div class="vr-header">
               <div>
                 <h2 class="vr-heading" id="panel-heading">Player</h2>
-                <p class="vr-caption" id="panel-caption">Health, avatar swapper, height override and local rig</p>
+                <p class="vr-caption" id="panel-caption">God mode, rig recovery, stats, avatar swapper and height</p>
               </div>
-              <div class="vr-version">Quest · 0.5.1</div>
+              <div class="vr-version">Quest · 0.6.0</div>
             </div>
 
             <div class="vr-rows" id="panel-rows"></div>
@@ -1414,19 +1414,19 @@
       <div class="section-head">
         <div class="section-kicker">Source &amp; Release Artifacts</div>
         <h2>Build the updated Quest DLL</h2>
-        <p><code>AvelisHubBL-source.zip</code> includes the v0.5.1 Quest ESP crash fix, wrist-anchored obsidian UI, Quest-optimized Drawing ESP Visuals tab, no-BodyLog Avatar Swapper &amp; Height Override, Lobby Level Switcher, Host Dev Tools &amp; Constrainer Locks, and Mute All voice controls.</p>
+        <p><code>AvelisHubBL-source.zip</code> includes v0.6.0 Solo &amp; Fusion God Mode fixes, Fusion-safe 2000× reserve pouch stocking, Ragdoll &amp; Unstuck hand recovery, Strength &amp; Vitality multipliers, favorite spawn crates &amp; paced bursts, saved position checkpoints, and lobby spawn rule inspection.</p>
       </div>
       <div class="grid-2">
         <div class="obsidian-card">
           <h3>Release Downloads</h3>
           <p>Download the updated C# source archive, inspect checksums, or build with GitHub Actions.</p>
           <div class="download-strip">
-            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.1" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
+            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.6.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
             <a class="btn-ghost" href="/AvelisHubBL.dll" download>Repository DLL</a>
             <a class="btn-ghost" href="/README.txt">Install Guide</a>
           </div>
           <p style="margin-top: 14px; font-size: 13px; color: var(--text-quiet);">
-            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.5.1 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
+            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.6.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
           </p>
         </div>
         <div class="obsidian-card">
@@ -1501,7 +1501,7 @@
 
     const DEFAULTS = {
       god: false, reserve: false, magazine: false, recoil: false, freeze: false,
-      jump: 1, speed: 1, damage: 1, fireRate: 1, reload: false,
+      strength: 1, vitality: 1, jump: 1, speed: 1, damage: 1, fireRate: 1, reload: false,
       customHeight: false, avatarHeight: 1.7,
       flight: false, flySpeed: 4, noclip: false, teleport: 5,
       gravity: 1, timeScale: 1,
@@ -1592,10 +1592,13 @@
       avatarQuery: '',
       levelQuery: '',
       categoryIndex: 0,
-      categories: ['All', 'Props', 'Weapons', 'NPCs'],
+      categories: ['All', 'Favorites', 'Props', 'Weapons', 'NPCs'],
+      favorites: ['SLZ.BONELAB.Spawnable.Ford'],
       crateIndex: 0,
       avatarIndex: 0,
       levelIndex: 0,
+      ragdolled: false,
+      savedPos: null,
       tracked: ['Ford (NPC) #1'],
       trackedIndex: 0,
       fusionActive: true,
@@ -1649,14 +1652,24 @@
     function filteredCrates() {
       const cat = state.categories[state.categoryIndex];
       const q = state.query.trim().toLowerCase();
-      return CRATES.filter(c => (cat === 'All' || c.category === cat) && (!q || c.name.toLowerCase().includes(q) || c.barcode.toLowerCase().includes(q)));
+      return CRATES.filter(c => {
+        const catOk = cat === 'All' || (cat === 'Favorites' ? state.favorites.includes(c.barcode) : c.category === cat);
+        return catOk && (!q || c.name.toLowerCase().includes(q) || c.barcode.toLowerCase().includes(q));
+      });
+    }
+
+    function selectedCrateObj() {
+      const list = filteredCrates();
+      if (!list.length) return null;
+      const idx = Math.max(0, Math.min(state.crateIndex, list.length - 1));
+      return list[idx];
     }
 
     function selectedCrateLabel() {
-      const list = filteredCrates();
-      if (!list.length) return 'No matching crates';
-      const idx = Math.max(0, Math.min(state.crateIndex, list.length - 1));
-      return list[idx].name;
+      const c = selectedCrateObj();
+      if (!c) return 'No matching crates';
+      const star = state.favorites.includes(c.barcode) ? '★ ' : '';
+      return star + c.name;
     }
 
     function selectedTrackedLabel() {
@@ -1692,14 +1705,21 @@
     const SECTIONS = [
       {
         id: 'player', title: 'Player', icon: ICONS.player,
-        caption: 'Health, avatar swapper, height override and local rig',
+        caption: 'God mode, rig recovery, stats, avatar swapper and height',
         rows: [
-          { type: 'toggle', key: 'god', title: 'God mode' },
-          { type: 'action', title: 'Restore health', run: () => 'Health restored.' },
-          { type: 'toggle', key: 'reserve', title: 'Infinite reserve ammo' },
-          { type: 'toggle', key: 'magazine', title: 'Infinite magazine' },
-          { type: 'toggle', key: 'recoil', title: 'No recoil' },
-          { type: 'locked', title: 'No fall damage', detail: 'No verified fall-only hook' },
+          { type: 'toggle', key: 'god', title: 'God mode (Solo & Fusion)' },
+          { type: 'action', title: 'Restore health', run: () => state.fusionActive ? 'Health restored (Fusion).' : 'Health restored.' },
+          {
+            type: 'action', title: 'Ragdoll / Unragdoll',
+            detail: () => state.ragdolled ? 'Ragdolled' : 'Standing',
+            run: () => {
+              state.ragdolled = !state.ragdolled;
+              return state.ragdolled ? 'Ragdolled local player.' : 'Unragdolled local player.';
+            }
+          },
+          { type: 'action', title: 'Unstuck hands & posture', run: () => { state.ragdolled = false; return 'Hands detached and rig posture reset.'; } },
+          { type: 'slider', key: 'strength', title: 'Strength multiplier', min: 0.5, max: 4, step: 0.25 },
+          { type: 'slider', key: 'vitality', title: 'Vitality multiplier', min: 0.5, max: 4, step: 0.25 },
           { type: 'slider', key: 'jump', title: 'Jump multiplier', min: 1, max: 4, step: 0.25 },
           { type: 'slider', key: 'speed', title: 'Speed multiplier', min: 0.5, max: 3, step: 0.25 },
           { type: 'toggle', key: 'freeze', title: 'Freeze player' },
@@ -1733,20 +1753,29 @@
           },
           { type: 'action', title: 'Reset avatar override', run: () => 'Avatar override cleared.' },
           { type: 'toggle', key: 'customHeight', title: 'Custom avatar height' },
-          { type: 'slider', key: 'avatarHeight', title: 'Avatar height (m)', min: 0.4, max: 3.5, step: 0.1 }
+          { type: 'slider', key: 'avatarHeight', title: 'Avatar height (m)', min: 0.4, max: 3.5, step: 0.1 },
+          {
+            type: 'action', title: 'Reset player overrides',
+            run: () => {
+              Object.assign(state.settings, { god: false, strength: 1, vitality: 1, jump: 1, speed: 1, freeze: false, customHeight: false, avatarHeight: 1.7 });
+              state.ragdolled = false;
+              return 'Player stats, movement, avatar height and gravity restored.';
+            }
+          }
         ]
       },
       {
         id: 'weapons', title: 'Weapons', icon: ICONS.weapons,
-        caption: 'Tools for compatible weapons held by the local player',
+        caption: 'Fusion-safe ammo reserves, ballistics and weapon inspector',
         rows: [
           { type: 'toggle', key: 'reserve', title: 'Infinite reserve ammo' },
-          { type: 'toggle', key: 'magazine', title: 'Infinite magazine' },
+          { type: 'action', title: 'Fill ammo reserves (2000×)', run: () => 'Ammo reserves stocked to 2000 (Light / Med / Heavy).' },
+          { type: 'toggle', key: 'magazine', title: 'Infinite magazine (Solo/Host)' },
+          { type: 'toggle', key: 'reload', title: 'Refill empty magazine' },
           { type: 'toggle', key: 'recoil', title: 'No recoil' },
           { type: 'slider', key: 'damage', title: 'Damage multiplier', min: 0.25, max: 4, step: 0.25 },
           { type: 'slider', key: 'fireRate', title: 'Fire rate multiplier', min: 1, max: 3, step: 0.25 },
-          { type: 'toggle', key: 'reload', title: 'Refill empty magazine' },
-          { type: 'action', title: 'Inspect held weapon', run: () => 'Right hand: MK18 Sabrelake (30/30 · 750 RPM).' },
+          { type: 'action', title: 'Inspect weapon & ammo', run: () => 'MK18 Sabrelake: 30 rds | 750 RPM · Pouch L:2000 M:2000 H:2000' },
           {
             type: 'action', title: 'Reset weapon overrides',
             run: () => {
@@ -1758,7 +1787,7 @@
       },
       {
         id: 'spawning', title: 'Spawning', icon: ICONS.spawning,
-        caption: 'Solo & Fusion asset spawning and mass bursts',
+        caption: 'Solo & Fusion asset spawning, favorites and paced bursts',
         rows: [
           {
             type: 'action', title: 'Next crate category',
@@ -1767,6 +1796,25 @@
               state.categoryIndex = (state.categoryIndex + 1) % state.categories.length;
               state.crateIndex = 0;
               return `Category: ${state.categories[state.categoryIndex]}`;
+            }
+          },
+          {
+            type: 'action', title: 'Pin / unpin favorite crate',
+            detail: () => {
+              const c = selectedCrateObj();
+              if (!c) return `${state.favorites.length} saved`;
+              return state.favorites.includes(c.barcode) ? '★ Pinned' : `Pin (${state.favorites.length} saved)`;
+            },
+            run: () => {
+              const c = selectedCrateObj();
+              if (!c) return 'No crate selected.';
+              const idx = state.favorites.indexOf(c.barcode);
+              if (idx >= 0) {
+                state.favorites.splice(idx, 1);
+                return `Removed ${c.name} from Favorites.`;
+              }
+              state.favorites.push(c.barcode);
+              return `Pinned ${c.name} to Favorites.`;
             }
           },
           { type: 'action', title: 'Refresh warehouse', detail: () => `${CRATES.length} crates indexed`, run: () => 'Warehouse refreshed.' },
@@ -1839,6 +1887,15 @@
               return `${spawnVerb(10)} ${label} from above.`;
             }
           },
+          {
+            type: 'action', title: 'Despawn aimed prop',
+            run: () => {
+              if (!state.tracked.length) return 'Aim at a prop or NPC to despawn it.';
+              const removed = state.tracked.pop();
+              state.trackedIndex = Math.max(0, Math.min(state.trackedIndex, state.tracked.length - 1));
+              return `Despawned ${removed}.`;
+            }
+          },
           { type: 'slider', key: 'spawnDistance', title: 'Distance (m)', min: 1, max: 10, step: 0.5 },
           { type: 'slider', key: 'spawnCount', title: 'Quantity', min: 1, max: 20, step: 1 },
           { type: 'slider', key: 'spawnYaw', title: 'Yaw (degrees)', min: -180, max: 180, step: 15 },
@@ -1895,13 +1952,26 @@
       },
       {
         id: 'movement', title: 'Movement', icon: ICONS.movement,
-        caption: 'Left stick moves in flight; right stick lifts or lowers',
+        caption: 'Flight, noclip, aim teleport and saved position checkpoints',
         rows: [
           { type: 'toggle', key: 'flight', title: 'Flight' },
           { type: 'slider', key: 'flySpeed', title: 'Flight speed (m/s)', min: 1, max: 12, step: 0.5 },
           { type: 'toggle', key: 'noclip', title: 'Noclip' },
           { type: 'action', title: 'Teleport to aim', run: () => 'Teleported.' },
           { type: 'slider', key: 'teleport', title: 'Teleport range (m)', min: 1, max: 25, step: 1 },
+          {
+            type: 'action', title: 'Save position',
+            detail: () => state.savedPos || 'No position saved',
+            run: () => {
+              state.savedPos = 'Saved (2.4, 1.1, -4.8)';
+              return 'Saved position (2.4, 1.1, -4.8).';
+            }
+          },
+          {
+            type: 'action', title: 'Return to saved position',
+            detail: () => state.savedPos || 'No position saved',
+            run: () => state.savedPos ? 'Teleported to saved checkpoint.' : 'Save a position first.'
+          },
           { type: 'slider', key: 'speed', title: 'Speed multiplier', min: 0.5, max: 3, step: 0.25 },
           { type: 'slider', key: 'jump', title: 'Jump multiplier', min: 1, max: 4, step: 0.25 },
           { type: 'slider', key: 'gravity', title: 'Gravity multiplier', min: 0.25, max: 2, step: 0.25 }
@@ -1909,7 +1979,7 @@
       },
       {
         id: 'world', title: 'World', icon: ICONS.world,
-        caption: 'Level switcher, prop physics and NPC controls',
+        caption: 'Level switcher, prop physics and nearby cleanup',
         rows: [
           { type: 'search', searchMode: 'levels', title: 'Search level crate', detail: () => state.levelQuery || 'All levels' },
           {
@@ -1951,6 +2021,7 @@
           { type: 'action', title: 'Launch aimed/selected prop', run: () => `Launched ${selectedTrackedLabel()} forward.` },
           { type: 'action', title: 'Bring props to aim', run: () => 'Brought props to aim.' },
           { type: 'action', title: 'Scatter nearby props', run: () => 'Scattered nearby props.' },
+          { type: 'action', title: 'Clear nearby loose props', run: () => 'Cleared nearby loose props.' },
           { type: 'action', title: 'Freeze tracked NPCs', run: () => 'Tracked NPCs frozen.' },
           { type: 'action', title: 'Unfreeze tracked NPCs', run: () => 'Tracked NPCs unfrozen.' },
           {
@@ -2013,7 +2084,7 @@
       },
       {
         id: 'utilities', title: 'Fusion Ops', icon: ICONS.utilities,
-        caption: 'Attribution, avatar steal, lobby locks and mute controls',
+        caption: 'Lobby status, compatibility checks, attribution and moderation',
         rows: [
           {
             type: 'action', title: 'Fusion status', detail: fusionStatusLabel,
@@ -2021,6 +2092,20 @@
               state.fusionActive = !state.fusionActive;
               return fusionStatusLabel();
             }
+          },
+          {
+            type: 'action', title: 'Check spawn & lobby rules',
+            run: () => {
+              if (!state.fusionActive) return 'Solo mode · All local warehouse spawns allowed.';
+              const dev = state.devToolsLocked ? 'OWNER' : 'DEFAULT';
+              const c = selectedCrateObj();
+              const crateStatus = c ? ` · ${c.name}: Fusion OK` : '';
+              return `Spawning: Allowed (DevTools=${dev}) · Mortality=ON · Knockout=OFF${crateStatus}`;
+            }
+          },
+          {
+            type: 'action', title: 'Clear blind / knockout screen',
+            run: () => 'Cleared Vision blind and knockout overlay.'
           },
           {
             type: 'action', title: 'Cycle Fusion player', detail: selectedFusionPlayer,
@@ -2146,7 +2231,7 @@
             type: 'action', title: 'Ban Fusion player', detail: selectedFusionPlayer,
             run: () => state.fusionActive ? `Banned ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
-          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.5.1 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
+          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.6.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
           { type: 'action', title: 'Controller help', run: controlHint }
         ]
       },
@@ -2497,7 +2582,7 @@
       const wristText = isRightWrist() ? 'Right Wrist' : 'Left Wrist';
       const triggerText = state.settings.leftHanded ? 'Left Trigger' : 'Right Trigger';
       stageWristBadgeEl.textContent = `${wristText} · ${triggerText}`;
-      railSubtitleEl.textContent = `${wristText} · v0.5.1`;
+      railSubtitleEl.textContent = `${wristText} · v0.6.0`;
       skipIntroBtn.style.display = state.introMode ? 'inline-flex' : 'none';
       replayIntroBtn.style.display = state.introMode ? 'none' : 'inline-flex';
 
