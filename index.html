@@ -1238,7 +1238,7 @@
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.0" download="AvelisHubBL-source.zip">Download Source</a>
+      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.1" download="AvelisHubBL-source.zip">Download Source</a>
     </div>
   </header>
 
@@ -1255,7 +1255,7 @@
             <span aria-hidden="true">·</span>
             <span>Solo &amp; LabFusion</span>
             <span aria-hidden="true">·</span>
-            <span>v0.5.0</span>
+            <span>v0.5.1</span>
           </div>
           <h1>Dark obsidian wrist glass, calibrated to your hand.</h1>
           <p>
@@ -1295,7 +1295,7 @@
           <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
             <div class="intro-kicker-row">
               <span class="intro-kicker">AVELIS HUB BL</span>
-              <span class="vr-version">Quest · 0.5.0</span>
+              <span class="vr-version">Quest · 0.5.1</span>
             </div>
             <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
             <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub BL · Wrist Command</p>
@@ -1310,7 +1310,7 @@
           <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
             <div class="rail-brand">
               <div class="rail-title">Avelis Hub BL</div>
-              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.5.0</div>
+              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.5.1</div>
             </div>
             <div class="rail-nav" id="rail-nav"></div>
           </aside>
@@ -1321,7 +1321,7 @@
                 <h2 class="vr-heading" id="panel-heading">Player</h2>
                 <p class="vr-caption" id="panel-caption">Health, avatar swapper, height override and local rig</p>
               </div>
-              <div class="vr-version">Quest · 0.5.0</div>
+              <div class="vr-version">Quest · 0.5.1</div>
             </div>
 
             <div class="vr-rows" id="panel-rows"></div>
@@ -1414,19 +1414,19 @@
       <div class="section-head">
         <div class="section-kicker">Source &amp; Release Artifacts</div>
         <h2>Build the updated Quest DLL</h2>
-        <p><code>AvelisHubBL-source.zip</code> includes the v0.5.0 wrist-anchored obsidian UI, Quest-optimized Drawing ESP Visuals tab, no-BodyLog Avatar Swapper &amp; Height Override, Lobby Level Switcher, Host Dev Tools &amp; Constrainer Locks, and Mute All voice controls.</p>
+        <p><code>AvelisHubBL-source.zip</code> includes the v0.5.1 Quest ESP crash fix, wrist-anchored obsidian UI, Quest-optimized Drawing ESP Visuals tab, no-BodyLog Avatar Swapper &amp; Height Override, Lobby Level Switcher, Host Dev Tools &amp; Constrainer Locks, and Mute All voice controls.</p>
       </div>
       <div class="grid-2">
         <div class="obsidian-card">
           <h3>Release Downloads</h3>
           <p>Download the updated C# source archive, inspect checksums, or build with GitHub Actions.</p>
           <div class="download-strip">
-            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
+            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.1" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
             <a class="btn-ghost" href="/AvelisHubBL.dll" download>Repository DLL</a>
             <a class="btn-ghost" href="/README.txt">Install Guide</a>
           </div>
           <p style="margin-top: 14px; font-size: 13px; color: var(--text-quiet);">
-            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.5.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
+            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.5.1 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
           </p>
         </div>
         <div class="obsidian-card">
@@ -1994,7 +1994,7 @@
         caption: 'Quest-optimized ESP: chams, boxes, HP, tools & distance',
         rows: [
           { type: 'toggle', key: 'espEnabled', title: 'ESP enabled' },
-          { type: 'toggle', key: 'espChams', title: 'Chams (through walls)' },
+          { type: 'toggle', key: 'espChams', title: 'Player Chams (unlit glow)' },
           { type: 'toggle', key: 'espBoxes', title: '2D Boxes' },
           { type: 'toggle', key: 'espCornerBoxes', title: 'Corner-only boxes' },
           { type: 'toggle', key: 'espNames', title: 'Name tags' },
@@ -2146,7 +2146,7 @@
             type: 'action', title: 'Ban Fusion player', detail: selectedFusionPlayer,
             run: () => state.fusionActive ? `Banned ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
-          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.5.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
+          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.5.1 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
           { type: 'action', title: 'Controller help', run: controlHint }
         ]
       },
@@ -2497,7 +2497,7 @@
       const wristText = isRightWrist() ? 'Right Wrist' : 'Left Wrist';
       const triggerText = state.settings.leftHanded ? 'Left Trigger' : 'Right Trigger';
       stageWristBadgeEl.textContent = `${wristText} · ${triggerText}`;
-      railSubtitleEl.textContent = `${wristText} · v0.5.0`;
+      railSubtitleEl.textContent = `${wristText} · v0.5.1`;
       skipIntroBtn.style.display = state.introMode ? 'inline-flex' : 'none';
       replayIntroBtn.style.display = state.introMode ? 'none' : 'inline-flex';
 
