@@ -3,31 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Avelis Hub BL brings Solo and LabFusion tools to BONELAB on standalone Meta Quest through Bone Menu and a dark obsidian glass VR panel with Right Trigger selection.">
+  <meta name="description" content="Avelis Hub BL brings Solo and LabFusion tools to BONELAB on standalone Meta Quest through Bone Menu and a dark wrist-attached obsidian glass VR panel.">
   <meta property="og:site_name" content="Avelis Hub BL">
   <meta property="og:title" content="Avelis Hub BL">
-  <meta property="og:description" content="A Quest BONELAB mod with full LabFusion support, mass spawning, Bone Menu integration, and a dark obsidian spatial glass VR panel.">
+  <meta property="og:description" content="A Quest BONELAB mod with left-wrist obsidian glass VR UI, onboarding intro for language and handedness, full LabFusion support, and mass spawning.">
   <title>Avelis Hub BL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #07080a;
-      --bg-elevated: #0d0f13;
-      --glass-rail: rgba(18, 20, 26, 0.82);
-      --glass-main: rgba(13, 15, 20, 0.84);
-      --glass-row: rgba(255, 255, 255, 0.048);
-      --glass-row-hover: rgba(255, 255, 255, 0.095);
-      --glass-active: rgba(255, 255, 255, 0.135);
-      --rim-specular: rgba(255, 255, 255, 0.18);
-      --rim-subtle: rgba(255, 255, 255, 0.085);
-      --divider: rgba(255, 255, 255, 0.08);
-      --text: #f5f7fa;
-      --text-muted: rgba(235, 239, 247, 0.68);
-      --text-quiet: rgba(235, 239, 247, 0.44);
-      --apple-green: #34c759;
-      --apple-amber: #ff9f0a;
+      --bg: #030406;
+      --bg-elevated: #080a0e;
+      --glass-rail: rgba(8, 10, 14, 0.94);
+      --glass-main: rgba(5, 6, 9, 0.96);
+      --glass-row: rgba(255, 255, 255, 0.032);
+      --glass-row-hover: rgba(255, 255, 255, 0.075);
+      --glass-active: rgba(255, 255, 255, 0.11);
+      --rim-specular: rgba(255, 255, 255, 0.14);
+      --rim-subtle: rgba(255, 255, 255, 0.07);
+      --divider: rgba(255, 255, 255, 0.065);
+      --text: #f3f6fb;
+      --text-muted: rgba(232, 237, 246, 0.66);
+      --text-quiet: rgba(232, 237, 246, 0.42);
+      --apple-green: #2ec956;
+      --accent: #3884fa;
+      --accent-soft: rgba(56, 132, 250, 0.18);
       --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -48,16 +49,15 @@
       overflow-x: hidden;
     }
 
-    /* Subtle spatial atmosphere behind the glass showcase */
     .ambient-canvas {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: -1;
       background:
-        radial-gradient(65% 50% at 50% 18%, rgba(164, 182, 214, 0.09) 0%, rgba(164, 182, 214, 0) 70%),
-        radial-gradient(45% 40% at 18% 65%, rgba(255, 255, 255, 0.03) 0%, transparent 70%),
-        linear-gradient(180deg, #07080a 0%, #090b0f 100%);
+        radial-gradient(60% 45% at 50% 16%, rgba(56, 132, 250, 0.065) 0%, rgba(56, 132, 250, 0) 70%),
+        radial-gradient(45% 40% at 18% 65%, rgba(255, 255, 255, 0.02) 0%, transparent 70%),
+        linear-gradient(180deg, #030406 0%, #050609 100%);
     }
 
     .container {
@@ -251,11 +251,185 @@
       transition: transform 200ms var(--ease-apple), opacity 200ms var(--ease-apple);
       transform-origin: center center;
     }
+    .vr-rig.is-intro {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .vr-rig.is-closed {
       opacity: 0;
       transform: scale(0.975);
       pointer-events: none;
     }
+
+    /* Intro Onboarding Panel */
+    .vr-intro {
+      background: var(--glass-main);
+      padding: 28px 32px 24px;
+      display: none;
+      flex-direction: column;
+      min-height: 556px;
+    }
+    .vr-intro.is-visible { display: flex; }
+    .intro-kicker-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .intro-kicker {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #82b5ff;
+    }
+    .intro-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+    }
+    .intro-sub {
+      margin: 4px 0 18px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+    .intro-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+    .intro-progress-fill {
+      height: 100%;
+      width: 34%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3884fa 0%, #6cb2ff 100%);
+      transition: width 280ms var(--ease-apple);
+    }
+    .intro-prompt {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 14px;
+    }
+    .intro-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .intro-lang-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .intro-choice {
+      padding: 16px 18px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: var(--glass-row);
+      color: var(--text);
+      font-family: var(--font-body);
+      text-align: left;
+      cursor: pointer;
+      transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple), transform 140ms var(--ease-apple);
+    }
+    .intro-choice:hover {
+      background: var(--glass-row-hover);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .intro-choice.is-selected {
+      background: var(--accent-soft);
+      border-color: rgba(56, 132, 250, 0.72);
+    }
+    .intro-choice-last { grid-column: 1 / -1; max-width: 50%; width: 100%; justify-self: center; }
+    .intro-hand-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .intro-hand-card {
+      padding: 28px 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 8px;
+    }
+    .intro-hand-title {
+      font-family: var(--font-display);
+      font-size: 19px;
+      font-weight: 600;
+    }
+    .intro-hand-detail {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .intro-ready-box {
+      text-align: center;
+      padding: 48px 16px;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      color: #82b5ff;
+    }
+    .intro-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-top: 16px;
+      margin-top: 18px;
+      border-top: 1px solid var(--divider);
+    }
+    .intro-btn-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .intro-btn {
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple);
+    }
+    .intro-btn:hover { background: rgba(255, 255, 255, 0.12); }
+    .intro-btn.is-primary {
+      background: var(--accent);
+      border-color: rgba(130, 181, 255, 0.75);
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .intro-btn.is-primary:hover { background: #4890ff; }
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .toolbar-btn {
+      padding: 5px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--rim-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms var(--ease-apple), color 150ms var(--ease-apple);
+    }
+    .toolbar-btn:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); }
 
     .vr-closed-notice {
       display: none;
@@ -862,7 +1036,7 @@
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.3.0" download="AvelisHubBL-source.zip">Download Source</a>
+      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.4.0" download="AvelisHubBL-source.zip">Download Source</a>
     </div>
   </header>
 
@@ -875,29 +1049,35 @@
             <span aria-hidden="true">·</span>
             <span>Meta Quest</span>
             <span aria-hidden="true">·</span>
+            <span>Left Wrist UI</span>
+            <span aria-hidden="true">·</span>
             <span>Solo &amp; LabFusion</span>
             <span aria-hidden="true">·</span>
-            <span>v0.3.0</span>
+            <span>v0.4.0</span>
           </div>
-          <h1>Obsidian spatial glass, built for Quest controllers.</h1>
+          <h1>Dark obsidian wrist glass, calibrated to your hand.</h1>
           <p>
-            Avelis Hub BL pairs Bone Menu integration with a dark obsidian glass VR panel, full LabFusion multiplayer spawning and player tools, and mass spawn bursts. Point with your right hand and pull <strong>Right Trigger</strong> to select—leaving <strong>A</strong> dedicated to jumping.
+            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with subtle procedural audio feedback, a startup onboarding intro for language and handedness, reliable Solo &amp; LabFusion spawning, and Fusion Ops utilities.
           </p>
         </div>
         <div class="hero-actions">
           <button type="button" class="btn-ghost" id="toggle-panel-btn">Toggle Panel (X + Y)</button>
-          <a class="btn-ghost" href="/AvelisHubBL.dll" download>Prebuilt DLL (0.2.2)</a>
+          <a class="btn-ghost" href="/AvelisHubBL.dll" download>Prebuilt DLL</a>
         </div>
       </div>
 
       <div class="spatial-stage" id="spatial-stage">
         <div class="stage-toolbar">
           <div class="stage-hint">
-            <span>Interactive VR Panel Preview</span>
+            <span>Interactive Wrist VR Preview</span>
             <span aria-hidden="true">·</span>
-            <span>Move cursor to aim · Click to simulate <span class="kbd">Right Trigger</span></span>
+            <span id="stage-wrist-badge">Left Wrist · Right Trigger</span>
           </div>
-          <span class="vr-version" id="pointer-readout">Pointer active</span>
+          <div class="toolbar-actions">
+            <button type="button" class="toolbar-btn" id="replay-intro-btn">Replay Intro</button>
+            <button type="button" class="toolbar-btn" id="skip-intro-btn">Open Hub</button>
+            <span class="vr-version" id="pointer-readout">Pointer active</span>
+          </div>
         </div>
 
         <div class="vr-reticle" id="vr-reticle" aria-hidden="true">
@@ -910,21 +1090,36 @@
         </div>
 
         <div class="vr-rig" id="vr-rig">
-          <aside class="glass-pane vr-rail" aria-label="Mod sections">
+          <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
+            <div class="intro-kicker-row">
+              <span class="intro-kicker">AVELIS HUB BL</span>
+              <span class="vr-version">Quest · 0.4.0</span>
+            </div>
+            <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
+            <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub BL · Wrist Command</p>
+            <div class="intro-progress-track">
+              <div class="intro-progress-fill" id="intro-progress-fill"></div>
+            </div>
+            <div class="intro-prompt" id="intro-prompt">Step 1 of 2 · Choose your language</div>
+            <div class="intro-body" id="intro-body"></div>
+            <div class="intro-footer" id="intro-footer"></div>
+          </section>
+
+          <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
             <div class="rail-brand">
               <div class="rail-title">Avelis Hub BL</div>
-              <div class="rail-subtitle">Spatial Tools</div>
+              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.4.0</div>
             </div>
             <div class="rail-nav" id="rail-nav"></div>
           </aside>
 
-          <section class="glass-pane vr-main" aria-label="Section controls">
+          <section class="glass-pane vr-main" id="vr-main" aria-label="Section controls">
             <div class="vr-header">
               <div>
                 <h2 class="vr-heading" id="panel-heading">Player</h2>
                 <p class="vr-caption" id="panel-caption">Health, locomotion and local rig overrides</p>
               </div>
-              <div class="vr-version">Quest · 0.3.0</div>
+              <div class="vr-version">Quest · 0.4.0</div>
             </div>
 
             <div class="vr-rows" id="panel-rows"></div>
@@ -935,7 +1130,7 @@
             </div>
 
             <div class="vr-footer">
-              <div class="vr-status" id="panel-status">X + Y to close · Right Trigger to select</div>
+              <div class="vr-status" id="panel-status">X + Y to close · L-Wrist · R-Trigger to select</div>
               <div class="vr-pager">
                 <button type="button" class="page-btn" id="page-prev" aria-label="Previous page">‹</button>
                 <span class="page-num" id="page-num">1 / 2</span>
@@ -949,25 +1144,25 @@
 
     <section class="section" id="controls">
       <div class="section-head">
-        <div class="section-kicker">Controller Ergonomics</div>
-        <h2>Right Trigger selects. A jumps.</h2>
-        <p>Selection uses an edge-triggered Right Trigger pull with hysteresis release reset so controls never double-fire and movement buttons stay unobstructed.</p>
+        <div class="section-kicker">Wrist Ergonomics &amp; Intro</div>
+        <h2>Anchored to your wrist. Calibrated at launch.</h2>
+        <p>First launch opens an interactive onboarding intro to pick your language and dominant hand—anchoring the deep obsidian glass menu to your left wrist (or right wrist for left-handed players) with subtle audio feedback.</p>
       </div>
       <div class="grid-3">
         <article class="obsidian-card">
-          <div class="card-meta">Left Controller · X + Y</div>
-          <h3>Open or close panel</h3>
-          <p>Press X and Y together on the left Touch controller to summon or dismiss the spatial glass window smoothly in front of your headset.</p>
+          <div class="card-meta">Left Wrist · X + Y</div>
+          <h3>Holographic wrist mount</h3>
+          <p>The menu floats comfortably above your left wrist and smoothly tracks your forearm movement without obstructing forward vision or jumping.</p>
         </article>
         <article class="obsidian-card">
-          <div class="card-meta">Right Controller · Trigger</div>
-          <h3>Edge-triggered selection</h3>
-          <p>Aim the pointer beam onto any sidebar tab, toggle switch, slider track, or keyboard key and pull the Right Trigger once to activate.</p>
+          <div class="card-meta">Dominant Trigger</div>
+          <h3>Right or Left-Handed</h3>
+          <p>Right-handed players point with Right Trigger on the Left Wrist; selecting Left-Handed moves the menu to the Right Wrist and swaps pointer input to Left Trigger.</p>
         </article>
         <article class="obsidian-card">
-          <div class="card-meta">Right Controller · A Button</div>
-          <h3>Dedicated to jump</h3>
-          <p>The A button stays dedicated to jumping, keeping movement and jump-multiplier boosts natural even while the spatial overlay is visible.</p>
+          <div class="card-meta">5 Languages · Audio</div>
+          <h3>Localized setup intro</h3>
+          <p>Switch between English, Español, Français, Deutsch, and Português anytime during startup or in Settings, paired with procedural Unity AudioModule clicks.</p>
         </article>
       </div>
     </section>
@@ -995,9 +1190,9 @@
           <p>Copy <code>AvelisHubBL.dll</code> into <code>/sdcard/MelonLoader/&lt;package name&gt;/Mods/</code>. Never copy reference DLLs into Mods.</p>
         </li>
         <li>
-          <span class="step-num">04. Launch &amp; Control</span>
-          <strong>Summon with X + Y or Bone Menu</strong>
-          <p>Enter any solo or LabFusion scene, press X + Y on your left controller, point with your right hand, and pull Right Trigger to select.</p>
+          <span class="step-num">04. Launch &amp; Calibrate</span>
+          <strong>Complete the wrist intro</strong>
+          <p>Enter any Solo or LabFusion scene, press X + Y, choose your language and dominant hand in the intro, and pull your dominant trigger to select.</p>
         </li>
       </ol>
     </section>
@@ -1006,24 +1201,24 @@
       <div class="section-head">
         <div class="section-kicker">Source &amp; Release Artifacts</div>
         <h2>Build the updated Quest DLL</h2>
-        <p><code>AvelisHubBL-source.zip</code> includes the v0.3.0 SpawnLab-style mod/barcode catalog search &amp; networked Fusion spawning/despawning, FusionGuard-inspired host/admin utilities, and Quest VR panel fixes.</p>
+        <p><code>AvelisHubBL-source.zip</code> includes the v0.4.0 wrist-anchored darker obsidian UI, 2-step onboarding intro (language &amp; handedness), procedural AudioModule tones, auto-refreshed spawning fixes, and Fusion Ops utilities.</p>
       </div>
       <div class="grid-2">
         <div class="obsidian-card">
           <h3>Release Downloads</h3>
-          <p>Download the updated C# source archive, inspect checksums, or grab the prior 0.2.2 precompiled DLL.</p>
+          <p>Download the updated C# source archive, inspect checksums, or build with GitHub Actions.</p>
           <div class="download-strip">
-            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.3.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
-            <a class="btn-ghost" href="/AvelisHubBL.dll" download>Prebuilt DLL (0.2.2)</a>
+            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.4.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
+            <a class="btn-ghost" href="/AvelisHubBL.dll" download>Repository DLL</a>
             <a class="btn-ghost" href="/README.txt">Install Guide</a>
           </div>
           <p style="margin-top: 14px; font-size: 13px; color: var(--text-quiet);">
-            Device validation pending on physical Quest hardware. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
+            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.4.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
           </p>
         </div>
         <div class="obsidian-card">
           <h3>Compile with .NET 8 SDK</h3>
-          <p>Place MelonLoader, Il2CppAssemblies, UnityEngine modules, and BoneLib.dll inside <code>GameReferences/</code> and publish:</p>
+          <p>Extract <code>GameReferences.zip</code> inside the repo root and publish:</p>
           <div class="code-block">dotnet publish AvelisHubBL/AvelisHubBL.csproj -c Release</div>
         </div>
       </div>
@@ -1070,13 +1265,84 @@
       flight: false, flySpeed: 4, noclip: false, teleport: 5,
       gravity: 1, timeScale: 1,
       spawnDistance: 2, spawnCount: 1, spawnYaw: 0, spawnFloor: true,
-      objectScale: 1, objectYaw: 0
+      objectScale: 1, objectYaw: 0,
+      leftHanded: false, panelScale: 1.0, uiAudio: true
+    };
+
+    const LOCALE = {
+      langs: ['English', 'Español', 'Français', 'Deutsch', 'Português'],
+      welcome: [
+        'Welcome to Avelis Hub BL · Wrist Command',
+        'Bienvenido a Avelis Hub BL · Control de Muñeca',
+        'Bienvenue dans Avelis Hub BL · Contrôle Poignet',
+        'Willkommen bei Avelis Hub BL · Handgelenk-Menü',
+        'Bem-vindo ao Avelis Hub BL · Controle de Pulso'
+      ],
+      introTitle: [
+        'Initialize Wrist Interface',
+        'Configurar Interfaz de Muñeca',
+        'Initialiser l’Interface Poignet',
+        'Handgelenk-Interface Einrichten',
+        'Inicializar Interface de Pulso'
+      ],
+      step1: [
+        'Step 1 of 2 · Choose your language',
+        'Paso 1 de 2 · Elige tu idioma',
+        'Étape 1 sur 2 · Choisissez votre langue',
+        'Schritt 1 von 2 · Sprache wählen',
+        'Passo 1 de 2 · Escolha seu idioma'
+      ],
+      step2: [
+        'Step 2 of 2 · Dominant hand & wrist anchor',
+        'Paso 2 de 2 · Mano dominante y anclaje',
+        'Étape 2 sur 2 · Main dominante et ancrage',
+        'Schritt 2 von 2 · Dominante Hand & Anker',
+        'Passo 2 de 2 · Mão dominante e âncora'
+      ],
+      rightTitle: ['Right-Handed', 'Diestro', 'Droitier', 'Rechtshänder', 'Destro'],
+      leftTitle: ['Left-Handed', 'Zurdo', 'Gaucher', 'Linkshänder', 'Canhoto'],
+      rightDetail: [
+        'Left Wrist menu · Right Trigger',
+        'Menú Muñeca Izq. · Gatillo Der.',
+        'Menu Poignet G. · Gâchette D.',
+        'Linkes Handgelenk · Rechter Trigger',
+        'Pulso Esq. · Gatilho Dir.'
+      ],
+      leftDetail: [
+        'Right Wrist menu · Left Trigger',
+        'Menú Muñeca Der. · Gatillo Izq.',
+        'Menu Poignet D. · Gâchette G.',
+        'Rechtes Handgelenk · Linker Trigger',
+        'Pulso Dir. · Gatilho Esq.'
+      ],
+      cont: ['Continue ›', 'Continuar ›', 'Continuer ›', 'Weiter ›', 'Continuar ›'],
+      back: ['‹ Back', '‹ Atrás', '‹ Retour', '‹ Zurück', '‹ Voltar'],
+      launch: ['Enter Hub ›', 'Entrar ›', 'Ouvrir ›', 'Starten ›', 'Entrar ›'],
+      skip: ['Skip', 'Omitir', 'Passer', 'Überspringen', 'Pular'],
+      ready: [
+        'Wrist Matrix Calibrated · Ready',
+        'Muñeca Calibrada · Listo',
+        'Poignet Calibré · Prêt',
+        'Handgelenk Kalibriert · Bereit',
+        'Pulso Calibrado · Pronto'
+      ],
+      sections: [
+        ['Player', 'Weapons', 'Spawning', 'Movement', 'World', 'NPCs', 'Fusion Ops', 'Settings'],
+        ['Jugador', 'Armas', 'Generador', 'Movimiento', 'Mundo', 'NPCs', 'Fusion Ops', 'Ajustes'],
+        ['Joueur', 'Armes', 'Création', 'Mouvement', 'Monde', 'PNJ', 'Fusion Ops', 'Paramètres'],
+        ['Spieler', 'Waffen', 'Spawnen', 'Bewegung', 'Welt', 'NPCs', 'Fusion Ops', 'Einstell.'],
+        ['Jogador', 'Armas', 'Criar', 'Movimento', 'Mundo', 'NPCs', 'Fusion Ops', 'Config.']
+      ]
     };
 
     const state = {
       sectionIndex: 0,
       pageIndex: 0,
       panelOpen: true,
+      introMode: true,
+      introStep: 0,
+      language: 0,
+      wristAnchor: 0, // 0=Auto, 1=Left Wrist, 2=Right Wrist
       editingSearch: false,
       query: '',
       categoryIndex: 0,
@@ -1087,9 +1353,32 @@
       fusionActive: true,
       fusionPlayers: ['KairoVR', 'NovaQuest'],
       fusionPlayerIndex: 0,
-      status: 'X + Y to close · Right Trigger to select',
+      status: 'X + Y to close · L-Wrist · R-Trigger to select',
       settings: { ...DEFAULTS }
     };
+
+    function isRightWrist() {
+      if (state.wristAnchor === 1) return false;
+      if (state.wristAnchor === 2) return true;
+      return state.settings.leftHanded;
+    }
+
+    function wristLabel() {
+      if (state.wristAnchor === 1) return 'Left Wrist';
+      if (state.wristAnchor === 2) return 'Right Wrist';
+      return state.settings.leftHanded ? 'Auto (Right Wrist)' : 'Auto (Left Wrist)';
+    }
+
+    function controlHint() {
+      const wrist = isRightWrist() ? 'R-Wrist' : 'L-Wrist';
+      const trig = state.settings.leftHanded ? 'L-Trigger' : 'R-Trigger';
+      const l = state.language;
+      if (l === 1) return `X + Y cerrar · ${wrist} · ${trig} elegir`;
+      if (l === 2) return `X + Y fermer · ${wrist} · ${trig} choisir`;
+      if (l === 3) return `X + Y schließen · ${wrist} · ${trig} wählen`;
+      if (l === 4) return `X + Y fechar · ${wrist} · ${trig} selecionar`;
+      return `X + Y to close · ${wrist} · ${trig} to select`;
+    }
 
     function fusionStatusLabel() {
       return state.fusionActive
@@ -1367,8 +1656,8 @@
         ]
       },
       {
-        id: 'utilities', title: 'Utilities', icon: ICONS.utilities,
-        caption: 'Fusion multiplayer, admin & SpawnLab tools',
+        id: 'utilities', title: 'Fusion Ops', icon: ICONS.utilities,
+        caption: 'Attribution, detection and ownership for multiplayer sessions',
         rows: [
           {
             type: 'action', title: 'Fusion status', detail: fusionStatusLabel,
@@ -1388,6 +1677,22 @@
           {
             type: 'action', title: 'Inspect Fusion player', detail: selectedFusionPlayer,
             run: () => state.fusionActive ? `${state.fusionPlayers[state.fusionPlayerIndex]} (Player) · Ford · 6.4m away` : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Spawn log',
+            run: () => 'You · Ford (NPC) [42] | KairoVR · MK18 [41]'
+          },
+          {
+            type: 'action', title: 'Ghost scan',
+            run: () => state.fusionActive ? 'No ghosted players detected.' : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Spoof check',
+            run: () => state.fusionActive ? 'No platform-ID mismatches detected.' : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Who spawned this?',
+            run: () => state.fusionActive ? 'Ford (NPC) [42] · Owned by You.' : 'Join a Fusion session first.'
           },
           {
             type: 'action', title: 'Teleport to Fusion player', detail: selectedFusionPlayer,
@@ -1437,30 +1742,41 @@
             type: 'action', title: 'Ban Fusion player', detail: selectedFusionPlayer,
             run: () => state.fusionActive ? `Banned ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
-          { type: 'action', title: 'Clear tracked spawns', run: () => { state.tracked = []; return 'Tracked spawns cleared.'; } },
-          {
-            type: 'action', title: 'Reset player overrides',
-            run: () => {
-              Object.assign(state.settings, { god: false, freeze: false, flight: false, noclip: false, jump: 1, speed: 1, gravity: 1 });
-              return 'Player movement, collision and gravity restored.';
-            }
-          },
-          {
-            type: 'action', title: 'Reset world overrides',
-            run: () => {
-              state.settings.gravity = 1;
-              state.settings.timeScale = 1;
-              return 'World overrides restored.';
-            }
-          },
-          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.3.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
-          { type: 'action', title: 'Controller help', run: () => 'Left X + Y opens/closes. Aim with right hand, pull Right Trigger to select. A jumps.' }
+          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.4.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
+          { type: 'action', title: 'Controller help', run: controlHint }
         ]
       },
       {
         id: 'settings', title: 'Settings', icon: ICONS.settings,
-        caption: 'Save changes between Quest play sessions',
+        caption: 'Language, wrist anchor, handedness and saved defaults',
         rows: [
+          {
+            type: 'action', title: 'Language',
+            detail: () => LOCALE.langs[state.language],
+            run: () => {
+              state.language = (state.language + 1) % LOCALE.langs.length;
+              return `Language: ${LOCALE.langs[state.language]}`;
+            }
+          },
+          { type: 'toggle', key: 'leftHanded', title: 'Left-handed mode' },
+          {
+            type: 'action', title: 'Wrist anchor',
+            detail: wristLabel,
+            run: () => {
+              state.wristAnchor = (state.wristAnchor + 1) % 3;
+              return `Wrist anchor: ${wristLabel()}`;
+            }
+          },
+          { type: 'slider', key: 'panelScale', title: 'Wrist scale', min: 0.7, max: 1.4, step: 0.1 },
+          { type: 'toggle', key: 'uiAudio', title: 'UI audio' },
+          {
+            type: 'action', title: 'Run intro setup',
+            run: () => {
+              state.introMode = true;
+              state.introStep = 0;
+              return 'Onboarding setup opened.';
+            }
+          },
           {
             type: 'action', title: 'Save settings',
             run: () => {
@@ -1505,6 +1821,19 @@
       ['Cancel', 'Space', 'Delete', 'Clear', 'Search']
     ];
 
+    const railEl = document.getElementById('vr-rail');
+    const mainEl = document.getElementById('vr-main');
+    const introEl = document.getElementById('vr-intro');
+    const introTitleEl = document.getElementById('intro-title');
+    const introSubEl = document.getElementById('intro-sub');
+    const introFillEl = document.getElementById('intro-progress-fill');
+    const introPromptEl = document.getElementById('intro-prompt');
+    const introBodyEl = document.getElementById('intro-body');
+    const introFooterEl = document.getElementById('intro-footer');
+    const railSubtitleEl = document.getElementById('rail-subtitle');
+    const stageWristBadgeEl = document.getElementById('stage-wrist-badge');
+    const replayIntroBtn = document.getElementById('replay-intro-btn');
+    const skipIntroBtn = document.getElementById('skip-intro-btn');
     const railNav = document.getElementById('rail-nav');
     const headingEl = document.getElementById('panel-heading');
     const captionEl = document.getElementById('panel-caption');
@@ -1523,6 +1852,36 @@
     const reticleRippleEl = document.getElementById('vr-reticle-ripple');
     const pointerReadout = document.getElementById('pointer-readout');
     let lastHoverTarget = null;
+    let webAudioCtx = null;
+
+    function playUiTone(kind) {
+      if (!state.settings.uiAudio) return;
+      try {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtor) return;
+        if (!webAudioCtx) webAudioCtx = new AudioCtor();
+        if (webAudioCtx.state === 'suspended') webAudioCtx.resume();
+        const now = webAudioCtx.currentTime;
+        const osc = webAudioCtx.createOscillator();
+        const gain = webAudioCtx.createGain();
+        osc.type = 'sine';
+        if (kind === 'ready') {
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+          osc.connect(gain); gain.connect(webAudioCtx.destination);
+          osc.start(now); osc.stop(now + 0.3);
+        } else {
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.03);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+          osc.connect(gain); gain.connect(webAudioCtx.destination);
+          osc.start(now); osc.stop(now + 0.05);
+        }
+      } catch {}
+    }
 
     function triggerReticleRipple(kind) {
       if (!reticleRippleEl) return;
@@ -1542,27 +1901,172 @@
       render();
     }
 
+    function renderIntro() {
+      const l = state.language;
+      introTitleEl.textContent = LOCALE.introTitle[l];
+      introSubEl.textContent = LOCALE.welcome[l];
+      introBodyEl.innerHTML = '';
+      introFooterEl.innerHTML = '';
+
+      if (state.introStep === 0) {
+        introFillEl.style.width = '34%';
+        introPromptEl.textContent = LOCALE.step1[l];
+        const grid = document.createElement('div');
+        grid.className = 'intro-lang-grid';
+        LOCALE.langs.forEach((name, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'intro-choice' + (idx === l ? ' is-selected' : '') + (idx === 4 ? ' intro-choice-last' : '');
+          btn.innerHTML = `<div style="font-weight:600;font-size:15px;">${name}</div>`;
+          btn.addEventListener('click', () => {
+            state.language = idx;
+            playUiTone('tap');
+            render();
+          });
+          grid.appendChild(btn);
+        });
+        introBodyEl.appendChild(grid);
+
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.className = 'intro-btn';
+        skipBtn.textContent = LOCALE.skip[l];
+        skipBtn.addEventListener('click', () => {
+          state.introMode = false;
+          state.status = controlHint();
+          playUiTone('ready');
+          render();
+        });
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'intro-btn is-primary';
+        nextBtn.textContent = LOCALE.cont[l];
+        nextBtn.addEventListener('click', () => {
+          state.introStep = 1;
+          playUiTone('tap');
+          render();
+        });
+
+        introFooterEl.appendChild(skipBtn);
+        introFooterEl.appendChild(nextBtn);
+      } else if (state.introStep === 1) {
+        introFillEl.style.width = '68%';
+        introPromptEl.textContent = LOCALE.step2[l];
+        const grid = document.createElement('div');
+        grid.className = 'intro-hand-grid';
+
+        const mkHand = (isLeft, title, detail) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'intro-choice intro-hand-card' + (state.settings.leftHanded === isLeft ? ' is-selected' : '');
+          btn.innerHTML = `<div class="intro-hand-title">${title}</div><div class="intro-hand-detail">${detail}</div>`;
+          btn.addEventListener('click', () => {
+            state.settings.leftHanded = isLeft;
+            state.wristAnchor = 0;
+            state.status = controlHint();
+            playUiTone('tap');
+            render();
+          });
+          return btn;
+        };
+        grid.appendChild(mkHand(false, LOCALE.rightTitle[l], LOCALE.rightDetail[l]));
+        grid.appendChild(mkHand(true, LOCALE.leftTitle[l], LOCALE.leftDetail[l]));
+        introBodyEl.appendChild(grid);
+
+        const skipBtn = document.createElement('button');
+        skipBtn.type = 'button';
+        skipBtn.className = 'intro-btn';
+        skipBtn.textContent = LOCALE.skip[l];
+        skipBtn.addEventListener('click', () => {
+          state.introMode = false;
+          state.status = controlHint();
+          playUiTone('ready');
+          render();
+        });
+
+        const group = document.createElement('div');
+        group.className = 'intro-btn-group';
+        const backBtn = document.createElement('button');
+        backBtn.type = 'button';
+        backBtn.className = 'intro-btn';
+        backBtn.textContent = LOCALE.back[l];
+        backBtn.addEventListener('click', () => {
+          state.introStep = 0;
+          playUiTone('tap');
+          render();
+        });
+        const launchBtn = document.createElement('button');
+        launchBtn.type = 'button';
+        launchBtn.className = 'intro-btn is-primary';
+        launchBtn.textContent = LOCALE.launch[l];
+        launchBtn.addEventListener('click', () => {
+          state.introStep = 2;
+          playUiTone('ready');
+          render();
+          setTimeout(() => {
+            if (state.introMode && state.introStep === 2) {
+              state.introMode = false;
+              state.status = controlHint();
+              render();
+            }
+          }, 620);
+        });
+        group.appendChild(backBtn);
+        group.appendChild(launchBtn);
+        introFooterEl.appendChild(skipBtn);
+        introFooterEl.appendChild(group);
+      } else {
+        introFillEl.style.width = '100%';
+        introPromptEl.textContent = LOCALE.ready[l];
+        const ready = document.createElement('div');
+        ready.className = 'intro-ready-box';
+        ready.textContent = LOCALE.ready[l];
+        introBodyEl.appendChild(ready);
+      }
+    }
+
     function render() {
+      const wristText = isRightWrist() ? 'Right Wrist' : 'Left Wrist';
+      const triggerText = state.settings.leftHanded ? 'Left Trigger' : 'Right Trigger';
+      stageWristBadgeEl.textContent = `${wristText} · ${triggerText}`;
+      railSubtitleEl.textContent = `${wristText} · v0.4.0`;
+      skipIntroBtn.style.display = state.introMode ? 'inline-flex' : 'none';
+      replayIntroBtn.style.display = state.introMode ? 'none' : 'inline-flex';
+
+      rigEl.classList.toggle('is-intro', state.introMode);
+      introEl.classList.toggle('is-visible', state.introMode);
+      railEl.style.display = state.introMode ? 'none' : 'flex';
+      mainEl.style.display = state.introMode ? 'none' : 'flex';
+
+      if (state.introMode) {
+        renderIntro();
+        return;
+      }
+
       const section = SECTIONS[state.sectionIndex];
+      const l = state.language;
 
       railNav.innerHTML = '';
       SECTIONS.forEach((sec, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'nav-item' + (idx === state.sectionIndex ? ' is-active' : '');
-        btn.innerHTML = `${sec.icon}<span>${sec.title}</span>`;
+        const label = LOCALE.sections[l][idx] || sec.title;
+        btn.innerHTML = `${sec.icon}<span>${label}</span>`;
         btn.addEventListener('click', () => {
           state.sectionIndex = idx;
           state.pageIndex = 0;
           state.editingSearch = false;
+          playUiTone('tap');
           render();
         });
         railNav.appendChild(btn);
       });
 
-      headingEl.textContent = state.editingSearch ? 'Search warehouse' : section.title;
+      headingEl.textContent = state.editingSearch ? 'Search warehouse' : (LOCALE.sections[l][state.sectionIndex] || section.title);
       captionEl.textContent = state.editingSearch
-        ? 'Point with right hand and pull Right Trigger to type.'
+        ? `Point with ${state.settings.leftHanded ? 'left' : 'right'} hand and pull ${triggerText} to type.`
         : section.caption;
       statusEl.textContent = state.status;
 
@@ -1623,6 +2127,7 @@
           card.addEventListener('click', () => {
             state.settings[row.key] = !on;
             state.status = `${row.title}: ${!on ? 'ON' : 'OFF'}`;
+            playUiTone('tap');
             render();
           });
         } else if (row.type === 'locked') {
@@ -1668,8 +2173,8 @@
             statusEl.textContent = state.status;
           };
 
-          minus.addEventListener('click', (e) => { e.stopPropagation(); applyVal(state.settings[row.key] - row.step); });
-          plus.addEventListener('click', (e) => { e.stopPropagation(); applyVal(state.settings[row.key] + row.step); });
+          minus.addEventListener('click', (e) => { e.stopPropagation(); playUiTone('tap'); applyVal(state.settings[row.key] - row.step); });
+          plus.addEventListener('click', (e) => { e.stopPropagation(); playUiTone('tap'); applyVal(state.settings[row.key] + row.step); });
           range.addEventListener('input', (e) => { applyVal(Number(e.target.value)); });
 
           wrap.appendChild(minus);
@@ -1684,6 +2189,7 @@
           ctrl.appendChild(pill);
           card.addEventListener('click', () => {
             state.editingSearch = true;
+            playUiTone('tap');
             render();
           });
         } else {
@@ -1693,6 +2199,7 @@
           ctrl.appendChild(pill);
           card.addEventListener('click', () => {
             state.status = row.run();
+            playUiTone('tap');
             render();
           });
         }
@@ -1713,6 +2220,7 @@
           btn.className = 'kb-key' + (k === 'Search' ? ' is-primary' : '');
           btn.textContent = k;
           btn.addEventListener('click', () => {
+            playUiTone('tap');
             if (k === 'Cancel') {
               state.editingSearch = false;
             } else if (k === 'Search') {
@@ -1740,14 +2248,27 @@
     pagePrevEl.addEventListener('click', () => {
       if (state.pageIndex > 0) {
         state.pageIndex--;
+        playUiTone('tap');
         render();
       }
     });
     pageNextEl.addEventListener('click', () => {
       state.pageIndex++;
+      playUiTone('tap');
       render();
     });
     document.getElementById('toggle-panel-btn').addEventListener('click', togglePanel);
+    replayIntroBtn.addEventListener('click', () => {
+      state.introMode = true;
+      state.introStep = 0;
+      if (!state.panelOpen) togglePanel();
+      else render();
+    });
+    skipIntroBtn.addEventListener('click', () => {
+      state.introMode = false;
+      state.status = controlHint();
+      render();
+    });
 
     stageEl.addEventListener('mousemove', (e) => {
       const rect = stageEl.getBoundingClientRect();
@@ -1755,7 +2276,7 @@
       reticleEl.style.top = `${e.clientY - rect.top}px`;
       reticleEl.classList.add('is-active');
 
-      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track');
+      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track, .intro-choice, .intro-btn');
       reticleEl.classList.toggle('is-interactive-hover', Boolean(interactive));
       if (interactive && interactive !== lastHoverTarget) {
         triggerReticleRipple('hover');
@@ -1768,9 +2289,9 @@
     });
     stageEl.addEventListener('mousedown', (e) => {
       reticleEl.classList.add('is-trigger');
-      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track');
+      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track, .intro-choice, .intro-btn');
       if (interactive) triggerReticleRipple('click');
-      pointerReadout.textContent = 'Right Trigger pressed';
+      pointerReadout.textContent = `${state.settings.leftHanded ? 'Left' : 'Right'} Trigger pressed`;
     });
     window.addEventListener('mouseup', () => {
       reticleEl.classList.remove('is-trigger');
