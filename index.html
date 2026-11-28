@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Avelis Hub BL brings Solo and LabFusion tools to BONELAB on standalone Meta Quest through Bone Menu and a dark wrist-attached obsidian glass VR panel.">
+  <meta name="description" content="Avelis Hub BL brings Solo and LabFusion tools to BONELAB on standalone Meta Quest through Bone Menu and a dark wrist-attached obsidian glass VR panel with Quest-optimized ESP visuals.">
   <meta property="og:site_name" content="Avelis Hub BL">
   <meta property="og:title" content="Avelis Hub BL">
-  <meta property="og:description" content="A Quest BONELAB mod with left-wrist obsidian glass VR UI, onboarding intro for language and handedness, full LabFusion support, and mass spawning.">
+  <meta property="og:description" content="A Quest BONELAB mod with left-wrist obsidian glass VR UI, Quest-optimized Drawing ESP visuals, avatar swapper, level switcher, and LabFusion controls.">
   <title>Avelis Hub BL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -870,6 +870,208 @@
       100% { transform: scale(3.6); opacity: 0; }
     }
 
+    /* Modern Drawing-Style ESP Live Preview */
+    .esp-viewport {
+      display: none;
+      margin-top: 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background:
+        radial-gradient(75% 85% at 50% 45%, rgba(22, 30, 44, 0.35) 0%, rgba(5, 7, 10, 0.96) 100%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .esp-viewport.is-visible { display: block; }
+    .esp-viewport-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--divider);
+      background: rgba(255, 255, 255, 0.02);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .esp-viewport-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      color: var(--text);
+    }
+    .esp-theme-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--esp-accent, #2edbff);
+      box-shadow: 0 0 10px var(--esp-accent, #2edbff);
+    }
+    .esp-canvas-wrap {
+      position: relative;
+      height: 238px;
+      background:
+        linear-gradient(180deg, rgba(10, 14, 22, 0.8) 0%, rgba(6, 8, 12, 0.95) 68%, rgba(14, 18, 26, 0.98) 100%);
+      overflow: hidden;
+    }
+    .esp-grid-floor {
+      position: absolute;
+      left: -20%;
+      right: -20%;
+      bottom: -35%;
+      height: 75%;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 40px 28px;
+      transform: perspective(360px) rotateX(62deg);
+      pointer-events: none;
+    }
+    .esp-cover-wall {
+      position: absolute;
+      left: 52%;
+      bottom: 24px;
+      width: 150px;
+      height: 118px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      background: linear-gradient(180deg, rgba(32, 38, 48, 0.84) 0%, rgba(18, 22, 29, 0.92) 100%);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+    .esp-cover-label {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.3);
+      letter-spacing: 0.06em;
+    }
+    .esp-entity {
+      position: absolute;
+      bottom: 26px;
+      transform: translateX(-50%);
+      transition: opacity 160ms ease;
+      pointer-events: none;
+    }
+    .esp-entity.is-out-of-range { opacity: 0.14; filter: grayscale(0.9); }
+    .esp-silhouette {
+      position: absolute;
+      inset: 8% 18% 4%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      opacity: 0.92;
+    }
+    .esp-cham-head {
+      width: 26%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      margin-bottom: 4%;
+    }
+    .esp-cham-torso {
+      width: 58%;
+      height: 44%;
+      border-radius: 6px 6px 3px 3px;
+      background: rgba(255, 255, 255, 0.12);
+      margin-bottom: 3%;
+    }
+    .esp-cham-legs {
+      width: 50%;
+      height: 36%;
+      display: flex;
+      justify-content: space-between;
+    }
+    .esp-cham-legs span {
+      width: 40%;
+      height: 100%;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .esp-entity.has-chams .esp-cham-head,
+    .esp-entity.has-chams .esp-cham-torso,
+    .esp-entity.has-chams .esp-cham-legs span {
+      background: var(--entity-cham, rgba(46, 219, 255, 0.34));
+      box-shadow: 0 0 12px var(--entity-glow, rgba(46, 219, 255, 0.38));
+      border: 1px solid var(--entity-accent, #2edbff);
+    }
+    .esp-box-full {
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid var(--entity-accent, #2edbff);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.65);
+    }
+    .esp-box-corners {
+      position: absolute;
+      inset: 0;
+    }
+    .esp-corner {
+      position: absolute;
+      width: 26%;
+      height: 17%;
+      border-color: var(--entity-accent, #2edbff);
+      border-style: solid;
+      border-width: 0;
+      filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+    }
+    .esp-corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+    .esp-corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+    .esp-corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+    .esp-corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+    .esp-hp-track {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -8px;
+      width: 4px;
+      background: rgba(4, 6, 8, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.9);
+    }
+    .esp-hp-fill {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    }
+    .esp-name-tag {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 5px);
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px #000, 0 0 4px #000;
+      letter-spacing: 0.01em;
+    }
+    .esp-info-tag {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 4px);
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #d6e0f2;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px #000, 0 0 4px #000;
+    }
+    .esp-disabled-banner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(5, 6, 9, 0.68);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
     /* Content Sections */
     .section {
       padding: 64px 0;
@@ -1036,7 +1238,7 @@
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.4.0" download="AvelisHubBL-source.zip">Download Source</a>
+      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.0" download="AvelisHubBL-source.zip">Download Source</a>
     </div>
   </header>
 
@@ -1053,11 +1255,11 @@
             <span aria-hidden="true">·</span>
             <span>Solo &amp; LabFusion</span>
             <span aria-hidden="true">·</span>
-            <span>v0.4.0</span>
+            <span>v0.5.0</span>
           </div>
           <h1>Dark obsidian wrist glass, calibrated to your hand.</h1>
           <p>
-            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with subtle procedural audio feedback, a startup onboarding intro for language and handedness, reliable Solo &amp; LabFusion spawning, and Fusion Ops utilities.
+            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with Quest-optimized Drawing ESP visuals (chams, boxes, health bars, tools &amp; distance), no-BodyLog avatar swapping, height override, lobby level switching, and Host Fusion locks.
           </p>
         </div>
         <div class="hero-actions">
@@ -1093,7 +1295,7 @@
           <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
             <div class="intro-kicker-row">
               <span class="intro-kicker">AVELIS HUB BL</span>
-              <span class="vr-version">Quest · 0.4.0</span>
+              <span class="vr-version">Quest · 0.5.0</span>
             </div>
             <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
             <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub BL · Wrist Command</p>
@@ -1108,7 +1310,7 @@
           <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
             <div class="rail-brand">
               <div class="rail-title">Avelis Hub BL</div>
-              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.4.0</div>
+              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.5.0</div>
             </div>
             <div class="rail-nav" id="rail-nav"></div>
           </aside>
@@ -1117,9 +1319,9 @@
             <div class="vr-header">
               <div>
                 <h2 class="vr-heading" id="panel-heading">Player</h2>
-                <p class="vr-caption" id="panel-caption">Health, locomotion and local rig overrides</p>
+                <p class="vr-caption" id="panel-caption">Health, avatar swapper, height override and local rig</p>
               </div>
-              <div class="vr-version">Quest · 0.4.0</div>
+              <div class="vr-version">Quest · 0.5.0</div>
             </div>
 
             <div class="vr-rows" id="panel-rows"></div>
@@ -1138,6 +1340,17 @@
               </div>
             </div>
           </section>
+        </div>
+
+        <div class="esp-viewport" id="esp-viewport" aria-label="Drawing ESP live overlay preview">
+          <div class="esp-viewport-bar">
+            <div class="esp-viewport-title">
+              <span class="esp-theme-dot"></span>
+              <span id="esp-viewport-summary">Visuals ESP · Drawing Pool (24 slots · 0.25s slow cache)</span>
+            </div>
+            <span id="esp-viewport-meta">Theme: Cyan · Range: 80m</span>
+          </div>
+          <div class="esp-canvas-wrap" id="esp-canvas-wrap"></div>
         </div>
       </div>
     </section>
@@ -1201,19 +1414,19 @@
       <div class="section-head">
         <div class="section-kicker">Source &amp; Release Artifacts</div>
         <h2>Build the updated Quest DLL</h2>
-        <p><code>AvelisHubBL-source.zip</code> includes the v0.4.0 wrist-anchored darker obsidian UI, 2-step onboarding intro (language &amp; handedness), procedural AudioModule tones, auto-refreshed spawning fixes, and Fusion Ops utilities.</p>
+        <p><code>AvelisHubBL-source.zip</code> includes the v0.5.0 wrist-anchored obsidian UI, Quest-optimized Drawing ESP Visuals tab, no-BodyLog Avatar Swapper &amp; Height Override, Lobby Level Switcher, Host Dev Tools &amp; Constrainer Locks, and Mute All voice controls.</p>
       </div>
       <div class="grid-2">
         <div class="obsidian-card">
           <h3>Release Downloads</h3>
           <p>Download the updated C# source archive, inspect checksums, or build with GitHub Actions.</p>
           <div class="download-strip">
-            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.4.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
+            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.5.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
             <a class="btn-ghost" href="/AvelisHubBL.dll" download>Repository DLL</a>
             <a class="btn-ghost" href="/README.txt">Install Guide</a>
           </div>
           <p style="margin-top: 14px; font-size: 13px; color: var(--text-quiet);">
-            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.4.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
+            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.5.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
           </p>
         </div>
         <div class="obsidian-card">
@@ -1245,6 +1458,7 @@
       movement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/></svg>',
       world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
       npcs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg>',
+      visuals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
       utilities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
       settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>'
     };
@@ -1259,13 +1473,42 @@
       { name: 'Utility Crate', category: 'Props', barcode: 'SLZ.BONELAB.Spawnable.Crate' }
     ];
 
+    const AVATARS = [
+      { name: 'Ford', barcode: 'SLZ.BONELAB.Avatar.Ford' },
+      { name: 'Fast', barcode: 'SLZ.BONELAB.Avatar.Fast' },
+      { name: 'Heavy', barcode: 'SLZ.BONELAB.Avatar.Heavy' },
+      { name: 'Polyblank', barcode: 'SLZ.BONELAB.Avatar.Polyblank' },
+      { name: 'Strong', barcode: 'SLZ.BONELAB.Avatar.Strong' },
+      { name: 'Tall', barcode: 'SLZ.BONELAB.Avatar.Tall' }
+    ];
+
+    const LEVELS = [
+      { name: '01 - Descent', barcode: 'SLZ.BONELAB.Level.Descent' },
+      { name: '02 - BONELAB Hub', barcode: 'SLZ.BONELAB.Level.Hub' },
+      { name: '03 - LongRun', barcode: 'SLZ.BONELAB.Level.LongRun' },
+      { name: 'Halfway Park', barcode: 'SLZ.BONELAB.Level.HalfwayPark' },
+      { name: 'Tuscany', barcode: 'SLZ.BONELAB.Level.Tuscany' },
+      { name: 'Void G114', barcode: 'SLZ.BONELAB.Level.VoidG114' }
+    ];
+
+    const ESP_THEMES = [
+      { name: 'Cyan', color: '#2edbff', cham: 'rgba(46, 219, 255, 0.32)', glow: 'rgba(46, 219, 255, 0.4)' },
+      { name: 'Sapphire', color: '#3d8aff', cham: 'rgba(61, 138, 255, 0.34)', glow: 'rgba(61, 138, 255, 0.42)' },
+      { name: 'Crimson', color: '#fa3d52', cham: 'rgba(250, 61, 82, 0.34)', glow: 'rgba(250, 61, 82, 0.42)' },
+      { name: 'Emerald', color: '#33eb85', cham: 'rgba(51, 235, 133, 0.32)', glow: 'rgba(51, 235, 133, 0.4)' },
+      { name: 'Amber', color: '#fac233', cham: 'rgba(250, 194, 51, 0.34)', glow: 'rgba(250, 194, 51, 0.42)' }
+    ];
+
     const DEFAULTS = {
       god: false, reserve: false, magazine: false, recoil: false, freeze: false,
       jump: 1, speed: 1, damage: 1, fireRate: 1, reload: false,
+      customHeight: false, avatarHeight: 1.7,
       flight: false, flySpeed: 4, noclip: false, teleport: 5,
       gravity: 1, timeScale: 1,
       spawnDistance: 2, spawnCount: 1, spawnYaw: 0, spawnFloor: true,
       objectScale: 1, objectYaw: 0,
+      espEnabled: true, espChams: true, espBoxes: true, espCornerBoxes: true,
+      espNames: true, espHealth: true, espToolsDistance: true, espRange: 80, espTheme: 0,
       leftHanded: false, panelScale: 1.0, uiAudio: true
     };
 
@@ -1327,11 +1570,11 @@
         'Pulso Calibrado · Pronto'
       ],
       sections: [
-        ['Player', 'Weapons', 'Spawning', 'Movement', 'World', 'NPCs', 'Fusion Ops', 'Settings'],
-        ['Jugador', 'Armas', 'Generador', 'Movimiento', 'Mundo', 'NPCs', 'Fusion Ops', 'Ajustes'],
-        ['Joueur', 'Armes', 'Création', 'Mouvement', 'Monde', 'PNJ', 'Fusion Ops', 'Paramètres'],
-        ['Spieler', 'Waffen', 'Spawnen', 'Bewegung', 'Welt', 'NPCs', 'Fusion Ops', 'Einstell.'],
-        ['Jogador', 'Armas', 'Criar', 'Movimento', 'Mundo', 'NPCs', 'Fusion Ops', 'Config.']
+        ['Player', 'Weapons', 'Spawning', 'Movement', 'World', 'NPCs', 'Visuals', 'Fusion Ops', 'Settings'],
+        ['Jugador', 'Armas', 'Generador', 'Movimiento', 'Mundo', 'NPCs', 'Visuales', 'Fusion Ops', 'Ajustes'],
+        ['Joueur', 'Armes', 'Création', 'Mouvement', 'Monde', 'PNJ', 'Visuels', 'Fusion Ops', 'Paramètres'],
+        ['Spieler', 'Waffen', 'Spawnen', 'Bewegung', 'Welt', 'NPCs', 'Visuals', 'Fusion Ops', 'Einstell.'],
+        ['Jogador', 'Armas', 'Criar', 'Movimento', 'Mundo', 'NPCs', 'Visuais', 'Fusion Ops', 'Config.']
       ]
     };
 
@@ -1344,15 +1587,23 @@
       language: 0,
       wristAnchor: 0, // 0=Auto, 1=Left Wrist, 2=Right Wrist
       editingSearch: false,
+      searchMode: 'crates', // 'crates' | 'avatars' | 'levels'
       query: '',
+      avatarQuery: '',
+      levelQuery: '',
       categoryIndex: 0,
       categories: ['All', 'Props', 'Weapons', 'NPCs'],
       crateIndex: 0,
+      avatarIndex: 0,
+      levelIndex: 0,
       tracked: ['Ford (NPC) #1'],
       trackedIndex: 0,
       fusionActive: true,
       fusionPlayers: ['KairoVR', 'NovaQuest'],
       fusionPlayerIndex: 0,
+      muteAll: false,
+      devToolsLocked: false,
+      constrainerLocked: false,
       status: 'X + Y to close · L-Wrist · R-Trigger to select',
       settings: { ...DEFAULTS }
     };
@@ -1414,10 +1665,34 @@
       return state.tracked[idx];
     }
 
+    function filteredAvatars() {
+      const q = state.avatarQuery.trim().toLowerCase();
+      return AVATARS.filter(a => !q || a.name.toLowerCase().includes(q) || a.barcode.toLowerCase().includes(q));
+    }
+
+    function selectedAvatarLabel() {
+      const list = filteredAvatars();
+      if (!list.length) return 'No matching avatars';
+      const idx = Math.max(0, Math.min(state.avatarIndex, list.length - 1));
+      return `${idx + 1}/${list.length} · ${list[idx].name}`;
+    }
+
+    function filteredLevels() {
+      const q = state.levelQuery.trim().toLowerCase();
+      return LEVELS.filter(lv => !q || lv.name.toLowerCase().includes(q) || lv.barcode.toLowerCase().includes(q));
+    }
+
+    function selectedLevelLabel() {
+      const list = filteredLevels();
+      if (!list.length) return 'No matching levels';
+      const idx = Math.max(0, Math.min(state.levelIndex, list.length - 1));
+      return `${idx + 1}/${list.length} · ${list[idx].name}`;
+    }
+
     const SECTIONS = [
       {
         id: 'player', title: 'Player', icon: ICONS.player,
-        caption: 'Health, locomotion and local rig overrides',
+        caption: 'Health, avatar swapper, height override and local rig',
         rows: [
           { type: 'toggle', key: 'god', title: 'God mode' },
           { type: 'action', title: 'Restore health', run: () => 'Health restored.' },
@@ -1427,7 +1702,38 @@
           { type: 'locked', title: 'No fall damage', detail: 'No verified fall-only hook' },
           { type: 'slider', key: 'jump', title: 'Jump multiplier', min: 1, max: 4, step: 0.25 },
           { type: 'slider', key: 'speed', title: 'Speed multiplier', min: 0.5, max: 3, step: 0.25 },
-          { type: 'toggle', key: 'freeze', title: 'Freeze player' }
+          { type: 'toggle', key: 'freeze', title: 'Freeze player' },
+          { type: 'search', searchMode: 'avatars', title: 'Search avatar crate', detail: () => state.avatarQuery || 'All avatars' },
+          {
+            type: 'action', title: 'Previous avatar', detail: selectedAvatarLabel,
+            run: () => {
+              const list = filteredAvatars();
+              if (!list.length) return 'No matching avatars.';
+              state.avatarIndex = (state.avatarIndex - 1 + list.length) % list.length;
+              return `Selected ${list[state.avatarIndex].name}.`;
+            }
+          },
+          {
+            type: 'action', title: 'Next avatar', detail: selectedAvatarLabel,
+            run: () => {
+              const list = filteredAvatars();
+              if (!list.length) return 'No matching avatars.';
+              state.avatarIndex = (state.avatarIndex + 1) % list.length;
+              return `Selected ${list[state.avatarIndex].name}.`;
+            }
+          },
+          {
+            type: 'action', title: 'Swap avatar (no BodyLog)', detail: selectedAvatarLabel,
+            run: () => {
+              const list = filteredAvatars();
+              if (!list.length) return 'No matching avatars.';
+              const av = list[Math.max(0, Math.min(state.avatarIndex, list.length - 1))];
+              return state.fusionActive ? `Fusion AvatarOverride -> ${av.name}.` : `Swapped avatar to ${av.name}.`;
+            }
+          },
+          { type: 'action', title: 'Reset avatar override', run: () => 'Avatar override cleared.' },
+          { type: 'toggle', key: 'customHeight', title: 'Custom avatar height' },
+          { type: 'slider', key: 'avatarHeight', title: 'Avatar height (m)', min: 0.4, max: 3.5, step: 0.1 }
         ]
       },
       {
@@ -1603,8 +1909,36 @@
       },
       {
         id: 'world', title: 'World', icon: ICONS.world,
-        caption: 'Reversible scene, prop physics and NPC controls',
+        caption: 'Level switcher, prop physics and NPC controls',
         rows: [
+          { type: 'search', searchMode: 'levels', title: 'Search level crate', detail: () => state.levelQuery || 'All levels' },
+          {
+            type: 'action', title: 'Previous level', detail: selectedLevelLabel,
+            run: () => {
+              const list = filteredLevels();
+              if (!list.length) return 'No matching levels.';
+              state.levelIndex = (state.levelIndex - 1 + list.length) % list.length;
+              return `Selected ${list[state.levelIndex].name}.`;
+            }
+          },
+          {
+            type: 'action', title: 'Next level', detail: selectedLevelLabel,
+            run: () => {
+              const list = filteredLevels();
+              if (!list.length) return 'No matching levels.';
+              state.levelIndex = (state.levelIndex + 1) % list.length;
+              return `Selected ${list[state.levelIndex].name}.`;
+            }
+          },
+          {
+            type: 'action', title: 'Load / switch level', detail: selectedLevelLabel,
+            run: () => {
+              const list = filteredLevels();
+              if (!list.length) return 'No matching levels.';
+              const lv = list[Math.max(0, Math.min(state.levelIndex, list.length - 1))];
+              return state.fusionActive ? `Switching lobby level to ${lv.name}.` : `Loading ${lv.name}...`;
+            }
+          },
           { type: 'slider', key: 'gravity', title: 'Gravity multiplier', min: 0.25, max: 2, step: 0.25 },
           { type: 'slider', key: 'timeScale', title: 'Time scale', min: 0.25, max: 1.5, step: 0.25 },
           { type: 'action', title: 'Previous tracked object', run: () => `Selected ${selectedTrackedLabel()}.` },
@@ -1641,7 +1975,7 @@
               return 'Showing NPC crates.';
             }
           },
-          { type: 'search', title: 'Search by name or barcode', detail: () => state.query || 'All crates' },
+          { type: 'search', searchMode: 'crates', title: 'Search by name or barcode', detail: () => state.query || 'All crates' },
           {
             type: 'action', title: 'Spawn selected NPC', detail: selectedCrateLabel,
             run: () => {
@@ -1656,8 +1990,30 @@
         ]
       },
       {
+        id: 'visuals', title: 'Visuals', icon: ICONS.visuals,
+        caption: 'Quest-optimized ESP: chams, boxes, HP, tools & distance',
+        rows: [
+          { type: 'toggle', key: 'espEnabled', title: 'ESP enabled' },
+          { type: 'toggle', key: 'espChams', title: 'Chams (through walls)' },
+          { type: 'toggle', key: 'espBoxes', title: '2D Boxes' },
+          { type: 'toggle', key: 'espCornerBoxes', title: 'Corner-only boxes' },
+          { type: 'toggle', key: 'espNames', title: 'Name tags' },
+          { type: 'toggle', key: 'espHealth', title: 'Health bars' },
+          { type: 'toggle', key: 'espToolsDistance', title: 'Tools & distance' },
+          {
+            type: 'action', title: 'ESP accent theme',
+            detail: () => ESP_THEMES[state.settings.espTheme].name,
+            run: () => {
+              state.settings.espTheme = (state.settings.espTheme + 1) % ESP_THEMES.length;
+              return `ESP theme: ${ESP_THEMES[state.settings.espTheme].name}`;
+            }
+          },
+          { type: 'slider', key: 'espRange', title: 'ESP max range (m)', min: 15, max: 150, step: 5 }
+        ]
+      },
+      {
         id: 'utilities', title: 'Fusion Ops', icon: ICONS.utilities,
-        caption: 'Attribution, detection and ownership for multiplayer sessions',
+        caption: 'Attribution, avatar steal, lobby locks and mute controls',
         rows: [
           {
             type: 'action', title: 'Fusion status', detail: fusionStatusLabel,
@@ -1676,7 +2032,25 @@
           },
           {
             type: 'action', title: 'Inspect Fusion player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `${state.fusionPlayers[state.fusionPlayerIndex]} (Player) · Ford · 6.4m away` : 'Join a Fusion session first.'
+            run: () => state.fusionActive ? `${state.fusionPlayers[state.fusionPlayerIndex]} (Player) · Ford · 14m away` : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Steal player avatar', detail: selectedFusionPlayer,
+            run: () => state.fusionActive ? `Stole ${state.fusionPlayers[state.fusionPlayerIndex]}'s avatar via AvatarOverride.` : 'Join a Fusion session first.'
+          },
+          { type: 'action', title: 'Reset stolen avatar', run: () => 'Avatar override cleared.' },
+          {
+            type: 'action', title: 'Mute / unmute player', detail: selectedFusionPlayer,
+            run: () => state.fusionActive ? `Toggled mute for ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Mute all / Unmute all',
+            detail: () => state.muteAll ? 'ALL MUTED' : 'Active',
+            run: () => {
+              if (!state.fusionActive) return 'Join a Fusion session first.';
+              state.muteAll = !state.muteAll;
+              return state.muteAll ? `Muted all ${state.fusionPlayers.length} Fusion players.` : 'Unmuted all Fusion players.';
+            }
           },
           {
             type: 'action', title: 'Spawn log',
@@ -1685,6 +2059,14 @@
           {
             type: 'action', title: 'Ghost scan',
             run: () => state.fusionActive ? 'No ghosted players detected.' : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Health watch',
+            run: () => state.fusionActive ? 'KairoVR 84/100 HP · NovaQuest 46/100 HP' : 'Join a Fusion session first.'
+          },
+          {
+            type: 'action', title: 'Ammo / held item watch',
+            run: () => state.fusionActive ? 'KairoVR: MK18 · NovaQuest: Spawn Gun' : 'Join a Fusion session first.'
           },
           {
             type: 'action', title: 'Spoof check',
@@ -1707,6 +2089,32 @@
             run: () => state.fusionActive ? `Gathered ${state.fusionPlayers.length} Fusion player(s) around you.` : 'Join a Fusion session first.'
           },
           {
+            type: 'action', title: 'Switch / request level', detail: selectedLevelLabel,
+            run: () => {
+              if (!state.fusionActive) return 'Join a Fusion session first.';
+              const lv = filteredLevels()[state.levelIndex] || LEVELS[0];
+              return `Switching lobby level to ${lv.name}.`;
+            }
+          },
+          {
+            type: 'action', title: 'Lock Dev Tools (Host)',
+            detail: () => state.devToolsLocked ? 'LOCKED' : 'Open',
+            run: () => {
+              if (!state.fusionActive) return 'Join a Fusion session first.';
+              state.devToolsLocked = !state.devToolsLocked;
+              return state.devToolsLocked ? 'Host locked Dev Tools (Owner only).' : 'Dev Tools unlocked (Default permissions).';
+            }
+          },
+          {
+            type: 'action', title: 'Lock Constrainer (Host)',
+            detail: () => state.constrainerLocked ? 'LOCKED' : 'Open',
+            run: () => {
+              if (!state.fusionActive) return 'Join a Fusion session first.';
+              state.constrainerLocked = !state.constrainerLocked;
+              return state.constrainerLocked ? 'Host locked Constrainer (Owner only).' : 'Constrainer unlocked (Default permissions).';
+            }
+          },
+          {
             type: 'action', title: 'Spawn on Fusion player', detail: selectedCrateLabel,
             run: () => state.fusionActive ? `Fusion spawned 1 × ${selectedCrateLabel()} on ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
@@ -1717,10 +2125,6 @@
           {
             type: 'action', title: 'Spawn ring on player (8×)', detail: selectedCrateLabel,
             run: () => state.fusionActive ? `Fusion spawned 8 × ${selectedCrateLabel()} ring around ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Mute / unmute player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Toggled mute for ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
           {
             type: 'action', title: 'Fusion SlowMo pulse',
@@ -1742,7 +2146,7 @@
             type: 'action', title: 'Ban Fusion player', detail: selectedFusionPlayer,
             run: () => state.fusionActive ? `Banned ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
           },
-          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.4.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
+          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.5.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
           { type: 'action', title: 'Controller help', run: controlHint }
         ]
       },
@@ -2026,11 +2430,74 @@
       }
     }
 
+    const espViewportEl = document.getElementById('esp-viewport');
+    const espCanvasWrapEl = document.getElementById('esp-canvas-wrap');
+    const espViewportMetaEl = document.getElementById('esp-viewport-meta');
+    const ESP_DEMO_PLAYERS = [
+      { name: '[HOST] KairoVR', host: true, left: '24%', width: 66, height: 142, hp: 0.84, tool: 'MK18', dist: 14 },
+      { name: 'NovaQuest', host: false, left: '61%', width: 52, height: 112, hp: 0.46, tool: 'Spawn Gun', dist: 28 },
+      { name: 'VoidRunner', host: false, left: '84%', width: 36, height: 78, hp: 0.96, tool: 'Crowbar', dist: 95 }
+    ];
+
+    function hpColor(hp) {
+      if (hp > 0.55) return '#38ed66';
+      if (hp > 0.25) return '#fae038';
+      return '#f73342';
+    }
+
+    function renderEspPreview() {
+      const showViewport = state.panelOpen && !state.introMode && (state.sectionIndex === 6 || state.settings.espEnabled);
+      espViewportEl.classList.toggle('is-visible', showViewport);
+      if (!showViewport) return;
+
+      const s = state.settings;
+      const theme = ESP_THEMES[s.espTheme] || ESP_THEMES[0];
+      espViewportEl.style.setProperty('--esp-accent', theme.color);
+      espViewportMetaEl.textContent = `Theme: ${theme.name} · Range: ${s.espRange}m · ${s.espEnabled ? 'ACTIVE' : 'OFF'}`;
+
+      let html = '<div class="esp-grid-floor"></div><div class="esp-cover-wall"><span class="esp-cover-label">WALL COVER</span></div>';
+      ESP_DEMO_PLAYERS.forEach(p => {
+        const inRange = p.dist <= s.espRange;
+        const accent = p.host ? '#ffcc38' : theme.color;
+        const cham = p.host ? 'rgba(255, 204, 56, 0.34)' : theme.cham;
+        const glow = p.host ? 'rgba(255, 204, 56, 0.42)' : theme.glow;
+        const cls = 'esp-entity' + (s.espEnabled && s.espChams && inRange ? ' has-chams' : '') + (!inRange ? ' is-out-of-range' : '');
+
+        html += `<div class="${cls}" style="left:${p.left};width:${p.width}px;height:${p.height}px;--entity-accent:${accent};--entity-cham:${cham};--entity-glow:${glow};">`;
+        html += '<div class="esp-silhouette"><div class="esp-cham-head"></div><div class="esp-cham-torso"></div><div class="esp-cham-legs"><span></span><span></span></div></div>';
+
+        if (s.espEnabled && inRange) {
+          if (s.espBoxes) {
+            if (s.espCornerBoxes) {
+              html += '<div class="esp-box-corners"><span class="esp-corner tl"></span><span class="esp-corner tr"></span><span class="esp-corner bl"></span><span class="esp-corner br"></span></div>';
+            } else {
+              html += '<div class="esp-box-full"></div>';
+            }
+          }
+          if (s.espHealth) {
+            html += `<div class="esp-hp-track"><div class="esp-hp-fill" style="height:${Math.round(p.hp * 100)}%;background:${hpColor(p.hp)};"></div></div>`;
+          }
+          if (s.espNames) {
+            html += `<div class="esp-name-tag" style="color:${p.host ? '#ffcc38' : '#f4f7fc'};">${p.name}</div>`;
+          }
+          if (s.espToolsDistance) {
+            html += `<div class="esp-info-tag">${p.tool} · ${p.dist}m</div>`;
+          }
+        }
+        html += '</div>';
+      });
+
+      if (!s.espEnabled) {
+        html += '<div class="esp-disabled-banner">ESP disabled · Toggle "ESP enabled" ON to render overlay</div>';
+      }
+      espCanvasWrapEl.innerHTML = html;
+    }
+
     function render() {
       const wristText = isRightWrist() ? 'Right Wrist' : 'Left Wrist';
       const triggerText = state.settings.leftHanded ? 'Left Trigger' : 'Right Trigger';
       stageWristBadgeEl.textContent = `${wristText} · ${triggerText}`;
-      railSubtitleEl.textContent = `${wristText} · v0.4.0`;
+      railSubtitleEl.textContent = `${wristText} · v0.5.0`;
       skipIntroBtn.style.display = state.introMode ? 'inline-flex' : 'none';
       replayIntroBtn.style.display = state.introMode ? 'none' : 'inline-flex';
 
@@ -2041,6 +2508,7 @@
 
       if (state.introMode) {
         renderIntro();
+        renderEspPreview();
         return;
       }
 
@@ -2064,7 +2532,10 @@
         railNav.appendChild(btn);
       });
 
-      headingEl.textContent = state.editingSearch ? 'Search warehouse' : (LOCALE.sections[l][state.sectionIndex] || section.title);
+      const activeQuery = state.searchMode === 'avatars' ? state.avatarQuery : state.searchMode === 'levels' ? state.levelQuery : state.query;
+      headingEl.textContent = state.editingSearch
+        ? (state.searchMode === 'avatars' ? 'Search avatars' : state.searchMode === 'levels' ? 'Search levels' : 'Search warehouse')
+        : (LOCALE.sections[l][state.sectionIndex] || section.title);
       captionEl.textContent = state.editingSearch
         ? `Point with ${state.settings.leftHanded ? 'left' : 'right'} hand and pull ${triggerText} to type.`
         : section.caption;
@@ -2074,11 +2545,12 @@
       keyboardEl.classList.toggle('is-visible', state.editingSearch);
 
       if (state.editingSearch) {
-        kbQueryEl.textContent = state.query.length ? state.query : 'Type to search…';
+        kbQueryEl.textContent = activeQuery.length ? activeQuery : 'Type to search…';
         pageNumEl.textContent = 'FILTER';
         pagePrevEl.disabled = true;
         pageNextEl.disabled = true;
         renderKeyboard();
+        renderEspPreview();
         return;
       }
 
@@ -2171,6 +2643,7 @@
             range.value = state.settings[row.key];
             state.status = `${row.title}: ${valLbl.textContent}`;
             statusEl.textContent = state.status;
+            if (row.key === 'espRange') renderEspPreview();
           };
 
           minus.addEventListener('click', (e) => { e.stopPropagation(); playUiTone('tap'); applyVal(state.settings[row.key] - row.step); });
@@ -2188,6 +2661,7 @@
           pill.textContent = 'Search ›';
           ctrl.appendChild(pill);
           card.addEventListener('click', () => {
+            state.searchMode = row.searchMode || 'crates';
             state.editingSearch = true;
             playUiTone('tap');
             render();
@@ -2207,10 +2681,17 @@
         card.appendChild(ctrl);
         rowsEl.appendChild(card);
       });
+      renderEspPreview();
     }
 
     function renderKeyboard() {
       kbRowsEl.innerHTML = '';
+      const getQuery = () => state.searchMode === 'avatars' ? state.avatarQuery : state.searchMode === 'levels' ? state.levelQuery : state.query;
+      const setQuery = (v) => {
+        if (state.searchMode === 'avatars') state.avatarQuery = v;
+        else if (state.searchMode === 'levels') state.levelQuery = v;
+        else state.query = v;
+      };
       KEYBOARD_ROWS.forEach(keys => {
         const row = document.createElement('div');
         row.className = 'kb-row';
@@ -2221,21 +2702,29 @@
           btn.textContent = k;
           btn.addEventListener('click', () => {
             playUiTone('tap');
+            const current = getQuery();
             if (k === 'Cancel') {
               state.editingSearch = false;
             } else if (k === 'Search') {
-              state.crateIndex = 0;
-              const count = filteredCrates().length;
-              state.status = `Warehouse search: ${count} match(es).`;
+              if (state.searchMode === 'avatars') {
+                state.avatarIndex = 0;
+                state.status = `${filteredAvatars().length} matching avatars.`;
+              } else if (state.searchMode === 'levels') {
+                state.levelIndex = 0;
+                state.status = `${filteredLevels().length} matching levels.`;
+              } else {
+                state.crateIndex = 0;
+                state.status = `Warehouse search: ${filteredCrates().length} match(es).`;
+              }
               state.editingSearch = false;
             } else if (k === 'Delete') {
-              state.query = state.query.slice(0, -1);
+              setQuery(current.slice(0, -1));
             } else if (k === 'Clear') {
-              state.query = '';
+              setQuery('');
             } else if (k === 'Space') {
-              if (state.query.length < 48) state.query += ' ';
-            } else if (state.query.length < 48) {
-              state.query += k;
+              if (current.length < 48) setQuery(current + ' ');
+            } else if (current.length < 48) {
+              setQuery(current + k);
             }
             render();
           });

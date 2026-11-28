@@ -26,13 +26,14 @@ Avelis Hub BL is an Android-only **BONELAB code mod** for standalone Meta Quest.
 
 | Page | Controls |
 | --- | --- |
-| Player | Game invincibility mode, restore health, reserve and magazine ammo, no recoil for compatible held weapons, jump boost, avatar speed, freeze. |
+| Player | Game invincibility mode, restore health, reserve and magazine ammo, no recoil for compatible held weapons, jump boost, avatar speed, freeze, no-BodyLog Avatar Swapper (`AvatarCrate` search, browse, `SwapAvatarCrate` / Fusion `AvatarOverride`, reset), and custom avatar height override (`0.4m–3.5m`). |
 | Weapons | Held weapon information, scoped projectile damage and recoil, fire-rate multiplier, refill an empty magazine where supported, reset. |
 | Spawning | Solo & LabFusion asset spawning (`AssetSpawner.SpawnAsync` / `HelperMethods.SpawnCrate` + `NetworkAssetSpawner.Spawn`), auto-refreshed Asset Warehouse, search by item title, mod/pallet name, or barcode, quantity up to 20, Mass spawn (10×), Spawn ring (12×), Spawn wall (3×3), Rain from above (10×), Undo last spawn, Despawn my Fusion spawns, distance/yaw/surface placement, and tracked spawn cleanup. |
 | Movement | Flight or noclip: left stick moves horizontally, right stick moves vertically. Teleport aims from the headset and checks for a walkable landing and headroom. |
-| World | Gravity and time multipliers, move/scale/rotate tracked props, Launch aimed/selected prop, Bring props to aim, Scatter nearby props, reset hub edits, and freeze or clear tracked NPCs. |
+| World | Level switcher (`LevelCrate` search, browse, Solo `SceneStreamer.Load`, Host `LoadSender.SendLevelLoad`, or Client `SendLevelRequest`), gravity and time multipliers, move/scale/rotate tracked props, Launch aimed/selected prop, Bring props to aim, Scatter nearby props, reset hub edits, and freeze or clear tracked NPCs. |
 | NPCs | Browse NPC crates, inspect and remove selected spawns, and freeze/unfreeze compatible bodies and puppet behaviours. |
-| Fusion Ops | LabFusion lobby details & status, Cycle/Inspect Fusion player, Spawn log & export, Ghost scan, Spoof check, Verify moderation source, Who spawned this? (aimed entity owner lookup), Despawn by owner (Host), Teleport/Bring/Gather players, Spawn / Mass spawn / Ring on player, Mute/unmute voice, Fusion SlowMo pulse, Despawn my Fusion spawns, Despawn all Fusion props (Host), Kick/Ban (Host), and controller help. |
+| Visuals | Quest-optimized 24-slot Drawing-style ESP: through-wall Chams (with full material restore), 2D full or corner-only boxes, `[HOST]`-highlighted Name tags, vertical Health bars, held Tools & distance readout, ESP accent themes (`Cyan`, `Sapphire`, `Crimson`, `Emerald`, `Amber`), and max range slider (`15m–150m`). |
+| Fusion Ops | LabFusion lobby details & status, Cycle/Inspect Fusion player, Steal/Reset player avatar, Mute/unmute individual or Mute all / Unmute all voice, Spawn log & export, Ghost scan, Health & held item watch, Spoof check, Verify moderation source, Who spawned this?, Despawn by owner (Host), Teleport/Bring/Gather players, Switch/request lobby level, Host Dev Tools & Constrainer Locks, Spawn / Mass spawn / Ring on player, Fusion SlowMo pulse, Despawn my Fusion spawns, Despawn all Fusion props (Host), Kick/Ban (Host), and controller help. |
 | Settings | Language switcher, Left-handed mode, Wrist anchor (`Auto` / `Left Wrist` / `Right Wrist`), Wrist scale slider, UI audio toggle, Run intro setup, Save/Load/Restore defaults via MelonPreferences. |
 
 ## Build from source
