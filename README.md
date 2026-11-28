@@ -5,13 +5,13 @@ Avelis Hub BL is an Android-only **BONELAB code mod** for standalone Meta Quest.
 ## In-Game Preview (v0.4.0)
 
 **1. Onboarding Intro — Language Selection (Left Wrist)**  
-![Avelis Hub BL v0.4.0 Step 1 Language Selector on Left Wrist](/public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132651_5d2d322c.jpg)
+![Avelis Hub BL v0.4.0 Step 1 Language Selector on Left Wrist](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132651.jpg)
 
 **2. Onboarding Intro — Dominant Hand & Wrist Anchor**  
-![Avelis Hub BL v0.4.0 Step 2 Handedness & Wrist Anchor Setup](/public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132703_36eecdaf.jpg)
+![Avelis Hub BL v0.4.0 Step 2 Handedness & Wrist Anchor Setup](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132703.jpg)
 
 **3. Left-Wrist Hub — Obsidian Dark UI & Fusion Ops**  
-![Avelis Hub BL v0.4.0 Left-Wrist Obsidian Hub Interface](/public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132714_d3c19508.jpg)
+![Avelis Hub BL v0.4.0 Left-Wrist Obsidian Hub Interface](public/assets/aistudio/com.StressLevelZero.BONELAB-20261128-132714.jpg)
 
 ## Install on Quest
 
