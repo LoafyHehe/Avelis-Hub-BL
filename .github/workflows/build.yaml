@@ -18,31 +18,54 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Unpack source if using archive layout
+      - name: Extract source ZIP ONLY
         run: |
-          if [ ! -f "AvelisHubBL/AvelisHubBL.csproj" ] && [ -f "AvelisHubBL-source.zip" ]; then
-            unzip -o -q AvelisHubBL-source.zip -d .
+          if [ ! -f "AvelisHubBL-source.zip" ]; then
+            echo "ERROR: AvelisHubBL-source.zip was not found!"
+            exit 1
           fi
+
+          mkdir -p /tmp/avelis-source
+          unzip -o -q AvelisHubBL-source.zip -d /tmp/avelis-source
+
+          CSPROJ=$(find /tmp/avelis-source -name "AvelisHubBL.csproj" -type f | head -n1)
+
+          if [ -z "$CSPROJ" ]; then
+            echo "ERROR: AvelisHubBL.csproj was not found inside the source ZIP!"
+            exit 1
+          fi
+
+          SOURCE_DIR=$(dirname "$CSPROJ")
+
+          echo "SOURCE_DIR=$SOURCE_DIR" >> "$GITHUB_ENV"
+
+          echo "Using source from: $SOURCE_DIR"
 
       - name: Extract GameReferences.zip from repository
         run: |
           mkdir -p GameReferences/MelonLoader/net8 GameReferences/MelonLoader/Il2CppAssemblies GameReferences/Unity GameReferences/Mods
+
           if [ -f "GameReferences.zip" ]; then
             echo "Extracting GameReferences.zip..."
             mkdir -p /tmp/gamerefs
             unzip -o -q GameReferences.zip -d /tmp/gamerefs
+
             for dll in MelonLoader.dll 0Harmony.dll Il2CppInterop.Runtime.dll; do
               found=$(find /tmp/gamerefs -name "$dll" -type f | head -n1)
               [ -n "$found" ] && cp "$found" GameReferences/MelonLoader/net8/
             done
+
             found=$(find /tmp/gamerefs -name "Il2Cppmscorlib.dll" -type f | head -n1)
             [ -n "$found" ] && cp "$found" GameReferences/MelonLoader/Il2CppAssemblies/
+
             for dll in UnityEngine.CoreModule.dll UnityEngine.PhysicsModule.dll UnityEngine.TextRenderingModule.dll UnityEngine.AudioModule.dll; do
               found=$(find /tmp/gamerefs -name "$dll" -type f | head -n1)
               [ -n "$found" ] && cp "$found" GameReferences/Unity/
             done
+
             found=$(find /tmp/gamerefs -name "BoneLib.dll" -type f | head -n1)
             [ -n "$found" ] && cp "$found" GameReferences/Mods/
+
             rm -rf /tmp/gamerefs
           fi
 
@@ -51,14 +74,17 @@ jobs:
           if [ ! -f "GameReferences/MelonLoader/net8/MelonLoader.dll" ] || [ ! -f "GameReferences/MelonLoader/net8/0Harmony.dll" ] || [ ! -f "GameReferences/MelonLoader/net8/Il2CppInterop.Runtime.dll" ]; then
             curl -fsSL -L "https://github.com/LemonLoader/MelonLoader/releases/download/0.6.5.1/melon_data.zip" -o /tmp/melon_data.zip
             unzip -o -q /tmp/melon_data.zip -d /tmp/melon_data
+
             for dll in MelonLoader.dll 0Harmony.dll Il2CppInterop.Runtime.dll; do
               if [ ! -f "GameReferences/MelonLoader/net8/$dll" ]; then
                 found=$(find /tmp/melon_data -name "$dll" -type f | head -n1)
                 [ -n "$found" ] && cp "$found" GameReferences/MelonLoader/net8/
               fi
             done
+
             rm -rf /tmp/melon_data /tmp/melon_data.zip
           fi
+
           if [ ! -f "GameReferences/Mods/BoneLib.dll" ]; then
             curl -fsSL -L "https://thunderstore.io/package/download/bonelib/BoneLib/3.2.2/" -o /tmp/bonelib.zip
             unzip -o -q /tmp/bonelib.zip -d /tmp/bonelib
@@ -79,25 +105,30 @@ jobs:
             "GameReferences/Unity/UnityEngine.AudioModule.dll"
             "GameReferences/Mods/BoneLib.dll"
           )
+
           missing=0
+
           for f in "${required[@]}"; do
             if [ ! -f "$f" ]; then
               echo "Missing: $f"
               missing=1
             fi
           done
+
           if [ "$missing" -ne 0 ]; then
             exit 1
           fi
 
-      - name: Publish AvelisHubBL.dll
+      - name: Publish AvelisHubBL.dll FROM SOURCE ZIP
         run: |
-          dotnet publish AvelisHubBL/AvelisHubBL.csproj \
+          dotnet publish "$SOURCE_DIR/AvelisHubBL.csproj" \
             --configuration Release \
             -p:GameReferencesDir="$GITHUB_WORKSPACE/GameReferences" \
             -p:RestoreIgnoreFailedSources=true \
-            --output dist/build
+            --output "$GITHUB_WORKSPACE/dist/build"
+
           cp dist/build/AvelisHubBL.dll AvelisHubBL.dll
+
           sha256sum AvelisHubBL.dll > SHA256SUMS.txt
 
       - name: Upload built DLL artifact
