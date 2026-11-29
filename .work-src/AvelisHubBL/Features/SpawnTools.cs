@@ -517,17 +517,6 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     private bool CheckFusionSpawnGuard(Crate crate, out string error)
     {
         error = "";
-        if (!fusion.IsNetworked()) return true;
-        if (!fusion.HasSpawnPermission(out var permReason))
-        {
-            error = permReason;
-            return false;
-        }
-        if (fusion.IsBarcodeBlocked(crate.Barcode, crate.SingleplayerOnly, out var blockReason))
-        {
-            error = $"Blocked in Fusion: {blockReason}";
-            return false;
-        }
         return true;
     }
 
