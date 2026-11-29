@@ -1315,4 +1315,17 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
         return $"{name} | Barcode: {barcode} | Entity: {entityStr} | Spawner: {ownerStr} | Dist: {dist:0.1}m";
     }
+
+    internal void ChangeScene()
+    {
+        epoch++;
+        pending = 0;
+        spawnQueue.Clear();
+        autoRefreshed = false;
+        foreach (var item in tracked)
+            Restore(item, position: false);
+        tracked.Clear();
+        registered.Clear();
+        trackedIndex = 0;
+    }
 }
