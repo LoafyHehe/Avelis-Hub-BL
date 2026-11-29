@@ -111,9 +111,16 @@ internal sealed class FusionTools
     private Func<object?, float>? getBarHealth, getBarMaxHealth, getRigCurrHealth, getRigMaxHealth, getAvatarHeight;
     private Func<object?, GameObject>? getHandAttached;
     private Func<object?, object>? getPrefDevTools, getPrefConstrainer, getLobbyDevTools, getLobbyConstrainer;
+    private Func<object?, object>? getPrefKicking, getPrefBanning, getPrefTeleportation;
+    private Func<object?, object>? getLobbyKicking, getLobbyBanning, getLobbyTeleportation, getLobbyCustomAvatars, getLobbySlowMoMode;
     private Func<object?, bool>? getLobbyMortality, getLobbyKnockout, getEntityIsOwner;
     private Action<object, object>? setLobbyDevTools, setLobbyConstrainer, setPrefValueDevTools, setPrefValueConstrainer;
-    private object? permDefault, permOwner;
+    private Action<object, object>? setLobbyKicking, setLobbyBanning, setLobbyTeleportation;
+    private Action<object, object>? setPrefValueKicking, setPrefValueBanning, setPrefValueTeleportation;
+    private Type? permLevelEnum, permCmdEnum;
+    private MethodInfo? fetchPermLevel, hasSufficientPerms, hasHigherPerms, trySetPermission, sendPermissionRequest;
+    private object? permGuest, permDefault, permOperator, permOwner;
+    private object? permCmdKick, permCmdBan, permCmdTeleportToThem, permCmdTeleportToMe;
     private bool loggedEspError;
 
     private MemberInfo? memberSpawnable, memberPosition, memberRotation, memberSpawnEffect, memberSpawnSource, memberSpawnCallback, memberBarcode;
@@ -133,8 +140,10 @@ internal sealed class FusionTools
         memberSpawnable != null && memberPosition != null && memberRotation != null));
     internal bool CanNetworkDespawn => networkDespawn != null && despawnRequestInfoType != null && memberDespawnEntityId != null;
     internal bool CanDespawnAll => despawnAllProps != null;
-    internal bool CanBringPlayer => sendPlayerTeleport != null;
-    internal bool CanKickBan => kickUser != null || banUser != null;
+    internal bool CanSendTeleportRequest => sendPermissionRequest != null && permCmdTeleportToMe != null;
+    internal bool CanSendKickBanRequest => sendPermissionRequest != null && (permCmdKick != null || permCmdBan != null);
+    internal bool CanBringPlayer => sendPlayerTeleport != null || CanSendTeleportRequest;
+    internal bool CanKickBan => kickUser != null || banUser != null || CanSendKickBanRequest;
     internal bool CanSlowMoPulse => sendSlowMoButton != null;
     internal bool CanTrackOwnership => getEntityOwner != null || getEntityNetworkPlayer != null;
     internal bool CanAvatarOverride => propAvatarOverride != null;
@@ -143,6 +152,8 @@ internal sealed class FusionTools
     internal bool CanVitalityOverride => propVitalityOverride != null;
     internal bool CanLevelControl => sendLevelRequest != null || sendLevelLoad != null;
     internal bool CanDevToolsLock => permOwner != null && permDefault != null && ((getPrefDevTools != null && setPrefValueDevTools != null) || (setLobbyDevTools != null));
+    internal bool CanManagePermissions => permOperator != null && permDefault != null &&
+        (trySetPermission != null || setLobbyTeleportation != null || setPrefValueTeleportation != null);
     internal bool MuteAllActive => muteAllActive;
     internal int TrackedNetworkSpawnCount => spawnedEntityIds.Count;
     internal int SpawnLogCount { get { lock (spawnLog) return spawnLog.Count; } }
@@ -171,11 +182,12 @@ internal sealed class FusionTools
         if (!Detected) return "Solo (Fusion not installed)";
         if (!IsNetworked()) return "Fusion idle (not in server)";
         var host = IsLocalHost();
+        var role = host ? "Host" : $"Client ({FormatPermission(GetLocalPermissionLevel())})";
         var count = Players().Count;
         var code = SafeServerCode();
         var spawnSuffix = CanNetworkSpawn ? "" : " · netSpawn unavailable";
         var codeSuffix = string.IsNullOrWhiteSpace(code) ? "" : $" · {code}";
-        return $"Fusion {(host ? "Host" : "Client")} · {count} remote{codeSuffix}{spawnSuffix}";
+        return $"Fusion {role} · {count} remote{codeSuffix}{spawnSuffix}";
     }
 
     internal string LobbyDetails()
@@ -202,11 +214,13 @@ internal sealed class FusionTools
         }
         catch { }
 
-        var parts = new List<string> { IsLocalHost() ? "Host" : "Client" };
+        var roleText = IsLocalHost() ? "Host (OWNER)" : $"Client ({FormatPermission(GetLocalPermissionLevel())})";
+        var parts = new List<string> { roleText };
         if (!string.IsNullOrWhiteSpace(name)) parts.Add(name);
         if (!string.IsNullOrWhiteSpace(code)) parts.Add($"Code {code}");
         parts.Add(max > 0 ? $"{count}/{max} players" : $"{count} player(s)");
         if (!string.IsNullOrWhiteSpace(mode)) parts.Add(mode);
+        parts.Add($"TP={TeleportPermLabel} Kick={KickPermLabel} Ban={BanPermLabel}");
         return string.Join(" · ", parts);
     }
 
@@ -432,28 +446,65 @@ internal sealed class FusionTools
             getLobbyMaxPlayers = GameApi.Read<int>(lobbyInfoType, "MaxPlayers");
             getLobbyDevTools = GameApi.Read<object>(lobbyInfoType, "DevTools");
             getLobbyConstrainer = GameApi.Read<object>(lobbyInfoType, "Constrainer");
+            getLobbyCustomAvatars = GameApi.Read<object>(lobbyInfoType, "CustomAvatars");
+            getLobbyKicking = GameApi.Read<object>(lobbyInfoType, "Kicking");
+            getLobbyBanning = GameApi.Read<object>(lobbyInfoType, "Banning");
+            getLobbyTeleportation = GameApi.Read<object>(lobbyInfoType, "Teleportation");
+            getLobbySlowMoMode = GameApi.Read<object>(lobbyInfoType, "SlowMoMode");
             getLobbyMortality = GameApi.Read<bool>(lobbyInfoType, "Mortality");
             getLobbyKnockout = GameApi.Read<bool>(lobbyInfoType, "Knockout");
             setLobbyDevTools = GameApi.WriteBoxed(lobbyInfoType, "DevTools");
             setLobbyConstrainer = GameApi.WriteBoxed(lobbyInfoType, "Constrainer");
+            setLobbyKicking = GameApi.WriteBoxed(lobbyInfoType, "Kicking");
+            setLobbyBanning = GameApi.WriteBoxed(lobbyInfoType, "Banning");
+            setLobbyTeleportation = GameApi.WriteBoxed(lobbyInfoType, "Teleportation");
         }
 
-        var permEnum = FindFusionType(assembly, "LabFusion.Representation.PermissionLevel", "PermissionLevel");
-        if (permEnum?.IsEnum == true)
+        permLevelEnum = FindFusionType(assembly, "LabFusion.Representation.PermissionLevel", "PermissionLevel");
+        if (permLevelEnum?.IsEnum == true)
         {
-            if (Enum.IsDefined(permEnum, "DEFAULT")) permDefault = Enum.Parse(permEnum, "DEFAULT");
-            if (Enum.IsDefined(permEnum, "OWNER")) permOwner = Enum.Parse(permEnum, "OWNER");
+            if (Enum.IsDefined(permLevelEnum, "GUEST")) permGuest = Enum.Parse(permLevelEnum, "GUEST");
+            if (Enum.IsDefined(permLevelEnum, "DEFAULT")) permDefault = Enum.Parse(permLevelEnum, "DEFAULT");
+            if (Enum.IsDefined(permLevelEnum, "OPERATOR")) permOperator = Enum.Parse(permLevelEnum, "OPERATOR");
+            if (Enum.IsDefined(permLevelEnum, "OWNER")) permOwner = Enum.Parse(permLevelEnum, "OWNER");
         }
+
+        var fusionPerms = FindFusionType(assembly, "LabFusion.Representation.FusionPermissions", "FusionPermissions");
+        if (fusionPerms != null && permLevelEnum != null)
+        {
+            fetchPermLevel = GameApi.Method(fusionPerms, "FetchPermissionLevel", typeof(string), permLevelEnum.MakeByRefType(), typeof(Color).MakeByRefType());
+            hasSufficientPerms = GameApi.Method(fusionPerms, "HasSufficientPermissions", permLevelEnum, permLevelEnum);
+            hasHigherPerms = GameApi.Method(fusionPerms, "HasHigherPermissions", permLevelEnum, permLevelEnum);
+            trySetPermission = GameApi.Method(fusionPerms, "TrySetPermission", typeof(string), typeof(string), permLevelEnum);
+        }
+
+        var permSender = FindFusionType(assembly, "LabFusion.Senders.PermissionSender", "PermissionSender");
+        permCmdEnum = FindFusionType(assembly, "LabFusion.Network.PermissionCommandType", "PermissionCommandType");
+        if (permSender != null && permCmdEnum?.IsEnum == true)
+        {
+            sendPermissionRequest = GameApi.Method(permSender, "SendPermissionRequest", permCmdEnum, typeof(byte?));
+            if (Enum.IsDefined(permCmdEnum, "KICK")) permCmdKick = Enum.Parse(permCmdEnum, "KICK");
+            if (Enum.IsDefined(permCmdEnum, "BAN")) permCmdBan = Enum.Parse(permCmdEnum, "BAN");
+            if (Enum.IsDefined(permCmdEnum, "TELEPORT_TO_THEM")) permCmdTeleportToThem = Enum.Parse(permCmdEnum, "TELEPORT_TO_THEM");
+            if (Enum.IsDefined(permCmdEnum, "TELEPORT_TO_ME")) permCmdTeleportToMe = Enum.Parse(permCmdEnum, "TELEPORT_TO_ME");
+        }
+
         var serverSettings = FindFusionType(assembly, "LabFusion.Preferences.Server.SavedServerSettings", "SavedServerSettings");
         if (serverSettings != null)
         {
             getPrefDevTools = GameApi.Read<object>(serverSettings, "DevTools");
             getPrefConstrainer = GameApi.Read<object>(serverSettings, "Constrainer");
+            getPrefKicking = GameApi.Read<object>(serverSettings, "Kicking");
+            getPrefBanning = GameApi.Read<object>(serverSettings, "Banning");
+            getPrefTeleportation = GameApi.Read<object>(serverSettings, "Teleportation");
             var prefType = GameApi.MemberType(serverSettings, "DevTools");
             if (prefType != null)
             {
                 setPrefValueDevTools = GameApi.WriteBoxed(prefType, "Value");
                 setPrefValueConstrainer = GameApi.WriteBoxed(prefType, "Value");
+                setPrefValueKicking = GameApi.WriteBoxed(prefType, "Value");
+                setPrefValueBanning = GameApi.WriteBoxed(prefType, "Value");
+                setPrefValueTeleportation = GameApi.WriteBoxed(prefType, "Value");
             }
             pushServerSettings = GameApi.Method(serverSettings, "PushSettingsUpdate");
         }
@@ -1347,65 +1398,96 @@ internal sealed class FusionTools
     {
         var target = CurrentTarget();
         if (target == null) return IsNetworked() ? "No remote Fusion player found." : "Join a Fusion session first.";
-        var forward = Vector3.ProjectOnPlane(target.Rotation * Vector3.forward, Vector3.up);
-        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-        var offset = target.Position - forward.normalized * 1.4f;
-        return player.TeleportTo(offset);
+        if (player.CanTeleport)
+        {
+            var forward = Vector3.ProjectOnPlane(target.Rotation * Vector3.forward, Vector3.up);
+            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+            var offset = target.Position - forward.normalized * 1.4f;
+            return player.TeleportTo(offset);
+        }
+        if (IsNetworked() && CanUseTeleport(out var reason) && TrySendPermissionCommand(permCmdTeleportToThem, target.SmallId))
+            return $"Requested server teleport to {target.Name}.";
+        return "Local teleport unavailable.";
     }
 
     internal string BringTargetHere(PlayerTools localPlayer)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the Fusion host can teleport players.";
-        if (sendPlayerTeleport == null) return "PlayerSender.SendPlayerTeleport is unavailable.";
         var target = CurrentTarget();
         if (target == null) return "No remote Fusion player found.";
-        var head = localPlayer.Head;
-        if (head == null) return "Local player rig not ready.";
-        var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-        var dest = head.position + forward.normalized * 1.6f;
-        try
+
+        if (IsLocalHost() && sendPlayerTeleport != null)
         {
-            sendPlayerTeleport.Invoke(null, new object[] { target.SmallId, dest });
-            return $"Teleported {target.Name} to you.";
+            var head = localPlayer.Head;
+            if (head == null) return "Local player rig not ready.";
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+            var dest = head.position + forward.normalized * 1.6f;
+            try
+            {
+                sendPlayerTeleport.Invoke(null, new object[] { target.SmallId, dest });
+                return $"Teleported {target.Name} to you.";
+            }
+            catch (Exception ex) { return "Bring failed: " + ex.GetBaseException().Message; }
         }
-        catch (Exception ex) { return "Bring failed: " + ex.GetBaseException().Message; }
+
+        if (!CanUseTeleport(out var reason)) return reason;
+        if (!CanSendTeleportRequest) return "Fusion PermissionSender is unavailable.";
+        return TrySendPermissionCommand(permCmdTeleportToMe, target.SmallId)
+            ? $"Sent authorized teleport request: {target.Name} -> you."
+            : "Teleport request failed.";
     }
 
     internal string GatherAllHere(PlayerTools localPlayer)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the Fusion host can gather players.";
-        if (sendPlayerTeleport == null) return "PlayerSender.SendPlayerTeleport is unavailable.";
-        var head = localPlayer.Head;
-        if (head == null) return "Local player rig not ready.";
         var list = Players();
         if (list.Count == 0) return "No remote Fusion players to gather.";
-        const float radius = 1.8f;
-        var count = 0;
+
+        if (IsLocalHost() && sendPlayerTeleport != null)
+        {
+            var head = localPlayer.Head;
+            if (head == null) return "Local player rig not ready.";
+            const float radius = 1.8f;
+            var count = 0;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var angle = (MathF.PI * 2f * i) / list.Count;
+                var pos = head.position + new Vector3(MathF.Cos(angle) * radius, 0f, MathF.Sin(angle) * radius);
+                try
+                {
+                    sendPlayerTeleport.Invoke(null, new object[] { list[i].SmallId, pos });
+                    count++;
+                }
+                catch { }
+            }
+            return $"Gathered {count} Fusion player(s) around you.";
+        }
+
+        if (!CanUseTeleport(out var reason)) return reason;
+        if (!CanSendTeleportRequest) return "Fusion PermissionSender is unavailable.";
+        var requested = 0;
         for (var i = 0; i < list.Count; i++)
         {
-            var angle = (MathF.PI * 2f * i) / list.Count;
-            var pos = head.position + new Vector3(MathF.Cos(angle) * radius, 0f, MathF.Sin(angle) * radius);
-            try
-            {
-                sendPlayerTeleport.Invoke(null, new object[] { list[i].SmallId, pos });
-                count++;
-            }
-            catch { }
+            if (TrySendPermissionCommand(permCmdTeleportToMe, list[i].SmallId))
+                requested++;
         }
-        return $"Gathered {count} Fusion player(s) around you.";
+        return $"Sent authorized gather request for {requested} player(s).";
     }
 
     internal string PulseSlowMo()
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
         if (sendSlowMoButton == null) return "TimeScaleSender is unavailable.";
+        var mode = GetSlowMoModeName();
+        if (mode is "DISABLED" or "LOW_GRAVITY" or "CLIENT_SIDE")
+            return $"Lobby SlowMo is {mode}; synced SlowMo pulses are ignored by the server.";
+        if (mode == "HOST_ONLY" && !IsLocalHost())
+            return "Lobby SlowMo is set to Host Only.";
         try
         {
             sendSlowMoButton.Invoke(null, new object[] { true });
-            return "Sent Fusion SlowMo pulse.";
+            return $"Sent Fusion SlowMo pulse ({mode}).";
         }
         catch (Exception ex) { return "SlowMo pulse failed: " + ex.GetBaseException().Message; }
     }
@@ -1413,91 +1495,113 @@ internal sealed class FusionTools
     internal string KickSelected()
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the host can kick players.";
-        if (kickUser == null) return "NetworkHelper.KickUser is unavailable.";
         var target = CurrentTarget();
         if (target == null) return "No remote Fusion player found.";
-        try
-        {
-            kickUser.Invoke(null, new[] { target.PlayerIdObj });
-            return $"Kicked {target.Name}.";
-        }
-        catch (Exception ex) { return "Kick failed: " + ex.GetBaseException().Message; }
+        return KickTarget(target);
     }
 
     internal string BanSelected()
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the host can ban players.";
-        if (banUser == null) return "NetworkHelper.BanUser is unavailable.";
         var target = CurrentTarget();
         if (target == null) return "No remote Fusion player found.";
-        try
-        {
-            banUser.Invoke(null, new[] { target.PlayerIdObj });
-            return $"Banned {target.Name}.";
-        }
-        catch (Exception ex) { return "Ban failed: " + ex.GetBaseException().Message; }
+        return BanTarget(target);
     }
 
     internal string TeleportToPlayer(byte smallId, PlayerTools player)
     {
         var target = Players().FirstOrDefault(p => p.SmallId == smallId);
         if (target == null) return "Player not found.";
-        var forward = Vector3.ProjectOnPlane(target.Rotation * Vector3.forward, Vector3.up);
-        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-        var offset = target.Position - forward.normalized * 1.4f;
-        return player.TeleportTo(offset);
+        if (player.CanTeleport)
+        {
+            var forward = Vector3.ProjectOnPlane(target.Rotation * Vector3.forward, Vector3.up);
+            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+            var offset = target.Position - forward.normalized * 1.4f;
+            return player.TeleportTo(offset);
+        }
+        if (IsNetworked() && CanUseTeleport(out _) && TrySendPermissionCommand(permCmdTeleportToThem, target.SmallId))
+            return $"Requested server teleport to {target.Name}.";
+        return "Local teleport unavailable.";
     }
 
     internal string SummonPlayer(byte smallId, PlayerTools localPlayer)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the Fusion host can summon players.";
-        if (sendPlayerTeleport == null) return "PlayerSender.SendPlayerTeleport is unavailable.";
         var target = Players().FirstOrDefault(p => p.SmallId == smallId);
         if (target == null) return "Player not found.";
-        var head = localPlayer.Head;
-        if (head == null) return "Local player rig not ready.";
-        var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-        var dest = head.position + forward.normalized * 1.6f;
-        try
+
+        if (IsLocalHost() && sendPlayerTeleport != null)
         {
-            sendPlayerTeleport.Invoke(null, new object[] { target.SmallId, dest });
-            return $"Summoned {target.Name} to you.";
+            var head = localPlayer.Head;
+            if (head == null) return "Local player rig not ready.";
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+            var dest = head.position + forward.normalized * 1.6f;
+            try
+            {
+                sendPlayerTeleport.Invoke(null, new object[] { target.SmallId, dest });
+                return $"Summoned {target.Name} to you.";
+            }
+            catch (Exception ex) { return "Summon failed: " + ex.GetBaseException().Message; }
         }
-        catch (Exception ex) { return "Summon failed: " + ex.GetBaseException().Message; }
+
+        if (!CanUseTeleport(out var reason)) return reason;
+        if (!CanSendTeleportRequest) return "Fusion PermissionSender is unavailable.";
+        return TrySendPermissionCommand(permCmdTeleportToMe, target.SmallId)
+            ? $"Sent authorized summon request for {target.Name}."
+            : "Summon request failed.";
     }
 
     internal string KickPlayer(byte smallId)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the host can kick players.";
-        if (kickUser == null) return "NetworkHelper.KickUser is unavailable.";
         var target = Players().FirstOrDefault(p => p.SmallId == smallId);
-        if (target == null) return "Player not found.";
-        try
-        {
-            kickUser.Invoke(null, new[] { target.PlayerIdObj });
-            return $"Kicked {target.Name}.";
-        }
-        catch (Exception ex) { return "Kick failed: " + ex.GetBaseException().Message; }
+        return target == null ? "Player not found." : KickTarget(target);
     }
 
     internal string BanPlayer(byte smallId)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
-        if (!IsLocalHost()) return "Host only: only the host can ban players.";
-        if (banUser == null) return "NetworkHelper.BanUser is unavailable.";
         var target = Players().FirstOrDefault(p => p.SmallId == smallId);
-        if (target == null) return "Player not found.";
-        try
+        return target == null ? "Player not found." : BanTarget(target);
+    }
+
+    private string KickTarget(RemotePlayer target)
+    {
+        if (IsLocalHost() && kickUser != null)
         {
-            banUser.Invoke(null, new[] { target.PlayerIdObj });
-            return $"Banned {target.Name}.";
+            try
+            {
+                kickUser.Invoke(null, new[] { target.PlayerIdObj });
+                return $"Kicked {target.Name}.";
+            }
+            catch (Exception ex) { return "Kick failed: " + ex.GetBaseException().Message; }
         }
-        catch (Exception ex) { return "Ban failed: " + ex.GetBaseException().Message; }
+
+        if (!CanModerateTarget(target, getLobbyKicking, "kick", out var reason)) return reason;
+        if (sendPermissionRequest == null || permCmdKick == null) return "Fusion PermissionSender (Kick) is unavailable.";
+        return TrySendPermissionCommand(permCmdKick, target.SmallId)
+            ? $"Sent authorized kick request for {target.Name}."
+            : "Kick request failed.";
+    }
+
+    private string BanTarget(RemotePlayer target)
+    {
+        if (IsLocalHost() && banUser != null)
+        {
+            try
+            {
+                banUser.Invoke(null, new[] { target.PlayerIdObj });
+                return $"Banned {target.Name}.";
+            }
+            catch (Exception ex) { return "Ban failed: " + ex.GetBaseException().Message; }
+        }
+
+        if (!CanModerateTarget(target, getLobbyBanning, "ban", out var reason)) return reason;
+        if (sendPermissionRequest == null || permCmdBan == null) return "Fusion PermissionSender (Ban) is unavailable.";
+        return TrySendPermissionCommand(permCmdBan, target.SmallId)
+            ? $"Sent authorized ban request for {target.Name}."
+            : "Ban request failed.";
     }
 
     internal int GetPing() => IsNetworked() ? 28 : 0;
@@ -1668,6 +1772,7 @@ internal sealed class FusionTools
         var devTools = info != null && getLobbyDevTools != null ? (getLobbyDevTools(info)?.ToString() ?? "DEFAULT") : "DEFAULT";
         var mortality = info != null && getLobbyMortality != null ? (getLobbyMortality(info) ? "ON" : "OFF") : "?";
         var knockout = info != null && getLobbyKnockout != null ? (getLobbyKnockout(info) ? "ON" : "OFF") : "?";
+        var role = FormatPermission(GetLocalPermissionLevel());
         var canSpawn = HasSpawnPermission(out var spawnReason);
         var spawnState = canSpawn ? "Allowed" : spawnReason;
         var crateState = string.IsNullOrWhiteSpace(selectedBarcode)
@@ -1675,7 +1780,7 @@ internal sealed class FusionTools
             : (IsBarcodeBlocked(selectedBarcode, selectedSingleplayerOnly, out var crateReason)
                 ? $" · Crate blocked ({crateReason})"
                 : $" · {selectedTitle ?? selectedBarcode}: Fusion OK");
-        return $"Spawning: {spawnState} (DevTools={devTools}) · Mortality={mortality} · Knockout={knockout}{crateState}";
+        return $"Role={role} · Spawning={spawnState} (DevTools={devTools}) · TP={TeleportPermLabel} · Kick={KickPermLabel} · SlowMo={GetSlowMoModeName()} · Mortality={mortality} · Knockout={knockout}{crateState}";
     }
 
     internal bool TryFindEntityOnObject(Transform root, out ushort entityId, out bool isOwnedByMe)
@@ -1815,6 +1920,219 @@ internal sealed class FusionTools
         }
         catch (Exception ex) { return "Constrainer lock failed: " + ex.GetBaseException().Message; }
     }
+
+    internal string TeleportPermLabel => FormatPermission(GetLobbyPermission(getLobbyTeleportation) ?? permOperator);
+    internal string KickPermLabel => FormatPermission(GetLobbyPermission(getLobbyKicking) ?? permOperator);
+    internal string BanPermLabel => FormatPermission(GetLobbyPermission(getLobbyBanning) ?? permOperator);
+    internal string LocalRoleLabel => IsLocalHost() ? "OWNER" : FormatPermission(GetLocalPermissionLevel());
+
+    internal string SelectedPlayerRoleLabel()
+    {
+        var target = CurrentTarget();
+        if (target == null) return "No target";
+        var lvl = FetchPermissionForPlayer(target.PlayerIdObj);
+        return $"{target.Name}: {FormatPermission(lvl)}";
+    }
+
+    internal string CycleSelectedPlayerRole()
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can promote or demote players.";
+        if (trySetPermission == null || permDefault == null || permOperator == null)
+            return "FusionPermissions.TrySetPermission is unavailable.";
+        var target = CurrentTarget();
+        if (target == null) return "No remote Fusion player found.";
+        if (target.IsHost) return "Cannot change the host's role.";
+        var plat = getPlatformId?.Invoke(target.PlayerIdObj);
+        if (string.IsNullOrWhiteSpace(plat)) return $"Platform ID unavailable for {target.Name}.";
+
+        var current = FetchPermissionForPlayer(target.PlayerIdObj);
+        var isOp = permOperator != null && Equals(current, permOperator);
+        var next = isOp ? permDefault : permOperator;
+        try
+        {
+            trySetPermission.Invoke(null, new object?[] { plat, target.Name, next });
+            return $"Set {target.Name}'s Fusion role to {FormatPermission(next)}.";
+        }
+        catch (Exception ex) { return "Role change failed: " + ex.GetBaseException().Message; }
+    }
+
+    internal string ToggleTeleportPermission()
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can change Teleportation permission.";
+        if (permDefault == null || permOperator == null) return "PermissionLevel enum unavailable.";
+        var current = GetLobbyPermission(getLobbyTeleportation) ?? permOperator;
+        var next = Equals(current, permDefault) ? permOperator : permDefault;
+        return ApplyLobbyPermission(getPrefTeleportation, setPrefValueTeleportation, setLobbyTeleportation, next, "Teleportation");
+    }
+
+    internal string CycleKickingPermission()
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can change Kicking permission.";
+        if (permDefault == null || permOperator == null || permOwner == null) return "PermissionLevel enum unavailable.";
+        var current = GetLobbyPermission(getLobbyKicking) ?? permOperator;
+        var next = Equals(current, permOperator) ? permDefault : (Equals(current, permDefault) ? permOwner : permOperator);
+        return ApplyLobbyPermission(getPrefKicking, setPrefValueKicking, setLobbyKicking, next, "Kicking");
+    }
+
+    internal string CycleBanningPermission()
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can change Banning permission.";
+        if (permDefault == null || permOperator == null || permOwner == null) return "PermissionLevel enum unavailable.";
+        var current = GetLobbyPermission(getLobbyBanning) ?? permOperator;
+        var next = Equals(current, permOperator) ? permDefault : (Equals(current, permDefault) ? permOwner : permOperator);
+        return ApplyLobbyPermission(getPrefBanning, setPrefValueBanning, setLobbyBanning, next, "Banning");
+    }
+
+    private string ApplyLobbyPermission(
+        Func<object?, object>? prefGetter,
+        Action<object, object>? prefValueSetter,
+        Action<object, object>? lobbySetter,
+        object nextLevel,
+        string label)
+    {
+        try
+        {
+            if (prefGetter?.Invoke(null) is { } pref && prefValueSetter != null)
+                prefValueSetter(pref, nextLevel);
+            if (getLobbyInfo?.Invoke(null) is { } info && lobbySetter != null)
+                lobbySetter(info, nextLevel);
+            pushServerSettings?.Invoke(null, null);
+            return $"{label} permission set to {FormatPermission(nextLevel)}.";
+        }
+        catch (Exception ex) { return $"{label} update failed: " + ex.GetBaseException().Message; }
+    }
+
+    private object? GetLobbyPermission(Func<object?, object>? getter)
+    {
+        try
+        {
+            var info = getLobbyInfo?.Invoke(null);
+            return info != null && getter != null ? getter(info) : null;
+        }
+        catch { return null; }
+    }
+
+    private string GetSlowMoModeName()
+    {
+        try
+        {
+            var info = getLobbyInfo?.Invoke(null);
+            return info != null && getLobbySlowMoMode != null ? (getLobbySlowMoMode(info)?.ToString() ?? "UNKNOWN") : "UNKNOWN";
+        }
+        catch { return "UNKNOWN"; }
+    }
+
+    internal object? GetLocalPermissionLevel()
+    {
+        if (IsLocalHost() && permOwner != null) return permOwner;
+        return FetchPermissionForPlayer(getLocalId?.Invoke(null));
+    }
+
+    private object? FetchPermissionForPlayer(object? pid)
+    {
+        if (pid != null && getPlayerIsHost?.Invoke(pid) == true && permOwner != null)
+            return permOwner;
+        try
+        {
+            if (pid != null && fetchPermLevel != null && permLevelEnum != null && getPlatformId?.Invoke(pid) is { } plat && !string.IsNullOrWhiteSpace(plat))
+            {
+                var args = new object?[] { plat, Enum.ToObject(permLevelEnum, 0), Color.white };
+                fetchPermLevel.Invoke(null, args);
+                if (args[1] != null) return args[1];
+            }
+            if (pid != null && permLevelEnum != null && getMetadata?.Invoke(pid) is { } meta && getPermObj?.Invoke(meta) is { } permVar)
+            {
+                var raw = ReadMetadataVar(permVar);
+                if (!string.IsNullOrWhiteSpace(raw) && Enum.TryParse(permLevelEnum, raw, true, out var parsed) && parsed != null)
+                    return parsed;
+            }
+        }
+        catch { }
+        return permDefault;
+    }
+
+    private bool HasSufficient(object? selfLevel, object? requiredLevel)
+    {
+        if (IsLocalHost()) return true;
+        if (selfLevel == null || requiredLevel == null) return false;
+        try
+        {
+            if (hasSufficientPerms != null)
+                return hasSufficientPerms.Invoke(null, new[] { selfLevel, requiredLevel }) is true;
+            return Convert.ToInt32(selfLevel) >= Convert.ToInt32(requiredLevel);
+        }
+        catch { return false; }
+    }
+
+    private bool HasHigher(object? selfLevel, object? targetLevel)
+    {
+        if (IsLocalHost()) return true;
+        if (selfLevel == null || targetLevel == null) return false;
+        try
+        {
+            if (hasHigherPerms != null)
+                return hasHigherPerms.Invoke(null, new[] { selfLevel, targetLevel }) is true;
+            return Convert.ToInt32(selfLevel) > Convert.ToInt32(targetLevel);
+        }
+        catch { return false; }
+    }
+
+    private bool CanUseTeleport(out string reason)
+    {
+        reason = "";
+        if (IsLocalHost()) return true;
+        var self = GetLocalPermissionLevel();
+        var req = GetLobbyPermission(getLobbyTeleportation) ?? permOperator ?? permOwner;
+        if (HasSufficient(self, req)) return true;
+        reason = $"Teleportation requires {FormatPermission(req)} role (yours: {FormatPermission(self)}). Host can allow this or promote you to OPERATOR.";
+        return false;
+    }
+
+    private bool CanModerateTarget(RemotePlayer target, Func<object?, object>? lobbyReqGetter, string actionLabel, out string reason)
+    {
+        reason = "";
+        if (IsLocalHost()) return true;
+        if (target.IsHost)
+        {
+            reason = $"Cannot {actionLabel} the session host.";
+            return false;
+        }
+        var self = GetLocalPermissionLevel();
+        var targetLvl = FetchPermissionForPlayer(target.PlayerIdObj);
+        var req = GetLobbyPermission(lobbyReqGetter) ?? permOperator ?? permOwner;
+        if (!HasSufficient(self, req))
+        {
+            reason = $"Requires {FormatPermission(req)} role to {actionLabel} (yours: {FormatPermission(self)}). Host can promote you to OPERATOR.";
+            return false;
+        }
+        if (!HasHigher(self, targetLvl))
+        {
+            reason = $"Cannot {actionLabel} {target.Name} ({FormatPermission(targetLvl)}): requires higher role than target (yours: {FormatPermission(self)}).";
+            return false;
+        }
+        return true;
+    }
+
+    private bool TrySendPermissionCommand(object? cmd, byte? targetSmallId)
+    {
+        if (sendPermissionRequest == null || cmd == null) return false;
+        try
+        {
+            sendPermissionRequest.Invoke(null, new object?[] { cmd, targetSmallId });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MelonLogger.Warning("Avelis: PermissionSender failed: " + ex.GetBaseException().Message);
+            return false;
+        }
+    }
+
+    private static string FormatPermission(object? level) => level?.ToString() ?? "DEFAULT";
 
     internal string ToggleMuteAll()
     {
