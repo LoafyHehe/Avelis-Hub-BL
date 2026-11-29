@@ -1,0 +1,152 @@
+namespace AvelisHubBL.Menu;
+
+/// <summary>
+/// Procedurally draws the navigation icon alpha masks (32×32, one byte per
+/// pixel). Every glyph is rendered at 4× supersampling and downsampled for
+/// smooth edges, so the repository needs no binary icon resources at all.
+/// </summary>
+internal static class IconGlyphs
+{
+    private const int Size = 32;
+    private const int Supersample = 4;
+
+    private delegate float Shape(float x, float y);
+
+    internal static byte[]? Get(string name) => name switch
+    {
+        "user-round" => Draw(
+            FilledCircle(16f, 10.6f, 4.2f),
+            RingArc(16f, 26.5f, 8.4f, 6.2f, 15f, 165f)),
+        "crosshair" => Draw(
+            Ring(16f, 16f, 6.4f, 2.2f),
+            Line(16f, 2.5f, 16f, 9.4f, 2f),
+            Line(16f, 22.6f, 16f, 29.5f, 2f),
+            Line(2.5f, 16f, 9.4f, 16f, 2f),
+            Line(22.6f, 16f, 29.5f, 16f, 2f)),
+        "package" => Draw(
+            RectOutline(6f, 7.5f, 20f, 19f, 2f),
+            Line(6f, 13.5f, 26f, 13.5f, 2f),
+            Line(13f, 7.5f, 13f, 13.5f, 2f)),
+        "move" => Draw(
+            Line(16f, 3.5f, 16f, 28.5f, 2f),
+            Line(3.5f, 16f, 28.5f, 16f, 2f),
+            Line(16f, 3.5f, 11.6f, 7.9f, 2f),
+            Line(16f, 3.5f, 20.4f, 7.9f, 2f),
+            Line(16f, 28.5f, 11.6f, 24.1f, 2f),
+            Line(16f, 28.5f, 20.4f, 24.1f, 2f),
+            Line(3.5f, 16f, 7.9f, 11.6f, 2f),
+            Line(3.5f, 16f, 7.9f, 20.4f, 2f),
+            Line(28.5f, 16f, 24.1f, 11.6f, 2f),
+            Line(28.5f, 16f, 24.1f, 20.4f, 2f)),
+        "globe" => Draw(
+            Ring(16f, 16f, 10.5f, 2.2f),
+            EllipseRing(16f, 16f, 4.6f, 10.5f, 2f),
+            Line(6.2f, 16f, 25.8f, 16f, 2f)),
+        "users-round" => Draw(
+            FilledCircle(11f, 11.4f, 3.9f),
+            RingArc(11f, 24.6f, 7.6f, 6f, 18f, 162f),
+            FilledCircle(22.4f, 12.6f, 3.2f),
+            RingArc(22.4f, 25f, 6.6f, 5.2f, 25f, 155f)),
+        "eye" => Draw(
+            EllipseRing(16f, 16f, 10.5f, 6.6f, 2.2f),
+            FilledCircle(16f, 16f, 3.2f)),
+        "wrench" => Draw(
+            Ring(21.2f, 10.4f, 4.3f, 3.1f),
+            Line(9.2f, 22.8f, 18.2f, 13.8f, 3.4f),
+            FilledCircle(9.6f, 22.4f, 2.1f)),
+        "sliders-horizontal" => Draw(
+            Line(4f, 9f, 28f, 9f, 2f),
+            Line(4f, 16f, 28f, 16f, 2f),
+            Line(4f, 23f, 28f, 23f, 2f),
+            FilledCircle(12f, 9f, 2.6f),
+            FilledCircle(21f, 16f, 2.6f),
+            FilledCircle(10f, 23f, 2.6f)),
+        _ => null,
+    };
+
+    private static byte[] Draw(params Shape[] shapes)
+    {
+        var data = new byte[Size * Size];
+        for (var pixelY = 0; pixelY < Size; pixelY++)
+        {
+            for (var pixelX = 0; pixelX < Size; pixelX++)
+            {
+                float sum = 0f;
+                for (var subY = 0; subY < Supersample; subY++)
+                {
+                    for (var subX = 0; subX < Supersample; subX++)
+                    {
+                        var x = pixelX + (subX + .5f) / Supersample;
+                        var y = pixelY + (subY + .5f) / Supersample;
+                        float coverage = 0f;
+                        foreach (var shape in shapes)
+                            coverage = MathF.Max(coverage, shape(x, y));
+                        sum += coverage;
+                    }
+                }
+                var samples = Supersample * Supersample;
+                data[pixelY * Size + pixelX] = (byte)Math.Clamp(MathF.Round(sum / samples * 255f), 0f, 255f);
+            }
+        }
+        return data;
+    }
+
+    private static float Dist(float x, float y, float cx, float cy) =>
+        MathF.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+
+    private static Shape FilledCircle(float cx, float cy, float radius) =>
+        (x, y) => Math.Clamp(radius - Dist(x, y, cx, cy) + .5f, 0f, 1f);
+
+    private static Shape Ring(float cx, float cy, float radius, float thickness) =>
+        (x, y) => Math.Clamp(thickness * .5f + .5f - MathF.Abs(Dist(x, y, cx, cy) - radius), 0f, 1f);
+
+    /// <summary>Ring segment between the two angles (degrees, y-down screen space).</summary>
+    private static Shape RingArc(float cx, float cy, float radius, float thickness, float startDeg, float endDeg)
+    {
+        var ring = Ring(cx, cy, radius, thickness);
+        return (x, y) =>
+        {
+            var inside = ring(x, y);
+            if (inside <= 0f) return 0f;
+            var angle = (MathF.Atan2(y - cy, x - cx) * 180f / MathF.PI + 360f) % 360f;
+            return angle >= startDeg && angle <= endDeg ? inside : 0f;
+        };
+    }
+
+    private static Shape Line(float x1, float y1, float x2, float y2, float width) =>
+        (x, y) => Math.Clamp(width * .5f + .5f - SegmentDistance(x, y, x1, y1, x2, y2), 0f, 1f);
+
+    private static Shape RectOutline(float x0, float y0, float w, float h, float thickness) =>
+        (x, y) =>
+        {
+            var dx = MathF.Max(MathF.Abs(x - (x0 + w * .5f)) - w * .5f, 0f);
+            var dy = MathF.Max(MathF.Abs(y - (y0 + h * .5f)) - h * .5f, 0f);
+            var outside = MathF.Sqrt(dx * dx + dy * dy);
+            var innerX = Math.Max(Math.Abs(x - (x0 + w * .5f)) - (w * .5f - thickness), 0f);
+            var innerY = Math.Max(Math.Abs(y - (y0 + h * .5f)) - (h * .5f - thickness), 0f);
+            var inside = MathF.Sqrt(innerX * innerX + innerY * innerY);
+            return Math.Clamp(thickness * .5f + .5f - MathF.Min(outside, inside), 0f, 1f);
+        };
+
+    private static Shape EllipseRing(float cx, float cy, float rx, float ry, float thickness)
+    {
+        var scale = MathF.Min(rx, ry);
+        return (x, y) =>
+        {
+            var dx = (x - cx) / rx;
+            var dy = (y - cy) / ry;
+            var normalized = MathF.Sqrt(dx * dx + dy * dy);
+            return Math.Clamp(thickness * .5f + .5f - MathF.Abs(normalized - 1f) * scale, 0f, 1f);
+        };
+    }
+
+    private static float SegmentDistance(float px, float py, float x1, float y1, float x2, float y2)
+    {
+        var vx = x2 - x1;
+        var vy = y2 - y1;
+        var lengthSq = vx * vx + vy * vy;
+        if (lengthSq < .0001f) return Dist(px, py, x1, y1);
+        var t = Math.Clamp(((px - x1) * vx + (py - y1) * vy) / lengthSq, 0f, 1f);
+        return Dist(px, py, x1 + t * vx, y1 + t * vy);
+    }
+}

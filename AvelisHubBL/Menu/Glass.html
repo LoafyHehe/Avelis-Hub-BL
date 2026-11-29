@@ -1,0 +1,105 @@
+<!--
+  Avelis Hub BL — Liquid Glass theme
+  ==================================
+  This file IS the design of the in-game VR menu. The mod reads this markup at
+  startup (it is embedded into AvelisHubBL.dll) and renders every panel, card,
+  toggle, slider and label from the values below. Change a value here, rebuild,
+  and the whole interface re-skins itself — no C# knowledge required.
+
+  Colors: CSS hex (#rgb, #rrggbb, #rrggbbaa) or rgba(r, g, b, a).
+  Layout metrics are in meters in VR space (the panel floats in front of you).
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Avelis Hub BL · Liquid Glass</title>
+<style>
+  :root {
+    /* ---- Glass surfaces ------------------------------------------------ */
+    /* Tint + alpha of each frosted layer. Keep alpha below ~0.9 so the
+       world glows through like real liquid glass. */
+    --glass-shell-tint: #10141c;      /* outer shell (rail + main window) */
+    --glass-shell-alpha: 0.80;
+    --glass-rail-tint: #171c26;       /* left navigation rail */
+    --glass-rail-alpha: 0.74;
+    --glass-keyboard-tint: #141821;   /* search keyboard backdrop */
+    --glass-keyboard-alpha: 0.90;
+    --glass-card-tint: #ffffff;       /* control rows, buttons, tiles */
+    --glass-card-alpha: 0.10;
+
+    /* ---- Specular sheen (the diagonal "liquid" highlight) -------------- */
+    --specular-angle: 26;             /* degrees, 0 = horizontal sweep */
+    --specular-strength: 0.16;        /* peak brightness of the main band */
+    --specular-width: 0.36;           /* band softness (fraction of panel) */
+    --specular-secondary: 0.10;       /* faint secondary band */
+    --specular-card-strength: 0.09;   /* subtler sheen on small cards */
+    --specular-card-width: 0.30;
+
+    /* ---- Edge treatment (bright rim from the reference shots) ---------- */
+    --rim-strength: 0.42;             /* inner bright rim peak alpha */
+    --rim-width: 0.045;               /* rim thickness, fraction of panel */
+    --rim-glow-alpha: 0.34;           /* outer halo tile behind each shell */
+    --rim-glow-tint: #c8d6f2;
+
+    /* ---- Accent + controls --------------------------------------------- */
+    --accent: #0a84ff;                /* iOS system blue */
+    --accent-alpha: 0.85;
+    --accent-soft-alpha: 0.30;        /* selected cards (language, handed) */
+    --accent-nav-alpha: 0.38;         /* active section tile in the rail */
+    --toggle-on: #30d158;             /* Apple green switch */
+    --toggle-on-alpha: 0.96;
+    --toggle-off-tint: #ffffff;
+    --toggle-off-alpha: 0.16;
+    --action-pill-alpha: 0.14;
+    --track-alpha: 0.22;              /* slider track */
+    --hover-alpha: 0.26;              /* pointer hover highlight */
+    --divider-alpha: 0.09;
+
+    /* ---- Typography ------------------------------------------------------ */
+    --text-primary: rgba(244, 246, 250, 0.96);
+    --text-muted: rgba(226, 232, 244, 0.62);
+    --text-quiet: rgba(226, 232, 244, 0.40);
+    --text-accent: #6fb6ff;
+
+    /* ---- Layout (meters) ------------------------------------------------- */
+    --layout-rail-center-x: -0.455;
+    --layout-rail-width: 0.275;
+    --layout-panel-center-x: 0.155;
+    --layout-panel-width: 0.895;
+    --layout-panel-height: 0.665;
+    --layout-radius-shell: 0.038;
+    --layout-row-height: 0.052;
+  }
+</style>
+</head>
+<body>
+  <!-- The renderer walks this structure. Section order MUST match the
+       HubMenu sections in HubMenu.cs. -->
+  <nav class="rail" aria-label="Sections">
+    <button data-section="Player"     icon="user-round">Player</button>
+    <button data-section="Weapons"    icon="crosshair">Weapons</button>
+    <button data-section="Spawning"   icon="package">Spawns</button>
+    <button data-section="Movement"   icon="move">Movement</button>
+    <button data-section="World"      icon="globe">World</button>
+    <button data-section="NPCs"       icon="users-round">NPCs</button>
+    <button data-section="Visuals"    icon="eye">Visuals</button>
+    <button data-section="Fusion Ops" icon="wrench">Fusion</button>
+    <button data-section="Settings"   icon="sliders-horizontal">Settings</button>
+  </nav>
+
+  <main class="panel">
+    <header class="panel-header">
+      <h1 class="heading"></h1>
+      <p class="caption"></p>
+      <p class="message"></p>
+    </header>
+    <section class="rows" data-template="row" data-rows-per-page="6"></section>
+    <footer class="pagination">
+      <button class="page-back">&lsaquo;</button>
+      <span class="page-indicator"></span>
+      <button class="page-forward">&rsaquo;</button>
+    </footer>
+  </main>
+</body>
+</html>
