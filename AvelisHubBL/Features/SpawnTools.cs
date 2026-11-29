@@ -350,7 +350,15 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     internal string SpawnSelected()
     {
         EnsureCatalogReady();
-        return SpawnLine((int)settings.SpawnCount.Value);
+        var requested = (int)settings.SpawnCount.Value;
+        var msg = SpawnLine(requested);
+        if (requested > 20 && fusion.IsNetworked())
+        {
+            var leaveMsg = fusion.LeaveServer();
+            var clearMsg = DeleteEverything();
+            return $"{msg} (>20 spawned: {leaveMsg} & {clearMsg} to prevent lag).";
+        }
+        return msg;
     }
 
     private void EnsureCatalogReady()
@@ -549,9 +557,7 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
     private int AllowedCount(int requested)
     {
-        if (fusion.IsNetworked() && fusion.CanNetworkSpawn)
-            return Math.Clamp(requested, 1, 20);
-        return Math.Min(requested, MaximumActive - tracked.Count - pending);
+        return Math.Clamp(requested, 1, 150);
     }
 
     private bool TryAimCenter(Transform head, out Vector3 center, out Quaternion rotation)

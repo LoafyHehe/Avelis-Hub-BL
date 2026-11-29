@@ -96,29 +96,23 @@ internal sealed class HubMenu
                     return "Weapon overrides restored.";
                 })
             }),
-            new Section("Spawning", "Solo & Fusion asset spawning, presets, inspector and safe prop cleanup", new[]
+            new Section("Spawning", "Solo & Fusion asset spawning (1-150 count), inspector and safe prop cleanup", new[]
             {
                 Do("Next crate category", () => spawn.SetCategory((SpawnTools.Kind)(((int)spawn.Category + 1) % Enum.GetValues<SpawnTools.Kind>().Length)),
                     () => spawn.CanBrowse, gameplay: false, value: () => spawn.Category.ToString()),
                 Do("Pin / unpin favorite crate", spawn.ToggleFavoriteSelected, () => spawn.CanBrowse, gameplay: false, value: () => spawn.SelectedFavoriteState),
-                scan, chooseCrate, prevCrate, nextCrate, spawnSelected,
+                scan, chooseCrate, prevCrate, nextCrate,
+                Option("Mass spawn count (1-150)", settings.SpawnCount),
+                spawnSelected,
                 Do("Spawn recent item", () => spawn.SpawnRecent(0), value: () => spawn.RecentList.Count > 0 ? spawn.RecentList[0].Title : "No recent"),
-                Do("Spawn Preset: Assault Squad", () => spawn.SpawnPreset(1)),
-                Do("Spawn Preset: Heavy Defense", () => spawn.SpawnPreset(2)),
-                Do("Spawn Preset: Armory Stash", () => spawn.SpawnPreset(3)),
-                Do("Spawn Preset: Custom Cluster", () => spawn.SpawnPreset(4), value: () => spawn.GetPresetName(4)),
-                Do("Save Tracked as Custom Preset", () => spawn.SaveCurrentClusterPreset(4)),
                 Do("Inspect aimed prop", spawn.InspectAimedObject),
-                Do("Mass spawn (10×)", () => spawn.MassSpawn(10), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
-                Do("Spawn ring (12×)", () => spawn.SpawnRing(12), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
-                Do("Spawn wall (3×3)", () => spawn.SpawnWall(3, 3), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
-                Do("Rain from above (10×)", () => spawn.RainFromAbove(10), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
                 Do("Despawn aimed prop", spawn.DespawnAimed, () => spawn.CanSpawn),
-                Option("Distance (m)", settings.SpawnDistance), Option("Quantity", settings.SpawnCount), Option("Yaw (degrees)", settings.SpawnYaw),
+                Option("Distance (m)", settings.SpawnDistance), Option("Yaw (degrees)", settings.SpawnYaw),
                 Option("Place on surface", settings.SpawnFloor), previousObject, nextObject,
                 Do("Undo last spawn", () => spawn.UndoLast()),
                 Do("Remove selected", () => spawn.RemoveSelected()),
                 Do("Despawn my Fusion spawns", fusion.DespawnMySpawns, () => fusion.IsNetworked() && fusion.CanNetworkDespawn, gameplay: false),
+                Do("Leave Fusion Server & Clear All", () => { var r = fusion.LeaveServer(); var c = spawn.DeleteEverything(); return $"{r} · {c}"; }, () => fusion.IsNetworked(), gameplay: false),
                 Do("Delete Everything", spawn.DeleteEverything)
             }),
             new Section("Movement", "Flight, noclip, aim teleport, and drop-marker checkpoints", new[]
@@ -183,6 +177,7 @@ internal sealed class HubMenu
             new Section("Fusion Ops", "Lobby defense, threat alerts, admin tools, waypoints & moderation", new[]
             {
                 Do("Fusion status", fusion.LobbyDetails, gameplay: false, value: fusion.SessionLabel),
+                Do("Leave Fusion Server & Clear All", () => { var r = fusion.LeaveServer(); var c = spawn.DeleteEverything(); return $"{r} · {c}"; }, () => fusion.IsNetworked(), gameplay: false),
                 Do("Threat Alert · View Details", defense.ViewActiveThreatDetails, gameplay: false, value: defense.ActiveAlertSummary),
                 Do("Alert Action: Leave Lobby", () => defense.LeaveLobby(), () => fusion.IsNetworked(), gameplay: false),
                 Do("Alert Action: Ignore Warning", defense.IgnoreActiveWarning, () => fusion.IsNetworked(), gameplay: false),

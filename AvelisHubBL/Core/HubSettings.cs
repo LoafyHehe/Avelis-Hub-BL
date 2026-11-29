@@ -59,7 +59,7 @@ internal sealed class HubSettings
         ClimbAnySurface = Toggle("ClimbAnySurface");
         DevToolsUnlocked = Toggle("DevToolsUnlocked");
         SpawnDistance = Number("SpawnDistance", 2f, 1f, 10f, .5f);
-        SpawnCount = Number("SpawnCount", 1f, 1f, 20f, 1f);
+        SpawnCount = Number("Mass Spawn Count", 1f, 1f, 150f, 1f);
         SpawnYaw = Number("SpawnYaw", 0f, -180f, 180f, 15f);
         SpawnFloor = Toggle("PlaceOnSurface");
         ObjectScale = Number("ObjectScale", 1f, .5f, 2f, .25f);

@@ -241,6 +241,24 @@ internal sealed class FusionTools
         catch { return ""; }
     }
 
+    internal string LeaveServer()
+    {
+        if (!IsNetworked()) return "Not connected to a Fusion server.";
+        try
+        {
+            if (disconnectMethod != null)
+            {
+                disconnectMethod.Invoke(null, new object[] { "Avelis Hub BL · Disconnected by user" });
+                return "Left Fusion server.";
+            }
+            return "Disconnect method unavailable.";
+        }
+        catch (Exception ex)
+        {
+            return "Leave server failed: " + ex.GetBaseException().Message;
+        }
+    }
+
     internal void Bind() => Bind(harmonyInstance);
 
     internal void Bind(HarmonyLib.Harmony? harmony)
