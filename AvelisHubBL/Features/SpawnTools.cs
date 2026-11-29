@@ -44,7 +44,7 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     private MethodInfo? list, register, spawnAsync, onCompleted, helperSpawnCrate;
     private Action<object, object>? setCrate;
     private Action<object>? despawn;
-    private Func<GameObject, object?>? puppet, pooleeLookup;
+    private Func<GameObject, object?>? puppet, pooleeLookup, rigLookup, avatarLookup;
     private const float PacedIntervalSeconds = .06f;
     private readonly Queue<QueuedSpawn> spawnQueue = new();
     private float nextQueuedSpawnAt;
@@ -97,6 +97,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         tags = GameApi.Read<object>(crateType, "Tags");
         puppet = GameApi.ComponentLookup(puppetType);
         pooleeLookup = GameApi.ComponentLookup(poolee);
+        rigLookup = GameApi.ComponentLookup(GameApi.Marrow("RigManager"), parents: true);
+        avatarLookup = GameApi.ComponentLookup(GameApi.Marrow("Avatar"), parents: true);
         puppetBehaviours = GameApi.Read<object>(puppetType, "behaviours");
         if (crateType != null)
         {
@@ -818,9 +820,15 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
     internal string ClearNearbyLooseProps()
     {
+        var count = SweepLooseProps(includeOwnedNetworked: true);
+        return count == 0 ? "No removable loose props nearby." : $"Cleared {count} nearby loose prop(s).";
+    }
+
+    private int SweepLooseProps(bool includeOwnedNetworked)
+    {
         var head = player.Head;
         if (head == null || pooleeLookup == null || despawn == null)
-            return "Local rig or pool despawner unavailable.";
+            return 0;
 
         var bodies = NearbyDynamicBodies(head.position, 14f, 28);
         var seen = new HashSet<int>();
@@ -831,9 +839,12 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             if (!seen.Add(root.GetInstanceID())) continue;
             if (fusion.IsNetworked())
             {
+                // Active network entities are never swept here. The standalone cleanup keeps
+                // its "despawn props I own" behaviour; the Delete Everything sweep skips
+                // every networked root so shared scenes stay untouched.
                 if (fusion.TryFindEntityOnObject(root, out var eid, out var owned))
                 {
-                    if (owned && fusion.TryNetworkDespawn(eid))
+                    if (includeOwnedNetworked && owned && fusion.TryNetworkDespawn(eid))
                         count++;
                     continue;
                 }
@@ -844,7 +855,7 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
                 count++;
             }
         }
-        return count == 0 ? "No removable loose props nearby." : $"Cleared {count} nearby loose prop(s).";
+        return count;
     }
 
     internal string Cleanup(bool npcsOnly = false)
@@ -869,17 +880,22 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         pending = 0;
         spawnQueue.Clear();
 
-        var trackedCount = tracked.Count;
-        var affected = tracked.ToArray();
-        foreach (var item in affected)
+        // Only inanimate props are deleted: no NPCs or vehicles (animated entities), no
+        // Fusion-networked spawns (active network entities stay tracked so they can still
+        // be despawned deliberately via "Despawn my Fusion spawns"), and no player rigs.
+        var doomed = tracked.Where(item =>
+            item.Crate.Category is not (Kind.NPCs or Kind.Vehicles) && item.FusionEntityId is null).ToArray();
+        var protectedCount = tracked.Count - doomed.Length;
+        foreach (var item in doomed)
             Remove(item);
 
-        ClearNearbyLooseProps();
+        var loose = SweepLooseProps(includeOwnedNetworked: false);
 
-        if (fusion.IsNetworked() && fusion.CanNetworkDespawn)
-            fusion.DespawnMySpawns();
-
-        return $"Deleted everything ({trackedCount} tracked spawns + loose props cleared).";
+        return protectedCount > 0
+            ? $"Deleted {doomed.Length} tracked prop(s) + {loose} loose prop(s). " +
+              $"Protected {protectedCount} NPC/vehicle/networked item(s) and all player rigs."
+            : $"Deleted everything ({doomed.Length} tracked prop(s) + {loose} loose prop(s) cleared). " +
+              "NPCs, networked entities and player rigs were not touched.";
     }
 
     private void Remove(Spawned item)
@@ -1058,6 +1074,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             if (col == null) continue;
             var body = col.attachedRigidbody;
             if (body == null || body.isKinematic || player.PartOfRig(body.transform)) continue;
+            var root = body.transform.root;
+            if (IsRigOrPuppetRoot(root.gameObject)) continue;
             if (seen.Add(body.GetInstanceID()))
             {
                 bodies.Add(body);
@@ -1065,6 +1083,16 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             }
         }
         return bodies;
+    }
+
+    // Guards every prop sweep: roots carrying a RigManager/Avatar (player rigs, local or
+    // remote) or a PuppetMaster (NPC and ragdoll puppets) are animated entities and must
+    // never be treated as inanimate loose props.
+    private bool IsRigOrPuppetRoot(GameObject root)
+    {
+        if (rigLookup?.Invoke(root) is Component) return true;
+        if (avatarLookup?.Invoke(root) is Component) return true;
+        return puppet?.Invoke(root) is Component;
     }
 
     internal string DescribeNpc() => Current is { Crate.Category: Kind.NPCs } npc
