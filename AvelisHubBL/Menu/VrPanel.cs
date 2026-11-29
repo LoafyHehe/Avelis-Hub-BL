@@ -346,25 +346,19 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         quad = CreateQuad();
 
         // Procedural Liquid Glass surfaces: a diagonal specular sheen and a
-        // bright rim baked into the texture alpha, tinted per material below.
-        var shellTexture = GlassTextures.Glass(GlassTextures.ShellKey(ui), 256,
-            ui.Float("specular-angle", 26f), ui.Float("specular-strength", .16f), ui.Float("specular-width", .36f),
-            ui.Float("specular-secondary", .10f), ui.Float("rim-strength", .42f), ui.Float("rim-width", .045f));
-        var cardTexture = GlassTextures.Glass(GlassTextures.CardKey(ui), 256,
-            ui.Float("specular-angle", 26f), ui.Float("specular-card-strength", .09f), ui.Float("specular-card-width", .30f),
-            ui.Float("specular-secondary", .10f) * .5f, ui.Float("rim-strength", .42f) * .7f, ui.Float("rim-width", .045f) * 1.6f);
-
+        // bright rim baked into the texture, tinted per material. Sprites/Default
+        // ignores material colors, so every surface carries its own texture.
         rim = Material(glassShader, ui.ColorWith("rim-glow-tint", "rim-glow-alpha", new Color(.68f, .76f, .92f, .16f), .34f), 2990);
-        obsidian = GlassMaterial(glassShader, shellTexture, ui.ColorWith("glass-shell-tint", "glass-shell-alpha", new Color(.014f, .016f, .022f, .96f), .8f), 2992);
-        rail = GlassMaterial(glassShader, shellTexture, ui.ColorWith("glass-rail-tint", "glass-rail-alpha", new Color(.020f, .023f, .031f, .965f), .74f), 2992);
+        obsidian = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-shell-tint", "glass-shell-alpha", new Color(.014f, .016f, .022f, .96f), .8f), 2992);
+        rail = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-rail-tint", "glass-rail-alpha", new Color(.020f, .023f, .031f, .965f), .74f), 2992);
         divider = Material(glassShader, ui.ColorWith("glass-card-tint", "divider-alpha", new Color(1f, 1f, 1f, .075f), .09f), 2994);
-        kbPanel = GlassMaterial(glassShader, shellTexture, ui.ColorWith("glass-keyboard-tint", "glass-keyboard-alpha", new Color(.022f, .025f, .034f, .97f), .90f), 2995);
-        card = GlassMaterial(glassShader, cardTexture, ui.ColorWith("glass-card-tint", "glass-card-alpha", new Color(.044f, .049f, .062f, .88f), .10f), 2996);
-        activeNav = GlassMaterial(glassShader, cardTexture, ui.ColorWith("accent", "accent-nav-alpha", new Color(.115f, .135f, .175f, .95f), .38f), 2996);
-        hover = GlassMaterial(glassShader, cardTexture, ui.ColorWith("glass-card-tint", "hover-alpha", new Color(.15f, .175f, .23f, .94f), .26f), 2997);
+        kbPanel = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-keyboard-tint", "glass-keyboard-alpha", new Color(.022f, .025f, .034f, .97f), .90f), 2995);
+        card = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "glass-card-alpha", new Color(.044f, .049f, .062f, .88f), .10f), 2996);
+        activeNav = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("accent", "accent-nav-alpha", new Color(.115f, .135f, .175f, .95f), .38f), 2996);
+        hover = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "hover-alpha", new Color(.15f, .175f, .23f, .94f), .26f), 2997);
         pillOff = Material(glassShader, ui.ColorWith("toggle-off-tint", "toggle-off-alpha", new Color(.085f, .095f, .12f, .96f), .16f), 2998);
         pillOn = Material(glassShader, ui.ColorWith("toggle-on", "toggle-on-alpha", new Color(.18f, .76f, .38f, .98f), .96f), 2998);
-        actionPill = GlassMaterial(glassShader, cardTexture, ui.ColorWith("glass-card-tint", "action-pill-alpha", new Color(.095f, .11f, .145f, .95f), .14f), 2998);
+        actionPill = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "action-pill-alpha", new Color(.095f, .11f, .145f, .95f), .14f), 2998);
         track = Material(glassShader, ui.ColorWith("glass-card-tint", "track-alpha", new Color(1f, 1f, 1f, .22f), .22f), 2998);
         accent = Material(glassShader, ui.ColorWith("accent", "accent-alpha", new Color(.22f, .52f, .98f, .96f), .85f), 2998);
         accentSoft = Material(glassShader, ui.ColorWith("accent", "accent-soft-alpha", new Color(.11f, .22f, .40f, .90f), .30f), 2996);
@@ -936,16 +930,23 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         var material = new Material(shader);
         assets.Add(material);
         material.renderQueue = queue;
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        else if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        // BoneLab's Sprites/Default shader ignores material._Color — the tint
+        // lives in the texture instead. Keep the shader color white so shaders
+        // that DO honor it never double-darken the surface.
+        material.mainTexture = GlassTextures.Solid(color);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
+        else if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
         return material;
     }
 
-    /// <summary>A Material whose surface is one of the procedural glass textures.</summary>
-    private Material GlassMaterial(Shader shader, Texture2D? texture, Color color, int queue)
+    /// <summary>
+    /// A Material whose surface is one of the procedural glass textures (shell
+    /// or card family), with the tint and translucency baked into the pixels.
+    /// </summary>
+    private Material GlassMaterial(Shader shader, GlassTextures.Kind kind, Color color, int queue)
     {
-        var material = Material(shader, color, queue);
-        if (texture != null) material.mainTexture = texture;
+        var material = Material(shader, Color.white, queue);
+        material.mainTexture = GlassTextures.Glass(kind, ui, color);
         return material;
     }
 
