@@ -67,7 +67,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private bool built, initFailed, anyVisible, chamsApplied, chamsDisabled, loggedFirstActive;
     private float nextSlowRefresh, smoothedFps = 90f, nextStatsUpdate;
     private int appliedTheme = -1;
-    private GameObject? statsRoot, statsGlow, statsPanel;
+    private GameObject? statsRoot;
+    private MeshRenderer? statsGlow, statsPanel;
     private TextMesh? statsText;
     private MeshRenderer? statsTextMr;
     private readonly MeshRenderer[] statsBorders = new MeshRenderer[4];
