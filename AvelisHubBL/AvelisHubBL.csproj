@@ -5,7 +5,7 @@
     <RootNamespace>AvelisHubBL</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>0.6.0</Version>
+    <Version>0.8.0</Version>
     <GameReferencesDir Condition="'$(GameReferencesDir)' == ''">$(MSBuildThisFileDirectory)../GameReferences</GameReferencesDir>
   </PropertyGroup>
   <ItemGroup>
@@ -18,7 +18,8 @@
     <Reference Include="UnityEngine.PhysicsModule" HintPath="$(GameReferencesDir)/Unity/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(GameReferencesDir)/Unity/UnityEngine.TextRenderingModule.dll" Private="false" />
     <Reference Include="UnityEngine.AudioModule" HintPath="$(GameReferencesDir)/Unity/UnityEngine.AudioModule.dll" Private="false" />
-    <EmbeddedResource Include="Menu/Icons/*.alpha" LogicalName="Avelis.Icons.%(Filename)" />
+    <EmbeddedResource Include="Menu/Glass.html" LogicalName="Avelis.Glass.html" />
+    <EmbeddedResource Include="Menu/Dashboard.html" LogicalName="Avelis.Dashboard.html" />
   </ItemGroup>
   <Target Name="CheckQuestReferences" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="'%(Reference.HintPath)' != '' and !Exists('%(Reference.HintPath)')" Text="Missing Quest build reference: %(Reference.HintPath). See README.md." />
