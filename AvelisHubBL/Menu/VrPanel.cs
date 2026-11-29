@@ -16,7 +16,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private const float ReadyHoldSeconds = .60f;
     private const string Unavailable = "VR panel unavailable this session. Use Bone Menu and check Latest.log.";
     private static readonly string[] Icons = { "user-round", "crosshair", "package", "move", "globe", "users-round", "eye", "wrench", "sliders-horizontal" };
-    private static readonly string[] Keyboard = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM-_.” };
+    private static readonly string[] Keyboard = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM-_." };
 
     // Liquid Glass theme — every value below is loaded from the embedded
     // Menu/Glass.html markup at Build time; these initializers are only the
