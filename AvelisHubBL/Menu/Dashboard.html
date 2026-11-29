@@ -1,0 +1,369 @@
+<!--
+  Avelis Hub BL — Liquid Glass Dashboard (HTML UI)
+  Served by the mod at http://127.0.0.1:6720/ and rendered entirely in HTML.
+  Open it in the Quest Browser while the game runs (or any browser on the
+  same device). State is polled from /api/state; commands go to /api/activate.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Avelis Hub BL</title>
+<style>
+  :root {
+    --glass: rgba(255, 255, 255, 0.09);
+    --glass-strong: rgba(255, 255, 255, 0.14);
+    --stroke: rgba(255, 255, 255, 0.16);
+    --stroke-bright: rgba(255, 255, 255, 0.32);
+    --text: #f4f6fa;
+    --muted: rgba(226, 232, 244, 0.62);
+    --quiet: rgba(226, 232, 244, 0.4);
+    --accent: #0a84ff;
+    --green: #30d158;
+    --red: #ff453a;
+    --radius: 26px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    background: #05060a;
+    color: var(--text);
+    overflow: hidden;
+    user-select: none;
+  }
+  /* Liquid backdrop — soft flowing light, like the reference shots */
+  .backdrop { position: fixed; inset: 0; z-index: 0; filter: blur(90px) saturate(140%); opacity: .8; }
+  .blob { position: absolute; border-radius: 50%; animation: drift 26s ease-in-out infinite alternate; }
+  .blob.b1 { width: 55vw; height: 55vw; left: -12vw; top: -18vh; background: radial-gradient(circle, #3a4660 0%, transparent 70%); }
+  .blob.b2 { width: 48vw; height: 48vw; right: -10vw; bottom: -16vh; background: radial-gradient(circle, #101828 0%, transparent 70%); animation-delay: -8s; }
+  .blob.b3 { width: 30vw; height: 30vw; left: 34vw; top: 40vh; background: radial-gradient(circle, rgba(10,132,255,.25) 0%, transparent 70%); animation-delay: -16s; }
+  @keyframes drift {
+    0%   { transform: translate(0, 0) scale(1); }
+    50%  { transform: translate(6vw, 4vh) scale(1.12); }
+    100% { transform: translate(-4vw, -3vh) scale(.96); }
+  }
+
+  .shell {
+    position: relative; z-index: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    height: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px;
+    gap: 14px;
+  }
+  .glass {
+    position: relative;
+    background: linear-gradient(135deg, rgba(255,255,255,.13), rgba(255,255,255,.05));
+    backdrop-filter: blur(26px) saturate(160%);
+    -webkit-backdrop-filter: blur(26px) saturate(160%);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    box-shadow: 0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.28);
+    overflow: hidden;
+  }
+  /* Diagonal specular sweep */
+  .glass::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 42%, rgba(255,255,255,.14) 50%, transparent 58%);
+  }
+
+  header.bar { display: flex; align-items: center; gap: 14px; padding: 16px 22px; }
+  .logo { line-height: 1; }
+  .logo .big { font-size: 30px; font-weight: 800; letter-spacing: .5px;
+    background: linear-gradient(180deg, #ffffff, #9fb2cf);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .logo .small { font-size: 11px; color: var(--muted); margin-top: 3px; letter-spacing: .4px; }
+  .pill {
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: rgba(255,255,255,.08); border: 1px solid var(--stroke); color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill.on { color: #d7ffd9; border-color: rgba(48,209,88,.5); background: rgba(48,209,88,.14); }
+  .spacer { flex: 1; }
+
+  main.grid { display: grid; grid-template-columns: 232px 1fr; gap: 14px; min-height: 0; }
+  nav.rail { display: flex; flex-direction: column; gap: 6px; padding: 14px; overflow-y: auto; }
+  nav.rail button {
+    all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; border-radius: 16px; font-size: 14px; font-weight: 600; color: var(--muted);
+    transition: background .18s, color .18s, transform .12s;
+  }
+  nav.rail button:hover { background: rgba(255,255,255,.07); color: var(--text); }
+  nav.rail button:active { transform: scale(.98); }
+  nav.rail button.active {
+    background: linear-gradient(135deg, rgba(255,255,255,.2), rgba(255,255,255,.08));
+    color: var(--text);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 18px rgba(0,0,0,.3);
+  }
+  nav.rail button .dot { width: 26px; height: 26px; border-radius: 9px; flex: 0 0 26px;
+    background: rgba(255,255,255,.1); border: 1px solid var(--stroke);
+    display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--text); }
+  nav.rail button.active .dot { background: var(--accent); border-color: transparent; }
+
+  section.panel { display: flex; flex-direction: column; min-height: 0; padding: 18px 20px; gap: 12px; }
+  .head h1 { font-size: 21px; font-weight: 700; letter-spacing: .2px; }
+  .head p { font-size: 12px; color: var(--muted); margin-top: 4px; max-width: 62ch; }
+  .rows { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 4px; min-height: 0; }
+  .rows::-webkit-scrollbar, nav.rail::-webkit-scrollbar { width: 8px; }
+  .rows::-webkit-scrollbar-thumb, nav.rail::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 99px; }
+
+  .row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 16px; border-radius: 18px;
+    background: linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+    border: 1px solid rgba(255,255,255,.12);
+    transition: background .15s, border-color .15s;
+  }
+  .row:hover { background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.07)); border-color: var(--stroke-bright); }
+  .row.locked { opacity: .45; pointer-events: none; }
+  .row .label { flex: 1; min-width: 0; }
+  .row .label .t { font-size: 14.5px; font-weight: 600; }
+  .row .label .d { font-size: 11.5px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .value { font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+  /* iOS switch */
+  .switch { position: relative; width: 46px; height: 27px; flex: 0 0 46px; cursor: pointer; }
+  .switch input { display: none; }
+  .switch .track { position: absolute; inset: 0; border-radius: 999px;
+    background: rgba(255,255,255,.14); border: 1px solid var(--stroke); transition: background .2s; }
+  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 21px; height: 21px; border-radius: 50%;
+    background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4); transition: left .2s cubic-bezier(.3,.9,.4,1.2); }
+  .switch input:checked + .track { background: var(--green); border-color: transparent; }
+  .switch input:checked ~ .thumb { left: 22px; }
+
+  /* slider */
+  .slider { display: flex; align-items: center; gap: 10px; flex: 0 0 210px; }
+  .slider input[type=range] { flex: 1; appearance: none; -webkit-appearance: none; height: 5px; border-radius: 99px;
+    background: rgba(255,255,255,.2); outline: none; }
+  .slider input[type=range]::-webkit-slider-thumb {
+    appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #ffffff, #c9d4e4);
+    box-shadow: 0 2px 8px rgba(0,0,0,.5), inset 0 1px 0 #fff; cursor: pointer; }
+  .slider .num { width: 44px; text-align: right; font-size: 12px; color: var(--text); font-weight: 600; }
+
+  /* buttons */
+  .btn {
+    all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700; color: var(--text);
+    background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+    border: 1px solid var(--stroke); transition: transform .12s, background .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.1)); }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.primary:hover { background: #2a94ff; }
+
+  .searchbox { display: flex; gap: 8px; flex: 0 0 auto; }
+  .searchbox input {
+    all: unset; width: 220px; padding: 8px 14px; border-radius: 14px; font-size: 13px; color: var(--text);
+    background: rgba(0,0,0,.25); border: 1px solid var(--stroke); user-select: text;
+  }
+  .searchbox input:focus { border-color: var(--accent); }
+
+  footer.bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; font-size: 12.5px; }
+  footer .status { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  footer .link { color: var(--quiet); font-size: 11px; white-space: nowrap; }
+  .flash { animation: flash .5s; }
+  @keyframes flash { 0% { background: rgba(10,132,255,.25); } 100% { background: transparent; } }
+
+  @media (max-width: 720px) {
+    main.grid { grid-template-columns: 1fr; }
+    nav.rail { flex-direction: row; overflow-x: auto; }
+    nav.rail button { flex: 0 0 auto; }
+    .slider { flex: 0 0 150px; }
+  }
+</style>
+</head>
+<body>
+<div class="backdrop"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="shell">
+  <header class="bar glass">
+    <div class="logo">
+      <div class="big" id="title">AHBL</div>
+      <div class="small" id="subtitle">Avelis Hub BL</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="pill" id="runtime">connecting…</div>
+    <div class="pill" id="version">v?</div>
+  </header>
+
+  <main class="grid">
+    <nav class="rail glass" id="rail"></nav>
+    <section class="panel glass">
+      <div class="head">
+        <h1 id="section-title">—</h1>
+        <p id="section-desc"></p>
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+  </main>
+
+  <footer class="bar glass">
+    <div class="status" id="status">Waiting for game state…</div>
+    <div class="link" id="link">liquid glass · html ui</div>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+let activeSection = 0;
+let builtSignature = "";
+
+function fmtNum(v) {
+  return (Math.round(v * 100) / 100).toString();
+}
+
+function activate(section, row, params) {
+  const q = new URLSearchParams({ section: String(section), row: String(row) });
+  if (params && params.set !== undefined) q.set("set", String(params.set));
+  if (params && params.search !== undefined) q.set("search", params.search);
+  fetch("/api/activate?" + q.toString()).catch(() => {});
+  const bar = $("status");
+  bar.classList.remove("flash"); void bar.offsetWidth; bar.classList.add("flash");
+  setTimeout(pollNow, 120);
+}
+
+function rowDom(sec, r, row) {
+  const el = document.createElement("div");
+  el.className = "row" + (row.enabled ? "" : " locked");
+  const label = document.createElement("div");
+  label.className = "label";
+  label.innerHTML = '<div class="t"></div><div class="d"></div>';
+  label.querySelector(".t").textContent = row.title;
+  label.querySelector(".d").textContent = row.value || "";
+  el.appendChild(label);
+
+  if (row.kind === "toggle") {
+    const sw = document.createElement("label");
+    sw.className = "switch";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = !!row.on;
+    input.addEventListener("change", () => activate(sec, r, { set: input.checked ? 1 : 0 }));
+    const track = document.createElement("span");
+    track.className = "track";
+    const thumb = document.createElement("span");
+    thumb.className = "thumb";
+    sw.appendChild(input); sw.appendChild(track); sw.appendChild(thumb);
+    el.appendChild(sw);
+  } else if (row.kind === "slider") {
+    const box = document.createElement("div");
+    box.className = "slider";
+    const range = document.createElement("input");
+    range.type = "range";
+    range.min = row.min; range.max = row.max; range.step = row.step; range.value = row.num;
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = fmtNum(row.num);
+    range.addEventListener("input", () => { num.textContent = fmtNum(parseFloat(range.value)); });
+    range.addEventListener("change", () => activate(sec, r, { set: parseFloat(range.value) }));
+    box.appendChild(range); box.appendChild(num);
+    el.appendChild(box);
+  } else if (row.kind === "search") {
+    const box = document.createElement("div");
+    box.className = "searchbox";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = row.value || "Search…";
+    input.value = row.value && row.value !== "No recent" ? row.value : "";
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") activate(sec, r, { search: input.value });
+    });
+    const go = document.createElement("button");
+    go.className = "btn primary";
+    go.textContent = "Go";
+    go.addEventListener("click", () => activate(sec, r, { search: input.value }));
+    box.appendChild(input); box.appendChild(go);
+    el.appendChild(box);
+  } else {
+    const btn = document.createElement("button");
+    btn.className = "btn";
+    btn.textContent = "Run";
+    btn.addEventListener("click", () => activate(sec, r, {}));
+    el.appendChild(btn);
+  }
+  return el;
+}
+
+function render() {
+  if (!state) return;
+  $("version").textContent = "v" + state.version;
+  $("subtitle").textContent = "Avelis Hub BL · Quest";
+  const rt = $("runtime");
+  rt.textContent = state.runtime;
+  rt.className = "pill" + (state.runtime && state.runtime.indexOf("All tools") === 0 ? " on" : "");
+  $("status").textContent = state.status || "Ready.";
+
+  if (state.sections.length && activeSection >= state.sections.length) activeSection = 0;
+
+  const sig = state.revision + "|" + activeSection + "|" +
+    state.sections.map((s) => s.rows.length).join(",");
+  if (sig !== builtSignature) {
+    builtSignature = sig;
+    const rail = $("rail");
+    rail.innerHTML = "";
+    state.sections.forEach((s, i) => {
+      const b = document.createElement("button");
+      if (i === activeSection) b.className = "active";
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.textContent = s.title.slice(0, 1).toUpperCase();
+      const t = document.createElement("span");
+      t.textContent = s.title;
+      b.appendChild(dot); b.appendChild(t);
+      b.addEventListener("click", () => { activeSection = i; render(); });
+      rail.appendChild(b);
+    });
+    const sec = state.sections[activeSection];
+    if (sec) {
+      $("section-title").textContent = sec.title;
+      $("section-desc").textContent = sec.description || "";
+      const rows = $("rows");
+      rows.innerHTML = "";
+      sec.rows.forEach((row, r) => rows.appendChild(rowDom(activeSection, r, row)));
+    }
+  } else {
+    // light refresh: values, toggle states, enabled flags
+    const sec = state.sections[activeSection];
+    if (sec) {
+      const rows = $("rows").children;
+      sec.rows.forEach((row, r) => {
+        const el = rows[r];
+        if (!el) return;
+        el.className = "row" + (row.enabled ? "" : " locked");
+        const d = el.querySelector(".d");
+        if (d) d.textContent = row.value || "";
+        const input = el.querySelector(".switch input");
+        if (input && document.activeElement !== input) input.checked = !!row.on;
+        const range = el.querySelector(".slider input");
+        if (range && document.activeElement !== range && row.num !== undefined) {
+          range.value = row.num;
+          const num = el.querySelector(".slider .num");
+          if (num) num.textContent = fmtNum(row.num);
+        }
+      });
+    }
+  }
+}
+
+async function pollNow() {
+  try {
+    const res = await fetch("/api/state", { cache: "no-store" });
+    if (!res.ok) throw new Error("bad status");
+    state = await res.json();
+    render();
+  } catch (e) {
+    $("status").textContent = "Lost connection to the game — is BONELAB still running?";
+  }
+}
+pollNow();
+setInterval(pollNow, 900);
+</script>
+</body>
+</html>
