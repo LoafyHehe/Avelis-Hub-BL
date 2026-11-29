@@ -93,7 +93,7 @@ internal sealed class HubMenu
                     return "Weapon overrides restored.";
                 })
             }),
-            new Section("Spawning", "Solo & Fusion asset spawning, presets, inspector and delete everything", new[]
+            new Section("Spawning", "Solo & Fusion asset spawning, presets, inspector and safe prop cleanup", new[]
             {
                 Do("Next crate category", () => spawn.SetCategory((SpawnTools.Kind)(((int)spawn.Category + 1) % Enum.GetValues<SpawnTools.Kind>().Length)),
                     () => spawn.CanBrowse, gameplay: false, value: () => spawn.Category.ToString()),

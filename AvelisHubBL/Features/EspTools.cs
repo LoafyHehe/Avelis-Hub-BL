@@ -67,8 +67,12 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private bool built, initFailed, anyVisible, chamsApplied, chamsDisabled, loggedFirstActive;
     private float nextSlowRefresh, smoothedFps = 90f, nextStatsUpdate;
     private int appliedTheme = -1;
-    private GameObject? statsRoot;
+    private GameObject? statsRoot, statsGlow, statsPanel;
     private TextMesh? statsText;
+    private MeshRenderer? statsTextMr;
+    private readonly MeshRenderer[] statsBorders = new MeshRenderer[4];
+    private Material? statsGlowMat, statsGlassMat, statsBorderMat;
+    private bool statsInitFailed;
 
     internal void Update(bool allowed)
     {
@@ -536,6 +540,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     {
         SetMatColor(accentMat, color);
         SetMatColor(chamPlayerMat, new Color(color.r, color.g, color.b, 1f));
+        SetMatColor(statsBorderMat, new Color(color.r, color.g, color.b, .42f));
     }
 
     private Material MakeMat(Shader shader, Color color, int queue)
@@ -593,18 +598,11 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         if (dt > 0.0001f)
             smoothedFps = Mathf.Lerp(smoothedFps, 1f / dt, 0.05f);
 
-        if (statsRoot == null)
+        if (statsRoot == null || statsText == null)
         {
-            statsRoot = new GameObject("Avelis_StatsOverlay");
-            assets.Add(statsRoot);
-            statsText = statsRoot.AddComponent<TextMesh>();
-            statsText.fontSize = 28;
-            statsText.characterSize = .0035f;
-            statsText.alignment = TextAlignment.Right;
-            statsText.anchor = TextAnchor.UpperRight;
-            statsText.color = new Color(.45f, .85f, 1f, .95f);
-            var mr = statsRoot.GetComponent<MeshRenderer>();
-            if (mr != null) mr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (statsInitFailed) return;
+            BuildStatsOverlay();
+            if (statsRoot == null || statsText == null) return;
         }
 
         if (!statsRoot.activeSelf) statsRoot.SetActive(true);
@@ -617,13 +615,116 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             var entities = fusion.TrackedNetworkSpawnCount;
             var pingStr = fusion.IsNetworked() ? $"{ping}ms" : "Solo";
             statsText!.text = $"{Mathf.RoundToInt(smoothedFps)} FPS · {pingStr} · {players}P · {entities}E";
+            FitStatsPanel();
         }
 
-        var fwd = head.forward;
-        var rgt = head.right;
-        var up = head.up;
-        var pos = head.position + fwd * 1.0f + rgt * 0.42f - up * 0.28f;
+        // Dead-center of the HUD, a touch below the aim point so the crosshair stays
+        // readable. Anchored to the head every frame, the glass card can never drift out
+        // of the central field of view and needs no head movement to read.
+        var pos = head.position + head.forward * 1.0f - head.up * 0.14f;
         statsRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(head.position - pos));
+    }
+
+    private void BuildStatsOverlay()
+    {
+        try
+        {
+            var quadShader = FindShader("Sprites/Default")
+                ?? FindShader("Universal Render Pipeline/Unlit")
+                ?? FindShader("Unlit/Color");
+            if (quadShader == null)
+            {
+                statsInitFailed = true;
+                log.Warning("Avelis stats overlay: no compatible Quest unlit/sprite shader found.");
+                return;
+            }
+            var quad = CreateUnitQuad();
+
+            var themeIdx = Math.Clamp((int)MathF.Round(settings.EspTheme.Value), 0, ThemeColors.Length - 1);
+            var accent = ThemeColors[themeIdx];
+
+            // Glassmorphism card, matching the dark-glass reference style: soft shadow
+            // halo, translucent charcoal glass panel, thin accent border, light text.
+            statsGlowMat = MakeMat(quadShader, new Color(.008f, .012f, .022f, .30f), 2988);
+            statsGlassMat = MakeMat(quadShader, new Color(.024f, .030f, .042f, .55f), 2990);
+            statsBorderMat = MakeMat(quadShader, new Color(accent.r, accent.g, accent.b, .42f), 2992);
+
+            statsRoot = new GameObject("Avelis_StatsOverlay");
+            assets.Add(statsRoot);
+
+            statsGlow = MakeStatsQuad(statsRoot.transform, "Glow", quad, statsGlowMat!, -0.004f);
+            statsPanel = MakeStatsQuad(statsRoot.transform, "Glass", quad, statsGlassMat!, -0.002f);
+            for (var i = 0; i < statsBorders.Length; i++)
+                statsBorders[i] = MakeStatsQuad(statsRoot.transform, $"Border{i}", quad, statsBorderMat!, 0f);
+
+            var textGo = new GameObject("Value");
+            textGo.transform.SetParent(statsRoot.transform, false);
+            textGo.transform.localPosition = new Vector3(0f, 0f, .001f);
+            statsText = textGo.AddComponent<TextMesh>();
+            statsText.fontSize = 34;
+            statsText.characterSize = .0032f;
+            statsText.alignment = TextAlignment.Center;
+            statsText.anchor = TextAnchor.MiddleCenter;
+            statsText.richText = false;
+            statsText.color = new Color(.88f, .92f, .99f, .97f);
+            statsText.text = "";
+            statsTextMr = textGo.GetComponent<MeshRenderer>();
+            if (statsTextMr != null)
+            {
+                statsTextMr.shadowCastingMode = ShadowCastingMode.Off;
+                statsTextMr.receiveShadows = false;
+                statsTextMr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            }
+        }
+        catch (Exception ex)
+        {
+            statsInitFailed = true;
+            log.Warning("Avelis stats overlay init failed: " + ex.GetBaseException().Message);
+            statsRoot = null;
+            statsText = null;
+        }
+    }
+
+    private MeshRenderer MakeStatsQuad(Transform parent, string name, Mesh quad, Material mat, float z)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = new Vector3(0f, 0f, z);
+        var mf = go.AddComponent<MeshFilter>();
+        var mr = go.AddComponent<MeshRenderer>();
+        mf.sharedMesh = quad;
+        mr.sharedMaterial = mat;
+        mr.shadowCastingMode = ShadowCastingMode.Off;
+        mr.receiveShadows = false;
+        return mr;
+    }
+
+    private void FitStatsPanel()
+    {
+        if (statsPanel == null || statsGlow == null || statsTextMr == null) return;
+
+        // Size the glass card from the generated TextMesh bounds (mesh-local == local
+        // units because the overlay root has scale 1), with generous glass padding.
+        var mesh = statsTextMr.GetComponent<MeshFilter>()?.sharedMesh;
+        var size = mesh != null ? mesh.bounds.size : new Vector3(.20f, .016f, 0f);
+        var w = Mathf.Max(.06f, size.x + .028f);
+        var h = Mathf.Max(.02f, size.y + .012f);
+
+        statsPanel.transform.localScale = new Vector3(w, h, 1f);
+        statsGlow.transform.localScale = new Vector3(w + .018f, h + .018f, 1f);
+
+        var b = Mathf.Max(.0012f, h * .06f);
+        SetQuad(statsBorders[0], new Vector3(0f, h * .5f - b * .5f, 0f), new Vector3(w, b, 1f));
+        SetQuad(statsBorders[1], new Vector3(0f, -h * .5f + b * .5f, 0f), new Vector3(w, b, 1f));
+        SetQuad(statsBorders[2], new Vector3(-w * .5f + b * .5f, 0f, 0f), new Vector3(b, h, 1f));
+        SetQuad(statsBorders[3], new Vector3(w * .5f - b * .5f, 0f, 0f), new Vector3(b, h, 1f));
+    }
+
+    private static void SetQuad(MeshRenderer? renderer, Vector3 position, Vector3 scale)
+    {
+        if (renderer == null) return;
+        renderer.transform.localPosition = position;
+        renderer.transform.localScale = scale;
     }
 
     public void Dispose()
@@ -640,5 +741,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         assets.Clear();
         snapshots.Clear();
         built = false;
+        statsRoot = null;
+        statsGlow = null;
+        statsPanel = null;
+        statsText = null;
+        statsTextMr = null;
+        statsGlowMat = null;
+        statsGlassMat = null;
+        statsBorderMat = null;
+        statsInitFailed = false;
     }
 }
