@@ -8,10 +8,19 @@ namespace AvelisHubBL.Menu;
 /// Loads the embedded Liquid Glass theme (Menu/Glass.html) and exposes its CSS
 /// custom properties as typed values. The HTML file is the single source of
 /// truth for the look and layout of the VR panel; this class only reads it.
+///
+/// The markup carries two themes: the base light theme in the :root block and
+/// a dark override block selected with [data-theme="dark"]. Values resolve
+/// against the active theme first and fall back to the base values, so a dark
+/// override only needs to list what actually changes.
 /// </summary>
 internal sealed class GlassUi
 {
-    private readonly Dictionary<string, string> vars = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> baseVars = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> darkVars = new(StringComparer.Ordinal);
+
+    /// <summary>Currently active theme: "light" or "dark".</summary>
+    internal string Theme { get; private set; } = "light";
 
     internal int RowsPerPage { get; private set; } = 6;
 
@@ -28,7 +37,7 @@ internal sealed class GlassUi
             }
             using var reader = new StreamReader(stream);
             ui.Parse(reader.ReadToEnd());
-            log.Msg($"Glass theme: loaded {ui.vars.Count} CSS variables from the embedded Liquid Glass markup.");
+            log.Msg($"Glass theme: loaded {ui.baseVars.Count} base + {ui.darkVars.Count} dark CSS variables (theme: {ui.Theme}).");
         }
         catch (Exception exception)
         {
@@ -37,53 +46,86 @@ internal sealed class GlassUi
         return ui;
     }
 
+    /// <summary>Switches the active theme. Unknown names are ignored.</summary>
+    internal void SetTheme(string theme)
+    {
+        if (theme == "dark" || theme == "light") Theme = theme;
+    }
+
     private void Parse(string html)
     {
-        var rootStart = html.IndexOf(":root", StringComparison.Ordinal);
-        if (rootStart >= 0)
+        // Default theme declared on the html tag, e.g. <html data-theme="light">.
+        var tagStart = html.IndexOf("<html", StringComparison.Ordinal);
+        if (tagStart >= 0)
         {
-            var open = html.IndexOf('{', rootStart);
-            var close = html.IndexOf('}', open);
-            if (open > rootStart && close > open)
+            var tagEnd = html.IndexOf('>', tagStart);
+            if (tagEnd > tagStart)
             {
-                // Remove /* ... */ comments first so the ';' split keeps whole
-                // declarations intact (trailing comments would otherwise eat
-                // the declaration that follows them).
-                var block = html.Substring(open + 1, close - open - 1);
-                while (true)
+                var tag = html.Substring(tagStart, tagEnd - tagStart + 1);
+                const string themeMarker = "data-theme=\"";
+                var at = tag.IndexOf(themeMarker, StringComparison.Ordinal);
+                if (at >= 0)
                 {
-                    var commentStart = block.IndexOf("/*", StringComparison.Ordinal);
-                    if (commentStart < 0) break;
-                    var commentEnd = block.IndexOf("*/", commentStart + 2, StringComparison.Ordinal);
-                    block = commentEnd < 0 ? block[..commentStart] : block.Remove(commentStart, commentEnd + 2 - commentStart);
-                }
-                foreach (var rawDeclaration in block.Split(';'))
-                {
-                    var declaration = rawDeclaration.Trim();
-                    if (declaration.Length == 0) continue;
-                    var colon = declaration.IndexOf(':');
-                    if (colon <= 0) continue;
-                    var name = declaration[..colon].Trim();
-                    if (name.StartsWith("--")) name = name[2..];
-                    var value = declaration[(colon + 1)..].Trim();
-                    if (name.Length > 0 && value.Length > 0) vars[name] = value;
+                    var valueStart = at + themeMarker.Length;
+                    var valueEnd = tag.IndexOf('"', valueStart);
+                    if (valueEnd > valueStart) SetTheme(tag[valueStart..valueEnd].Trim());
                 }
             }
         }
 
+        ParseBlock(html, ":root", baseVars);
+        ParseBlock(html, "[data-theme=\"dark\"]", darkVars);
+
         var marker = "data-rows-per-page=\"";
-        var at = html.IndexOf(marker, StringComparison.Ordinal);
-        if (at >= 0)
+        var rowsAt = html.IndexOf(marker, StringComparison.Ordinal);
+        if (rowsAt >= 0)
         {
-            var valueStart = at + marker.Length;
+            var valueStart = rowsAt + marker.Length;
             var valueEnd = html.IndexOf('"', valueStart);
             if (valueEnd > valueStart && int.TryParse(html[valueStart..valueEnd], out var parsed))
                 RowsPerPage = Mathf.Clamp(parsed, 1, 12);
         }
     }
 
-    internal string Raw(string name, string fallback) =>
-        vars.TryGetValue(name, out var value) ? value : fallback;
+    /// <summary>Extracts every CSS custom property from the block that follows the given selector.</summary>
+    private static void ParseBlock(string html, string selector, Dictionary<string, string> target)
+    {
+        var start = html.IndexOf(selector, StringComparison.Ordinal);
+        if (start < 0) return;
+        var open = html.IndexOf('{', start);
+        if (open < 0) return;
+        var close = html.IndexOf('}', open);
+        if (close < 0) return;
+
+        // Remove /* ... */ comments first so the ';' split keeps whole
+        // declarations intact (trailing comments would otherwise eat
+        // the declaration that follows them).
+        var block = html.Substring(open + 1, close - open - 1);
+        while (true)
+        {
+            var commentStart = block.IndexOf("/*", StringComparison.Ordinal);
+            if (commentStart < 0) break;
+            var commentEnd = block.IndexOf("*/", commentStart + 2, StringComparison.Ordinal);
+            block = commentEnd < 0 ? block[..commentStart] : block.Remove(commentStart, commentEnd + 2 - commentStart);
+        }
+        foreach (var rawDeclaration in block.Split(';'))
+        {
+            var declaration = rawDeclaration.Trim();
+            if (declaration.Length == 0) continue;
+            var colon = declaration.IndexOf(':');
+            if (colon <= 0) continue;
+            var name = declaration[..colon].Trim();
+            if (name.StartsWith("--")) name = name[2..];
+            var value = declaration[(colon + 1)..].Trim();
+            if (name.Length > 0 && value.Length > 0) target[name] = value;
+        }
+    }
+
+    internal string Raw(string name, string fallback)
+    {
+        if (Theme == "dark" && darkVars.TryGetValue(name, out var themed)) return themed;
+        return baseVars.TryGetValue(name, out var value) ? value : fallback;
+    }
 
     /// <summary>Parses a CSS length value in meters (e.g. "0.038").</summary>
     internal float Float(string name, float fallback)

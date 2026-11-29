@@ -15,8 +15,12 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private const float IntroWidth = 1.185f;
     private const float ReadyHoldSeconds = .60f;
     private const string Unavailable = "VR panel unavailable this session. Use Bone Menu and check Latest.log.";
+    private const string ThemePref = "AvelisHubBL.Theme";
     private static readonly string[] Icons = { "user-round", "crosshair", "package", "move", "globe", "users-round", "eye", "wrench", "sliders-horizontal" };
     private static readonly string[] Keyboard = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM-_." };
+
+    /// <summary>Which theme slot a label takes its color from, so theme swaps recolor it.</summary>
+    private enum TextRole { Fixed, Primary, Muted, Quiet, Accent }
 
     // Liquid Glass theme — every value below is loaded from the embedded
     // Menu/Glass.html markup at Build time; these initializers are only the
@@ -38,6 +42,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private readonly Dictionary<(float Width, float Height, float Radius), Mesh> roundedMeshes = new();
     private readonly List<Target> targets = new();
     private readonly List<RowView> rows = new();
+    private readonly List<(TextMesh Mesh, TextRole Role)> themedTexts = new();
+    private readonly List<(Texture2D Texture, byte[] Glyph)> iconTextures = new();
     private readonly MeshRenderer[] navTiles = new MeshRenderer[Icons.Length];
     private readonly TextMesh[] navLabels = new TextMesh[Icons.Length];
     private readonly MeshRenderer[] langCards = new MeshRenderer[5];
@@ -50,6 +56,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private TextMesh? introTitle, introPrompt, introSub, introBackLabel, introNextLabel, introSkipLabel;
     private TextMesh? rightHandTitle, rightHandDetail, leftHandTitle, leftHandDetail, readyBanner;
     private MeshRenderer? pageBack, pageForward, rightHandCard, leftHandCard, introBackBtn, introNextBtn, introSkipBtn;
+    private MeshRenderer? themePill;
+    private TextMesh? themeLabel;
     private MeshRenderer? focusedSurface;
     private LineRenderer? beam;
     private AudioSource? audioSource;
@@ -133,6 +141,35 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Draw();
         PlaySound(openClip, .4f);
         return "Onboarding setup opened.";
+    }
+
+    /// <summary>
+    /// Switches between the light and dark Liquid Glass themes. Surfaces and
+    /// labels re-skin instantly — no rebuild — and the choice is remembered.
+    /// </summary>
+    internal string ToggleTheme()
+    {
+        var next = ui.Theme == "dark" ? "light" : "dark";
+        ui.SetTheme(next);
+        try { PlayerPrefs.SetString(ThemePref, next); PlayerPrefs.Save(); }
+        catch { /* preference persistence is best-effort */ }
+        if (root == null)
+            return $"Theme set to {next}. Open the panel to see it.";
+        try
+        {
+            ApplyThemeColors();
+            ApplyThemeMaterials();
+            ApplyThemeTexts();
+            dirty = true;
+            PlaySound(tapClip, .4f);
+            player.PulseHaptic(.02f, .22f);
+            return $"Theme: {next}.";
+        }
+        catch (Exception exception)
+        {
+            Fail("switching the theme", exception);
+            return Unavailable;
+        }
     }
 
     internal void Hide()
@@ -328,6 +365,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         // The embedded HTML file drives the whole design: layout metrics,
         // typography colors, glass translucency, sheen angle and rim strength.
         ui = GlassUi.Load(log);
+        try { ui.SetTheme(PlayerPrefs.GetString(ThemePref, ui.Theme)); }
+        catch { /* preference persistence is best-effort */ }
         RowsPerPage = ui.RowsPerPage;
         RailCenterX = ui.Float("layout-rail-center-x", -.455f);
         RailWidth = ui.Float("layout-rail-width", .275f);
@@ -335,10 +374,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         ShellRadius = ui.Float("layout-radius-shell", .038f);
         MainCenterX = ui.Float("layout-panel-center-x", .155f);
         MainWidth = ui.Float("layout-panel-width", .895f);
-        Bright = ui.Color("text-primary", Color.white);
-        Muted = ui.Color("text-muted", new Color(.76f, .79f, .84f));
-        Quiet = ui.Color("text-quiet", new Color(.52f, .56f, .62f));
-        AccentText = ui.Color("text-accent", new Color(.56f, .78f, 1f));
+        ApplyThemeColors();
 
         root = new GameObject("Avelis Hub BL · Wrist Panel");
         root.SetActive(false);
@@ -346,23 +382,26 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         quad = CreateQuad();
 
         // Procedural Liquid Glass surfaces: a diagonal specular sheen and a
-        // bright rim baked into the texture, tinted per material. Sprites/Default
-        // ignores material colors, so every surface carries its own texture.
-        rim = Material(glassShader, ui.ColorWith("rim-glow-tint", "rim-glow-alpha", new Color(.68f, .76f, .92f, .16f), .34f), 2990);
-        obsidian = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-shell-tint", "glass-shell-alpha", new Color(.014f, .016f, .022f, .96f), .8f), 2992);
-        rail = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-rail-tint", "glass-rail-alpha", new Color(.020f, .023f, .031f, .965f), .74f), 2992);
-        divider = Material(glassShader, ui.ColorWith("glass-card-tint", "divider-alpha", new Color(1f, 1f, 1f, .075f), .09f), 2994);
-        kbPanel = GlassMaterial(glassShader, GlassTextures.Kind.Shell, ui.ColorWith("glass-keyboard-tint", "glass-keyboard-alpha", new Color(.022f, .025f, .034f, .97f), .90f), 2995);
-        card = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "glass-card-alpha", new Color(.044f, .049f, .062f, .88f), .10f), 2996);
-        activeNav = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("accent", "accent-nav-alpha", new Color(.115f, .135f, .175f, .95f), .38f), 2996);
-        hover = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "hover-alpha", new Color(.15f, .175f, .23f, .94f), .26f), 2997);
-        pillOff = Material(glassShader, ui.ColorWith("toggle-off-tint", "toggle-off-alpha", new Color(.085f, .095f, .12f, .96f), .16f), 2998);
-        pillOn = Material(glassShader, ui.ColorWith("toggle-on", "toggle-on-alpha", new Color(.18f, .76f, .38f, .98f), .96f), 2998);
-        actionPill = GlassMaterial(glassShader, GlassTextures.Kind.Card, ui.ColorWith("glass-card-tint", "action-pill-alpha", new Color(.095f, .11f, .145f, .95f), .14f), 2998);
-        track = Material(glassShader, ui.ColorWith("glass-card-tint", "track-alpha", new Color(1f, 1f, 1f, .22f), .22f), 2998);
-        accent = Material(glassShader, ui.ColorWith("accent", "accent-alpha", new Color(.22f, .52f, .98f, .96f), .85f), 2998);
-        accentSoft = Material(glassShader, ui.ColorWith("accent", "accent-soft-alpha", new Color(.11f, .22f, .40f, .90f), .30f), 2996);
+        // bright rim baked into the texture. Sprites/Default ignores material
+        // colors and blends premultiplied, so every surface carries its own
+        // premultiplied sRGB texture; ApplyThemeMaterials fills them in from
+        // the active theme and can re-fill them live when the theme changes.
+        rim = Material(glassShader, Color.white, 2990);
+        obsidian = Material(glassShader, Color.white, 2992);
+        rail = Material(glassShader, Color.white, 2992);
+        divider = Material(glassShader, Color.white, 2994);
+        kbPanel = Material(glassShader, Color.white, 2995);
+        card = Material(glassShader, Color.white, 2996);
+        activeNav = Material(glassShader, Color.white, 2996);
+        accentSoft = Material(glassShader, Color.white, 2996);
+        hover = Material(glassShader, Color.white, 2997);
+        pillOff = Material(glassShader, Color.white, 2998);
+        pillOn = Material(glassShader, Color.white, 2998);
+        actionPill = Material(glassShader, Color.white, 2998);
+        track = Material(glassShader, Color.white, 2998);
+        accent = Material(glassShader, Color.white, 2998);
         white = Material(colorShader, Color.white, 3002);
+        ApplyThemeMaterials();
 
         var panel = root.transform;
         hubRoot = Child(panel, "Hub layout");
@@ -378,35 +417,93 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         BuildAudio(root);
     }
 
+    /// <summary>Resolves the four typography colors from the active theme.</summary>
+    private void ApplyThemeColors()
+    {
+        Bright = ui.Color("text-primary", Color.white);
+        Muted = ui.Color("text-muted", new Color(.76f, .79f, .84f));
+        Quiet = ui.Color("text-quiet", new Color(.52f, .56f, .62f));
+        AccentText = ui.Color("text-accent", new Color(.56f, .78f, 1f));
+    }
+
+    /// <summary>
+    /// (Re)fills every shared surface material from the active theme. Because
+    /// Sprites/Default ignores _Color, swapping mainTexture is all it takes to
+    /// re-skin every tile that references these materials.
+    /// </summary>
+    private void ApplyThemeMaterials()
+    {
+        rim.mainTexture = GlassTextures.Solid(ui.ColorWith("rim-glow-tint", "rim-glow-alpha", new Color(.68f, .76f, .92f, .16f), .34f));
+        obsidian.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-shell-tint", "glass-shell-alpha", new Color(.014f, .016f, .022f, .96f), .8f));
+        rail.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-rail-tint", "glass-rail-alpha", new Color(.020f, .023f, .031f, .965f), .74f));
+        divider.mainTexture = GlassTextures.Solid(ui.ColorWith("divider-tint", "divider-alpha", new Color(1f, 1f, 1f, .09f), .09f));
+        kbPanel.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-keyboard-tint", "glass-keyboard-alpha", new Color(.022f, .025f, .034f, .97f), .90f));
+        card.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("glass-card-tint", "glass-card-alpha", new Color(.044f, .049f, .062f, .88f), .10f));
+        activeNav.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("accent", "accent-nav-alpha", new Color(.115f, .135f, .175f, .95f), .38f));
+        hover.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("hover-tint", "hover-alpha", new Color(.15f, .175f, .23f, .94f), .26f));
+        pillOff.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-off-tint", "toggle-off-alpha", new Color(.085f, .095f, .12f, .96f), .16f));
+        pillOn.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-on", "toggle-on-alpha", new Color(.18f, .76f, .38f, .98f), .96f));
+        actionPill.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("action-pill-tint", "action-pill-alpha", new Color(.095f, .11f, .145f, .95f), .14f));
+        track.mainTexture = GlassTextures.Solid(ui.ColorWith("track-tint", "track-alpha", new Color(1f, 1f, 1f, .22f), .22f));
+        accent.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-alpha", new Color(.22f, .52f, .98f, .96f), .85f));
+        accentSoft.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-soft-alpha", new Color(.11f, .22f, .40f, .90f), .30f));
+
+        var thumb = ui.Color("thumb-tint", Color.white);
+        thumb.a = 1f;
+        white.mainTexture = GlassTextures.Solid(thumb);
+
+        foreach (var (texture, glyph) in iconTextures) PaintIcon(texture, glyph);
+    }
+
+    /// <summary>Recolors every registered label from the active theme.</summary>
+    private void ApplyThemeTexts()
+    {
+        foreach (var (mesh, role) in themedTexts)
+            if (mesh != null) mesh.color = RoleColor(role);
+    }
+
+    private Color RoleColor(TextRole role) => role switch
+    {
+        TextRole.Primary => Bright,
+        TextRole.Muted => Muted,
+        TextRole.Quiet => Quiet,
+        TextRole.Accent => AccentText,
+        _ => Color.white
+    };
+
     private void BuildHubLayout(Transform panel, Shader? textureShader)
     {
-        log.Msg("VR panel: building detached wrist sidebar and dark obsidian workspace.");
+        log.Msg("VR panel: building detached wrist sidebar and themed glass workspace.");
 
         // Detached left navigation glass rail
         Tile(panel, RailCenterX, 0f, RailWidth + .005f, PanelHeight + .005f, .005f, rim, ShellRadius + .002f);
         Tile(panel, RailCenterX, 0f, RailWidth, PanelHeight, .003f, rail, ShellRadius);
-        Text(panel, -.566f, .276f, "Avelis Hub BL", .022f, Bright);
-        railSubtitle = Text(panel, -.566f, .243f, "Left Wrist · v" + Main.Version, .0122f, Quiet);
+        Themed(panel, -.566f, .276f, "Avelis Hub BL", .022f, TextRole.Primary);
+        railSubtitle = Themed(panel, -.566f, .243f, "Left Wrist · v" + Main.Version, .0122f, TextRole.Quiet);
         Tile(panel, RailCenterX, .214f, .222f, .0012f, -.004f, divider);
 
         for (var index = 0; index < Icons.Length; index++)
         {
             var ordinate = .178f - index * .048f;
             navTiles[index] = Tile(panel, RailCenterX, ordinate, .238f, .040f, -.006f, rail, .019f);
-            navLabels[index] = Text(panel, -.514f, ordinate, menu.Sections[index].Title, .0162f, Muted);
+            navLabels[index] = Themed(panel, -.514f, ordinate, menu.Sections[index].Title, .0162f, TextRole.Muted);
         }
 
-        // Main obsidian glass window
+        // Theme switch pill at the bottom of the rail
+        themePill = Tile(panel, RailCenterX, -.268f, .222f, .034f, -.008f, actionPill, .016f);
+        themeLabel = Themed(panel, RailCenterX, -.268f, "", .0125f, TextRole.Primary, TextAnchor.MiddleCenter);
+
+        // Main glass workspace window
         Tile(panel, MainCenterX, 0f, MainWidth + .005f, PanelHeight + .005f, .005f, rim, ShellRadius + .002f);
         Tile(panel, MainCenterX, 0f, MainWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
-        heading = Text(panel, -.248f, .272f, "", .026f, Bright);
-        Text(panel, .558f, .272f, "Quest · " + Main.Version, .0125f, Quiet, TextAnchor.MiddleRight);
-        caption = Text(panel, -.248f, .235f, "", .013f, Muted);
+        heading = Themed(panel, -.248f, .272f, "", .026f, TextRole.Primary);
+        Themed(panel, .558f, .272f, "Quest · " + Main.Version, .0125f, TextRole.Quiet, TextAnchor.MiddleRight);
+        caption = Themed(panel, -.248f, .235f, "", .013f, TextRole.Muted);
         Tile(panel, MainCenterX, .204f, .816f, .0012f, -.004f, divider);
 
         Tile(panel, MainCenterX, -.224f, .816f, .0012f, -.004f, divider);
-        message = Text(panel, -.248f, -.268f, "", .0125f, Muted);
+        message = Themed(panel, -.248f, -.268f, "", .0125f, TextRole.Muted);
 
         rowsRoot = Child(panel, "Control rows");
         for (var index = 0; index < RowsPerPage; index++)
@@ -414,23 +511,23 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var line = Child(rowsRoot, "Control row");
             line.localPosition = new Vector3(0f, .144f - index * .060f, 0f);
             var surface = Tile(line, MainCenterX, 0f, .818f, .052f, -.007f, card, .017f);
-            var label = Text(line, -.228f, 0f, "", .016f, Bright);
-            var detail = Text(line, -.228f, -.013f, "", .0115f, Muted);
-            var value = Text(line, .448f, 0f, "", .013f, Muted, TextAnchor.MiddleRight);
+            var label = Themed(line, -.228f, 0f, "", .016f, TextRole.Primary);
+            var detail = Themed(line, -.228f, -.013f, "", .0115f, TextRole.Muted);
+            var value = Themed(line, .448f, 0f, "", .013f, TextRole.Muted, TextAnchor.MiddleRight);
             var toggleTrack = Tile(line, .506f, 0f, .074f, .030f, -.010f, pillOff, .015f);
             var toggleThumb = Tile(line, .489f, 0f, .023f, .023f, -.012f, white, .0114f);
             var trackBar = Tile(line, .295f, 0f, .180f, .0055f, -.009f, track, .0027f);
             var thumb = Tile(line, .295f, 0f, .016f, .016f, -.011f, white, .0079f);
-            var minus = Text(line, .175f, 0f, "−", .0185f, Bright, TextAnchor.MiddleCenter);
-            var plus = Text(line, .415f, 0f, "+", .0185f, Bright, TextAnchor.MiddleCenter);
+            var minus = Themed(line, .175f, 0f, "−", .0185f, TextRole.Primary, TextAnchor.MiddleCenter);
+            var plus = Themed(line, .415f, 0f, "+", .0185f, TextRole.Primary, TextAnchor.MiddleCenter);
             rows.Add(new RowView(line.gameObject, surface, label, detail, value, toggleTrack, toggleThumb, trackBar, thumb, minus, plus));
         }
 
         pageBack = Tile(panel, .392f, -.268f, .062f, .032f, -.007f, actionPill, .016f);
         pageForward = Tile(panel, .544f, -.268f, .062f, .032f, -.007f, actionPill, .016f);
-        Text(panel, .392f, -.269f, "‹", .020f, Bright, TextAnchor.MiddleCenter);
-        Text(panel, .544f, -.269f, "›", .020f, Bright, TextAnchor.MiddleCenter);
-        pagination = Text(panel, .468f, -.269f, "", .013f, Muted, TextAnchor.MiddleCenter);
+        Themed(panel, .392f, -.269f, "‹", .020f, TextRole.Primary, TextAnchor.MiddleCenter);
+        Themed(panel, .544f, -.269f, "›", .020f, TextRole.Primary, TextAnchor.MiddleCenter);
+        pagination = Themed(panel, .468f, -.269f, "", .013f, TextRole.Muted, TextAnchor.MiddleCenter);
 
         if (textureShader != null) BuildIcons(panel, textureShader);
     }
@@ -440,16 +537,16 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Tile(panel, 0f, 0f, IntroWidth + .005f, PanelHeight + .005f, .005f, rim, ShellRadius + .002f);
         Tile(panel, 0f, 0f, IntroWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
-        Text(panel, -.515f, .265f, "AVELIS HUB BL", .014f, AccentText);
-        Text(panel, .515f, .265f, "Quest · " + Main.Version, .013f, Quiet, TextAnchor.MiddleRight);
-        introTitle = Text(panel, -.515f, .220f, "", .027f, Bright);
-        introSub = Text(panel, -.515f, .180f, "", .0135f, Muted);
+        Themed(panel, -.515f, .265f, "AVELIS HUB BL", .014f, TextRole.Accent);
+        Themed(panel, .515f, .265f, "Quest · " + Main.Version, .013f, TextRole.Quiet, TextAnchor.MiddleRight);
+        introTitle = Themed(panel, -.515f, .220f, "", .027f, TextRole.Primary);
+        introSub = Themed(panel, -.515f, .180f, "", .0135f, TextRole.Muted);
 
         // Animated progress bar
         Tile(panel, 0f, .140f, 1.03f, .006f, -.005f, divider, .003f);
         introProgressBar = Tile(panel, -.515f, .140f, 1.03f, .006f, -.007f, accent, .003f).transform;
 
-        introPrompt = Text(panel, -.515f, .098f, "", .0165f, Bright);
+        introPrompt = Themed(panel, -.515f, .098f, "", .0165f, TextRole.Primary);
 
         // Step 0: 5 Language cards (2 columns)
         for (var i = 0; i < 5; i++)
@@ -460,30 +557,30 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var y = .022f - row * .076f;
             if (i == 4) x = 0f;
             langCards[i] = Tile(panel, x, y, .490f, .060f, -.007f, card, .018f);
-            langCardTitles[i] = Text(panel, x, y, HubLocale.LanguageNames[i], .018f, Bright, TextAnchor.MiddleCenter);
+            langCardTitles[i] = Themed(panel, x, y, HubLocale.LanguageNames[i], .018f, TextRole.Primary, TextAnchor.MiddleCenter);
         }
 
         // Step 1: 2 Handedness cards (side by side)
         rightHandCard = Tile(panel, -.260f, -.038f, .495f, .185f, -.007f, card, .024f);
-        rightHandTitle = Text(panel, -.260f, .002f, "", .022f, Bright, TextAnchor.MiddleCenter);
-        rightHandDetail = Text(panel, -.260f, -.056f, "", .013f, Muted, TextAnchor.MiddleCenter);
+        rightHandTitle = Themed(panel, -.260f, .002f, "", .022f, TextRole.Primary, TextAnchor.MiddleCenter);
+        rightHandDetail = Themed(panel, -.260f, -.056f, "", .013f, TextRole.Muted, TextAnchor.MiddleCenter);
 
         leftHandCard = Tile(panel, .260f, -.038f, .495f, .185f, -.007f, card, .024f);
-        leftHandTitle = Text(panel, .260f, .002f, "", .022f, Bright, TextAnchor.MiddleCenter);
-        leftHandDetail = Text(panel, .260f, -.056f, "", .013f, Muted, TextAnchor.MiddleCenter);
+        leftHandTitle = Themed(panel, .260f, .002f, "", .022f, TextRole.Primary, TextAnchor.MiddleCenter);
+        leftHandDetail = Themed(panel, .260f, -.056f, "", .013f, TextRole.Muted, TextAnchor.MiddleCenter);
 
         // Step 2: Ready banner
-        readyBanner = Text(panel, 0f, -.035f, "", .023f, AccentText, TextAnchor.MiddleCenter);
+        readyBanner = Themed(panel, 0f, -.035f, "", .023f, TextRole.Accent, TextAnchor.MiddleCenter);
 
         Tile(panel, 0f, -.215f, 1.03f, .0012f, -.004f, divider);
         introSkipBtn = Tile(panel, -.405f, -.264f, .210f, .048f, -.007f, actionPill, .018f);
-        introSkipLabel = Text(panel, -.405f, -.264f, "", .015f, Muted, TextAnchor.MiddleCenter);
+        introSkipLabel = Themed(panel, -.405f, -.264f, "", .015f, TextRole.Muted, TextAnchor.MiddleCenter);
 
         introBackBtn = Tile(panel, .135f, -.264f, .210f, .048f, -.007f, actionPill, .018f);
-        introBackLabel = Text(panel, .135f, -.264f, "", .015f, Bright, TextAnchor.MiddleCenter);
+        introBackLabel = Themed(panel, .135f, -.264f, "", .015f, TextRole.Primary, TextAnchor.MiddleCenter);
 
         introNextBtn = Tile(panel, .390f, -.264f, .250f, .048f, -.007f, accent, .018f);
-        introNextLabel = Text(panel, .390f, -.264f, "", .016f, Bright, TextAnchor.MiddleCenter);
+        introNextLabel = Themed(panel, .390f, -.264f, "", .016f, TextRole.Primary, TextAnchor.MiddleCenter);
     }
 
     private void SetIntroProgress(float fraction)
@@ -502,7 +599,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         keyboardRoot.gameObject.SetActive(false);
         Tile(keyboardRoot, MainCenterX, -.015f, .818f, .385f, -.012f, kbPanel, .026f);
         Tile(keyboardRoot, MainCenterX, .120f, .774f, .044f, -.013f, card, .020f);
-        queryView = Text(keyboardRoot, -.212f, .120f, "", .017f, Bright);
+        queryView = Themed(keyboardRoot, -.212f, .120f, "", .017f, TextRole.Primary);
         for (var row = 0; row < Keyboard.Length; row++)
             for (var column = 0; column < Keyboard[row].Length; column++)
                 BuildKey(Keyboard[row][column].ToString(), -.145f + .064f * (column + (10 - Keyboard[row].Length) * .5f), .062f - row * .043f, .054f);
@@ -623,6 +720,13 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             navLabels[index].text = HubLocale.SectionTitle(lang, index, menu.Sections[index].Title);
             navLabels[index].color = tab == sectionIndex ? Bright : Muted;
             Add(RailCenterX, .178f - tab * .048f, .238f, .040f, () => { sectionIndex = tab; pageIndex = 0; editing = null; }, navTiles[index]);
+        }
+
+        // Theme switch pill — available in every section and while searching.
+        if (themePill != null && themeLabel != null)
+        {
+            themeLabel.text = ui.Theme == "dark" ? "Theme: Light" : "Theme: Dark";
+            Add(RailCenterX, -.268f, .222f, .034f, () => ToggleTheme(), themePill);
         }
 
         var showKeyboard = editing != null;
@@ -859,8 +963,16 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private void BuildKey(string key, float x, float y, float width)
     {
         var surface = Tile(keyboardRoot!, x, y, width, .035f, -.015f, actionPill, .012f);
-        Text(keyboardRoot!, x, y, key, .0145f, Bright, TextAnchor.MiddleCenter);
+        Themed(keyboardRoot!, x, y, key, .0145f, TextRole.Primary, TextAnchor.MiddleCenter);
         keyTargets.Add((key, Box(x, y, width, .035f), surface));
+    }
+
+    /// <summary>Creates a label whose color follows the active theme.</summary>
+    private TextMesh Themed(Transform parent, float x, float y, string text, float size, TextRole role, TextAnchor anchor = TextAnchor.MiddleLeft)
+    {
+        var mesh = Text(parent, x, y, text, size, RoleColor(role), anchor);
+        themedTexts.Add((mesh, role));
+        return mesh;
     }
 
     private void Add(float x, float y, float width, float height, Action select, MeshRenderer? surface) =>
@@ -899,16 +1011,32 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     {
         var content = IconGlyphs.Get(name);
         if (content == null || content.Length != 1024) return null;
-        var pixels = new byte[content.Length * 4];
-        Array.Fill(pixels, byte.MaxValue);
-        for (var index = 0; index < content.Length; index++) pixels[index * 4 + 3] = content[index];
         var texture = new Texture2D(32, 32, TextureFormat.RGBA32, false);
         assets.Add(texture);
-        texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
-        texture.Apply(false, true);
+        PaintIcon(texture, content);
         var material = Material(shader, Color.white, 3002);
         material.mainTexture = texture;
+        iconTextures.Add((texture, content));
         return material;
+    }
+
+    /// <summary>Rasterizes one glyph into its texture using the theme's icon/thumb color.</summary>
+    private void PaintIcon(Texture2D texture, byte[] glyph)
+    {
+        var tint = ui.Color("thumb-tint", Color.white);
+        var pixels = new byte[glyph.Length * 4];
+        var r = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.r) * 255f);
+        var g = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.g) * 255f);
+        var b = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.b) * 255f);
+        for (var index = 0; index < glyph.Length; index++)
+        {
+            pixels[index * 4] = r;
+            pixels[index * 4 + 1] = g;
+            pixels[index * 4 + 2] = b;
+            pixels[index * 4 + 3] = glyph[index];
+        }
+        texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
+        texture.Apply(false, true);
     }
 
     private Shader? FindShader(string name)
@@ -936,17 +1064,6 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         material.mainTexture = GlassTextures.Solid(color);
         if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.white);
         else if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
-        return material;
-    }
-
-    /// <summary>
-    /// A Material whose surface is one of the procedural glass textures (shell
-    /// or card family), with the tint and translucency baked into the pixels.
-    /// </summary>
-    private Material GlassMaterial(Shader shader, GlassTextures.Kind kind, Color color, int queue)
-    {
-        var material = Material(shader, Color.white, queue);
-        material.mainTexture = GlassTextures.Glass(kind, ui, color);
         return material;
     }
 
@@ -1062,5 +1179,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         foreach (var asset in assets) if (asset != null) Object.Destroy(asset);
         assets.Clear();
         roundedMeshes.Clear();
+        themedTexts.Clear();
+        iconTextures.Clear();
     }
 }
