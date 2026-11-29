@@ -26,12 +26,12 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     // safe fallbacks used if the theme fails to parse.
     private GlassUi ui = new();
     private int RowsPerPage = 6;
-    private float RailCenterX = -.455f, RailWidth = .275f, PanelHeight = .665f, ShellRadius = .038f;
+    private float RailCenterX = -.455f, RailWidth = .280f, PanelHeight = .665f, ShellRadius = .018f;
     private float MainCenterX = .155f, MainWidth = .895f;
     private Color Bright = Color.white;
     private Color Muted = new(.76f, .79f, .84f);
     private Color Quiet = new(.52f, .56f, .62f);
-    private Color AccentText = new(.56f, .78f, 1f);
+    private Color AccentText = new(0f, 1f, .53f);
 
     private sealed record Target(Rect Bounds, Action<float> Select, MeshRenderer? Surface);
     private sealed record RowView(GameObject Root, MeshRenderer Surface, TextMesh Label, TextMesh Detail, TextMesh Value,
@@ -45,6 +45,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private readonly List<(Texture2D Texture, byte[] Glyph)> iconTextures = new();
     private readonly MeshRenderer[] navTiles = new MeshRenderer[Icons.Length];
     private readonly TextMesh[] navLabels = new TextMesh[Icons.Length];
+    private readonly TextMesh[] navChevrons = new TextMesh[Icons.Length];
     private readonly MeshRenderer[] langCards = new MeshRenderer[5];
     private readonly TextMesh[] langCardTitles = new TextMesh[5];
     private readonly List<(string Key, Rect Bounds, MeshRenderer Surface)> keyTargets = new();
@@ -52,9 +53,11 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private GameObject? root;
     private Transform? hubRoot, introRoot, rowsRoot, keyboardRoot, cursor, introProgressBar;
     private TextMesh? railSubtitle, heading, caption, message, pagination, queryView;
+    private TextMesh? hudStatus, hudFusion, hudModules;
     private TextMesh? introTitle, introPrompt, introSub, introBackLabel, introNextLabel, introSkipLabel;
     private TextMesh? rightHandTitle, rightHandDetail, leftHandTitle, leftHandDetail, readyBanner;
     private MeshRenderer? pageBack, pageForward, rightHandCard, leftHandCard, introBackBtn, introNextBtn, introSkipBtn;
+    private MeshRenderer? winMinBtn, winCloseBtn;
     private MeshRenderer? themePill;
     private TextMesh? themeLabel;
     private MeshRenderer? focusedSurface;
@@ -383,9 +386,9 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         ui.SetTheme(menu.Settings.ThemeName);
         RowsPerPage = ui.RowsPerPage;
         RailCenterX = ui.Float("layout-rail-center-x", -.455f);
-        RailWidth = ui.Float("layout-rail-width", .275f);
+        RailWidth = ui.Float("layout-rail-width", .280f);
         PanelHeight = ui.Float("layout-panel-height", .665f);
-        ShellRadius = ui.Float("layout-radius-shell", .038f);
+        ShellRadius = ui.Float("layout-radius-shell", .018f);
         MainCenterX = ui.Float("layout-panel-center-x", .155f);
         MainWidth = ui.Float("layout-panel-width", .895f);
         ApplyThemeColors();
@@ -437,7 +440,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Bright = ui.Color("text-primary", Color.white);
         Muted = ui.Color("text-muted", new Color(.76f, .79f, .84f));
         Quiet = ui.Color("text-quiet", new Color(.52f, .56f, .62f));
-        AccentText = ui.Color("text-accent", new Color(.56f, .78f, 1f));
+        AccentText = ui.Color("text-accent", new Color(0f, 1f, .53f));
     }
 
     /// <summary>
@@ -447,20 +450,20 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     /// </summary>
     private void ApplyThemeMaterials()
     {
-        rim.mainTexture = GlassTextures.Solid(ui.ColorWith("rim-glow-tint", "rim-glow-alpha", new Color(.68f, .76f, .92f, .16f), .34f));
+        rim.mainTexture = GlassTextures.Solid(ui.ColorWith("rim-glow-tint", "rim-glow-alpha", new Color(0f, 1f, .53f, .22f), .18f));
         obsidian.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-shell-tint", "glass-shell-alpha", new Color(.014f, .016f, .022f, .96f), .8f));
         rail.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-rail-tint", "glass-rail-alpha", new Color(.020f, .023f, .031f, .965f), .74f));
-        divider.mainTexture = GlassTextures.Solid(ui.ColorWith("divider-tint", "divider-alpha", new Color(1f, 1f, 1f, .09f), .09f));
+        divider.mainTexture = GlassTextures.Solid(ui.ColorWith("divider-tint", "divider-alpha", new Color(1f, 1f, 1f, .08f), .08f));
         kbPanel.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Shell, ui, ui.ColorWith("glass-keyboard-tint", "glass-keyboard-alpha", new Color(.022f, .025f, .034f, .97f), .90f));
         card.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("glass-card-tint", "glass-card-alpha", new Color(.044f, .049f, .062f, .88f), .10f));
-        activeNav.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("accent", "accent-nav-alpha", new Color(.115f, .135f, .175f, .95f), .38f));
-        hover.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("hover-tint", "hover-alpha", new Color(.15f, .175f, .23f, .94f), .26f));
-        pillOff.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-off-tint", "toggle-off-alpha", new Color(.085f, .095f, .12f, .96f), .16f));
-        pillOn.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-on", "toggle-on-alpha", new Color(.18f, .76f, .38f, .98f), .96f));
+        activeNav.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("accent", "accent-nav-alpha", new Color(0f, .45f, .25f, .45f), .38f));
+        hover.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("hover-tint", "hover-alpha", new Color(.08f, .18f, .12f, .94f), .26f));
+        pillOff.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-off-tint", "toggle-off-alpha", new Color(.10f, .12f, .15f, .96f), .22f));
+        pillOn.mainTexture = GlassTextures.Solid(ui.ColorWith("toggle-on", "toggle-on-alpha", new Color(0f, 1f, .53f, .98f), .96f));
         actionPill.mainTexture = GlassTextures.Glass(GlassTextures.Kind.Card, ui, ui.ColorWith("action-pill-tint", "action-pill-alpha", new Color(.095f, .11f, .145f, .95f), .14f));
         track.mainTexture = GlassTextures.Solid(ui.ColorWith("track-tint", "track-alpha", new Color(1f, 1f, 1f, .22f), .22f));
-        accent.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-alpha", new Color(.22f, .52f, .98f, .96f), .85f));
-        accentSoft.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-soft-alpha", new Color(.11f, .22f, .40f, .90f), .30f));
+        accent.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-alpha", new Color(0f, 1f, .53f, .96f), .85f));
+        accentSoft.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-soft-alpha", new Color(0f, .55f, .30f, .40f), .30f));
 
         var thumb = ui.Color("thumb-tint", Color.white);
         thumb.a = 1f;
@@ -487,61 +490,94 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private void BuildHubLayout(Transform panel, Shader? textureShader)
     {
-        log.Msg("VR panel: building detached wrist sidebar and themed glass workspace.");
+        log.Msg("VR panel: building Vape V4 + Eazvy Hub inspired wrist interface.");
 
-        // Detached left navigation glass rail
-        Tile(panel, RailCenterX, 0f, RailWidth + .005f, PanelHeight + .005f, .005f, rim, ShellRadius + .002f);
+        // Detached left navigation rail (Vape V4 style)
+        Tile(panel, RailCenterX, 0f, RailWidth + .004f, PanelHeight + .004f, .005f, rim, ShellRadius + .002f);
         Tile(panel, RailCenterX, 0f, RailWidth, PanelHeight, .003f, rail, ShellRadius);
-        Themed(panel, -.566f, .276f, "Avelis Hub BL", .022f, TextRole.Primary);
-        railSubtitle = Themed(panel, -.566f, .243f, "Left Wrist · v" + Main.Version, .0122f, TextRole.Quiet);
-        Tile(panel, RailCenterX, .214f, .222f, .0012f, -.004f, divider);
 
+        // Vape V4 brand header & exploit tag
+        Themed(panel, -.570f, .284f, "VAPE", .022f, TextRole.Primary);
+        Tile(panel, -.476f, .284f, .044f, .020f, -.006f, accentSoft, .004f);
+        Themed(panel, -.476f, .284f, "V4", .0115f, TextRole.Accent, TextAnchor.MiddleCenter);
+        railSubtitle = Themed(panel, -.570f, .256f, "QUEST // EXPLOIT", .011f, TextRole.Quiet);
+        Tile(panel, RailCenterX, .238f, .244f, .0012f, -.004f, divider);
+
+        // Sidebar category tabs with right chevrons
         for (var index = 0; index < Icons.Length; index++)
         {
-            var ordinate = .178f - index * .048f;
-            navTiles[index] = Tile(panel, RailCenterX, ordinate, .238f, .040f, -.006f, rail, .019f);
-            navLabels[index] = Themed(panel, -.514f, ordinate, menu.Sections[index].Title, .0162f, TextRole.Muted);
+            var ordinate = .202f - index * .044f;
+            navTiles[index] = Tile(panel, RailCenterX, ordinate, .244f, .038f, -.006f, rail, .006f);
+            navLabels[index] = Themed(panel, -.520f, ordinate, menu.Sections[index].Title, .0145f, TextRole.Muted);
+            navChevrons[index] = Themed(panel, -.350f, ordinate, "›", .015f, TextRole.Quiet, TextAnchor.MiddleCenter);
         }
 
-        // Theme switch pill at the bottom of the rail
-        themePill = Tile(panel, RailCenterX, -.268f, .222f, .034f, -.008f, actionPill, .016f);
-        themeLabel = Themed(panel, RailCenterX, -.268f, "", .0125f, TextRole.Primary, TextAnchor.MiddleCenter);
+        // Bottom profile card (Eazvy Hub style)
+        Tile(panel, RailCenterX, -.205f, .244f, .0012f, -.004f, divider);
+        themePill = Tile(panel, RailCenterX, -.256f, .244f, .056f, -.006f, card, .006f);
+        Tile(panel, -.550f, -.256f, .034f, .034f, -.009f, activeNav, .008f);
+        Themed(panel, -.550f, -.256f, "👤", .015f, TextRole.Primary, TextAnchor.MiddleCenter);
+        Themed(panel, -.518f, -.247f, "bistmillah", .0135f, TextRole.Primary);
+        themeLabel = Themed(panel, -.518f, -.266f, "● Quest · Dark", .0105f, TextRole.Accent);
 
-        // Main glass workspace window
-        Tile(panel, MainCenterX, 0f, MainWidth + .005f, PanelHeight + .005f, .005f, rim, ShellRadius + .002f);
+        // Main glass window
+        Tile(panel, MainCenterX, 0f, MainWidth + .004f, PanelHeight + .004f, .005f, rim, ShellRadius + .002f);
         Tile(panel, MainCenterX, 0f, MainWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
-        heading = Themed(panel, -.248f, .272f, "", .026f, TextRole.Primary);
-        Themed(panel, .558f, .272f, "Quest · " + Main.Version, .0125f, TextRole.Quiet, TextAnchor.MiddleRight);
-        caption = Themed(panel, -.248f, .235f, "", .013f, TextRole.Muted);
-        Tile(panel, MainCenterX, .204f, .816f, .0012f, -.004f, divider);
+        // Window Titlebar
+        Themed(panel, -.250f, .292f, "BONELAB - Avelis Hub V4", .0165f, TextRole.Primary);
+        winMinBtn = Tile(panel, .522f, .292f, .036f, .026f, -.006f, actionPill, .005f);
+        Themed(panel, .522f, .292f, "—", .014f, TextRole.Muted, TextAnchor.MiddleCenter);
+        winCloseBtn = Tile(panel, .566f, .292f, .036f, .026f, -.006f, actionPill, .005f);
+        Themed(panel, .566f, .292f, "✕", .014f, TextRole.Muted, TextAnchor.MiddleCenter);
+        Tile(panel, MainCenterX, .270f, .836f, .0012f, -.004f, divider);
 
-        Tile(panel, MainCenterX, -.224f, .816f, .0012f, -.004f, divider);
-        message = Themed(panel, -.248f, -.268f, "", .0125f, TextRole.Muted);
+        // HUD Status Cards (Eazvy Hub style)
+        Tile(panel, -.130f, .232f, .260f, .050f, -.006f, card, .006f);
+        Themed(panel, -.245f, .244f, "STATUS:", .0095f, TextRole.Quiet);
+        hudStatus = Themed(panel, -.245f, .224f, "Armed · Guarded", .0125f, TextRole.Primary);
 
+        Tile(panel, .155f, .232f, .260f, .050f, -.006f, card, .006f);
+        Themed(panel, .040f, .244f, "LABFUSION:", .0095f, TextRole.Quiet);
+        hudFusion = Themed(panel, .040f, .224f, "GWDEVSHT (1/10)", .0125f, TextRole.Primary);
+
+        Tile(panel, .440f, .232f, .260f, .050f, -.006f, card, .006f);
+        Themed(panel, .325f, .244f, "ACTIVE MODULES:", .0095f, TextRole.Quiet);
+        hudModules = Themed(panel, .325f, .224f, "0 Running", .0125f, TextRole.Accent);
+
+        // Comment Divider
+        heading = Themed(panel, -.250f, .184f, "// Player //", .0165f, TextRole.Accent);
+        caption = Themed(panel, .010f, .184f, "", .0115f, TextRole.Quiet);
+        Tile(panel, MainCenterX, .164f, .836f, .0012f, -.004f, divider);
+
+        // Control rows
         rowsRoot = Child(panel, "Control rows");
         for (var index = 0; index < RowsPerPage; index++)
         {
             var line = Child(rowsRoot, "Control row");
-            line.localPosition = new Vector3(0f, .144f - index * .060f, 0f);
-            var surface = Tile(line, MainCenterX, 0f, .818f, .052f, -.007f, card, .017f);
-            var label = Themed(line, -.228f, 0f, "", .016f, TextRole.Primary);
-            var detail = Themed(line, -.228f, -.013f, "", .0115f, TextRole.Muted);
-            var value = Themed(line, .448f, 0f, "", .013f, TextRole.Muted, TextAnchor.MiddleRight);
-            var toggleTrack = Tile(line, .506f, 0f, .074f, .030f, -.010f, pillOff, .015f);
-            var toggleThumb = Tile(line, .489f, 0f, .023f, .023f, -.012f, white, .0114f);
-            var trackBar = Tile(line, .295f, 0f, .180f, .0055f, -.009f, track, .0027f);
-            var thumb = Tile(line, .295f, 0f, .016f, .016f, -.011f, white, .0079f);
-            var minus = Themed(line, .175f, 0f, "−", .0185f, TextRole.Primary, TextAnchor.MiddleCenter);
-            var plus = Themed(line, .415f, 0f, "+", .0185f, TextRole.Primary, TextAnchor.MiddleCenter);
+            line.localPosition = new Vector3(0f, .130f - index * .056f, 0f);
+            var surface = Tile(line, MainCenterX, 0f, .836f, .048f, -.007f, card, .006f);
+            var label = Themed(line, -.240f, 0f, "", .0155f, TextRole.Primary);
+            var detail = Themed(line, -.240f, -.011f, "", .011f, TextRole.Muted);
+            var value = Themed(line, .456f, 0f, "", .013f, TextRole.Muted, TextAnchor.MiddleRight);
+            var toggleTrack = Tile(line, .508f, 0f, .058f, .024f, -.010f, pillOff, .004f);
+            var toggleThumb = Tile(line, .492f, 0f, .018f, .018f, -.012f, white, .003f);
+            var trackBar = Tile(line, .295f, 0f, .180f, .005f, -.009f, track, .0025f);
+            var thumb = Tile(line, .295f, 0f, .015f, .015f, -.011f, white, .003f);
+            var minus = Themed(line, .175f, 0f, "−", .018f, TextRole.Primary, TextAnchor.MiddleCenter);
+            var plus = Themed(line, .415f, 0f, "+", .018f, TextRole.Primary, TextAnchor.MiddleCenter);
             rows.Add(new RowView(line.gameObject, surface, label, detail, value, toggleTrack, toggleThumb, trackBar, thumb, minus, plus));
         }
 
-        pageBack = Tile(panel, .392f, -.268f, .062f, .032f, -.007f, actionPill, .016f);
-        pageForward = Tile(panel, .544f, -.268f, .062f, .032f, -.007f, actionPill, .016f);
-        Themed(panel, .392f, -.269f, "‹", .020f, TextRole.Primary, TextAnchor.MiddleCenter);
-        Themed(panel, .544f, -.269f, "›", .020f, TextRole.Primary, TextAnchor.MiddleCenter);
-        pagination = Themed(panel, .468f, -.269f, "", .013f, TextRole.Muted, TextAnchor.MiddleCenter);
+        // Bottom footer
+        Tile(panel, MainCenterX, -.205f, .836f, .0012f, -.004f, divider);
+        message = Themed(panel, -.250f, -.244f, "", .0115f, TextRole.Quiet);
+
+        pageBack = Tile(panel, .410f, -.244f, .054f, .028f, -.007f, actionPill, .005f);
+        pageForward = Tile(panel, .544f, -.244f, .054f, .028f, -.007f, actionPill, .005f);
+        Themed(panel, .410f, -.245f, "‹", .018f, TextRole.Primary, TextAnchor.MiddleCenter);
+        Themed(panel, .544f, -.245f, "›", .018f, TextRole.Primary, TextAnchor.MiddleCenter);
+        pagination = Themed(panel, .477f, -.245f, "", .012f, TextRole.Muted, TextAnchor.MiddleCenter);
 
         if (textureShader != null) BuildIcons(panel, textureShader);
     }
@@ -717,30 +753,49 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         if (railSubtitle != null)
             railSubtitle.text = (player.IsRightWrist ? "Right Wrist" : "Left Wrist") + " · v" + Main.Version;
 
-        heading!.text = editing == null ? secTitle : HubLocale.SearchTitle(lang);
+        // Window controls
+        if (winCloseBtn != null) Add(.566f, .292f, .036f, .026f, () => Deactivate(), winCloseBtn);
+        if (winMinBtn != null) Add(.522f, .292f, .036f, .026f, () => Deactivate(), winMinBtn);
+
+        // Update live HUD stats
+        var activeCount = 0;
+        foreach (var sec in menu.Sections)
+        {
+            foreach (var r in sec.Rows)
+            {
+                if (r.Setting?.On == true) activeCount++;
+            }
+        }
+        if (hudModules != null) hudModules.text = activeCount + " Running";
+        if (hudStatus != null) hudStatus.text = activeCount > 0 ? activeCount + " Active" : "Armed · Guarded";
+        if (hudFusion != null) hudFusion.text = "GWDEVSHT (1/10)";
+
+        heading!.text = editing == null ? "// " + secTitle + " //" : "// " + HubLocale.SearchTitle(lang) + " //";
         caption!.text = editing == null
-            ? Clip(secDesc, 66)
-            : Clip(HubLocale.SearchHint(lang, menu.Settings.LeftHanded.On), 66);
+            ? Clip(secDesc, 54)
+            : Clip(HubLocale.SearchHint(lang, menu.Settings.LeftHanded.On), 54);
 
         var statusText = menu.Status;
         if (string.IsNullOrWhiteSpace(statusText))
-            statusText = HubLocale.ControlHint(menu.Settings);
+            statusText = "● X + Y to close · L-Wrist · R-Trigger to select";
         message!.text = Clip(statusText, 54);
 
         for (var index = 0; index < Icons.Length; index++)
         {
             var tab = index;
-            navTiles[index].sharedMaterial = tab == sectionIndex ? activeNav : rail;
+            var isActive = tab == sectionIndex;
+            navTiles[index].sharedMaterial = isActive ? activeNav : rail;
             navLabels[index].text = HubLocale.SectionTitle(lang, index, menu.Sections[index].Title);
-            navLabels[index].color = tab == sectionIndex ? Bright : Muted;
-            Add(RailCenterX, .178f - tab * .048f, .238f, .040f, () => { sectionIndex = tab; pageIndex = 0; editing = null; }, navTiles[index]);
+            navLabels[index].color = isActive ? AccentText : Muted;
+            if (navChevrons[index] != null) navChevrons[index].color = isActive ? AccentText : Quiet;
+            Add(RailCenterX, .202f - tab * .044f, .244f, .038f, () => { sectionIndex = tab; pageIndex = 0; editing = null; }, navTiles[index]);
         }
 
-        // Theme switch pill — available in every section and while searching.
+        // Theme switch / profile card
         if (themePill != null && themeLabel != null)
         {
-            themeLabel.text = ui.Theme == "dark" ? "Theme: Dark" : "Theme: Light";
-            Add(RailCenterX, -.268f, .222f, .034f, () => ToggleTheme(), themePill);
+            themeLabel.text = ui.Theme == "dark" ? "● Quest · Dark" : "● Quest · Light";
+            Add(RailCenterX, -.256f, .244f, .056f, () => ToggleTheme(), themePill);
         }
 
         var showKeyboard = editing != null;
@@ -764,8 +819,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         pagination!.text = $"{pageIndex + 1} / {pages}";
         pageBack!.sharedMaterial = pageIndex > 0 ? activeNav : card;
         pageForward!.sharedMaterial = pageIndex + 1 < pages ? activeNav : card;
-        if (pageIndex > 0) Add(.392f, -.268f, .062f, .032f, () => pageIndex--, pageBack);
-        if (pageIndex + 1 < pages) Add(.544f, -.268f, .062f, .032f, () => pageIndex++, pageForward);
+        if (pageIndex > 0) Add(.410f, -.244f, .054f, .028f, () => pageIndex--, pageBack);
+        if (pageIndex + 1 < pages) Add(.544f, -.244f, .054f, .028f, () => pageIndex++, pageForward);
 
         for (var index = 0; index < rows.Count; index++)
         {
@@ -777,11 +832,13 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var detail = row.Value?.Invoke();
             var available = menu.Enabled(row);
             var surface = available ? view.Surface : null;
-            var ordinate = .144f - index * .060f;
+            var ordinate = .130f - index * .056f;
             view.Label.text = Clip(row.Title, 32);
             view.Label.color = available ? Bright : Quiet;
-            view.Label.transform.localPosition = new Vector3(-.228f, string.IsNullOrEmpty(detail) ? 0f : .009f, -.018f);
+            view.Label.transform.localPosition = new Vector3(-.240f, string.IsNullOrEmpty(detail) ? 0f : .009f, -.018f);
             view.Detail.text = Clip(detail ?? "", 46);
+            view.Detail.transform.localPosition = new Vector3(-.240f, -.011f, -.018f);
+
             var isToggle = row.Setting?.Toggle == true;
             var isSlider = row.Setting?.Toggle == false;
             var isAction = row.Setting == null;
@@ -798,17 +855,20 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 view.Value.text = available ? HubMenu.Format(setting) : "Locked";
                 if (setting.Toggle)
                 {
+                    view.Surface.sharedMaterial = setting.On && available ? activeNav : card;
                     view.Value.anchor = TextAnchor.MiddleRight;
                     view.Value.alignment = TextAlignment.Right;
-                    view.Value.transform.localPosition = new Vector3(.452f, 0f, -.018f);
-                    view.Switch.transform.localPosition = new Vector3(.506f, 0f, -.010f);
-                    view.Switch.transform.localScale = new Vector3(.074f, .030f, 1f);
+                    view.Value.transform.localPosition = new Vector3(.456f, 0f, -.018f);
+                    view.Switch.transform.localPosition = new Vector3(.508f, 0f, -.010f);
+                    view.Switch.transform.localScale = new Vector3(.058f, .024f, 1f);
                     view.Switch.sharedMaterial = setting.On && available ? pillOn : pillOff;
-                    view.SwitchThumb.transform.localPosition = new Vector3(setting.On && available ? .523f : .489f, 0f, -.012f);
-                    Add(MainCenterX, ordinate, .818f, .052f, () => menu.Activate(row, setting.On ? 0f : 1f), surface);
+                    view.SwitchThumb.transform.localPosition = new Vector3(setting.On && available ? .522f : .494f, 0f, -.012f);
+                    view.SwitchThumb.transform.localScale = new Vector3(.018f, .018f, 1f);
+                    Add(MainCenterX, ordinate, .836f, .048f, () => menu.Activate(row, setting.On ? 0f : 1f), surface);
                 }
                 else
                 {
+                    view.Surface.sharedMaterial = card;
                     view.Value.anchor = TextAnchor.MiddleRight;
                     view.Value.alignment = TextAlignment.Right;
                     view.Value.transform.localPosition = new Vector3(.546f, 0f, -.018f);
@@ -823,14 +883,15 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             }
             else
             {
-                view.Switch.transform.localPosition = new Vector3(.494f, 0f, -.010f);
-                view.Switch.transform.localScale = new Vector3(.104f, .030f, 1f);
+                view.Surface.sharedMaterial = card;
+                view.Switch.transform.localPosition = new Vector3(.508f, 0f, -.010f);
+                view.Switch.transform.localScale = new Vector3(.096f, .026f, 1f);
                 view.Switch.sharedMaterial = available ? actionPill : pillOff;
                 view.Value.anchor = TextAnchor.MiddleCenter;
                 view.Value.alignment = TextAlignment.Center;
-                view.Value.transform.localPosition = new Vector3(.494f, 0f, -.018f);
-                view.Value.text = !available ? "Locked" : row.Search != null ? "Search ›" : "Open ›";
-                Add(MainCenterX, ordinate, .818f, .052f, () =>
+                view.Value.transform.localPosition = new Vector3(.508f, 0f, -.018f);
+                view.Value.text = !available ? "Locked" : row.Search != null ? "Search ›" : "Execute";
+                Add(MainCenterX, ordinate, .836f, .048f, () =>
                 {
                     if (row.Search != null)
                     {
@@ -1013,7 +1074,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         {
             for (var index = 0; index < Icons.Length; index++)
                 if (Icon(Icons[index], shader) is { } material)
-                    Tile(panel, -.544f, .178f - index * .048f, .020f, .020f, -.010f, material);
+                    Tile(panel, -.550f, .202f - index * .044f, .018f, .018f, -.010f, material);
         }
         catch (Exception exception)
         {

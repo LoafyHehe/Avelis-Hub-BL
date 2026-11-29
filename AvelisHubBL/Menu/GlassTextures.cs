@@ -41,18 +41,18 @@ internal static class GlassTextures
     /// <summary>Sheen/rim recipe (from the embedded HTML theme) for each family.</summary>
     internal static (float AngleDegrees, float Sheen, float SheenWidth, float Secondary, float Rim, float RimWidth) Recipe(Kind kind, GlassUi ui) =>
         kind == Kind.Shell
-            ? (ui.Float("specular-angle", 26f),
-               ui.Float("specular-strength", .16f),
+            ? (ui.Float("specular-angle", 0f),
+               ui.Float("specular-strength", 0f),
                ui.Float("specular-width", .36f),
-               ui.Float("specular-secondary", .10f),
-               ui.Float("rim-strength", .42f),
-               ui.Float("rim-width", .045f))
-            : (ui.Float("specular-angle", 26f),
-               ui.Float("specular-card-strength", .09f),
+               ui.Float("specular-secondary", 0f),
+               ui.Float("rim-strength", .16f),
+               ui.Float("rim-width", .018f))
+            : (ui.Float("specular-angle", 0f),
+               ui.Float("specular-card-strength", 0f),
                ui.Float("specular-card-width", .30f),
-               ui.Float("specular-secondary", .10f) * .5f,
-               ui.Float("rim-strength", .42f) * .7f,
-               ui.Float("rim-width", .045f) * 1.6f);
+               ui.Float("specular-secondary", 0f),
+               ui.Float("rim-strength", .14f),
+               ui.Float("rim-width", .016f));
 
     /// <summary>
     /// Returns (creating if needed) a 128×128 RGBA texture for one glass family
