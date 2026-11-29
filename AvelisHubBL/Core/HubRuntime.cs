@@ -20,6 +20,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     private EspTools esp = null!;
     private HubMenu menu = null!;
     private VrPanel panel = null!;
+    private DashboardServer? dashboard;
     private bool ready, allowed, disabled, chordHeld;
     private float sceneReadyAt, nextFusionCheck;
     private string reason = "Waiting for the local player rig.";
@@ -47,6 +48,8 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
             Bind("Fusion", fusion.Bind);
             menu = new HubMenu(settings, player, weapons, spawn, avatars, levels, fusion, CanAct, () => reason, TogglePanel, () => panel.RestartIntro(), ResetPlayer, ResetWorld);
             panel = new VrPanel(menu, player, log);
+            dashboard = new DashboardServer(menu, log);
+            Bind("dashboard", dashboard.Start);
             ready = true;
             log.Msg($"Avelis Hub BL {Main.Version}: godGuard={player.HasDamageGuard}, jump={player.CanJump}, flight={player.CanFly}, ragdoll={player.CanRagdoll}, weaponHooks={weapons.CanMagazine}, warehouse={spawn.CanBrowse}, pooledSpawn={spawn.CanSpawn}, fusion={fusion.Detected}, fusionSpawn={fusion.CanNetworkSpawn}, XR={player.CanInput}.");
         }
@@ -115,6 +118,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
                 TogglePanel();
             chordHeld = chord;
             panel.Update();
+            dashboard?.Update();
             menu.SyncBoneMenu();
         }
         catch (Exception exception) { Fault(exception); }
@@ -203,6 +207,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         Bind("fault esp cleanup", () => esp?.Dispose());
         Bind("fault panel cleanup", () => panel?.Hide());
         Bind("fault menu cleanup", () => menu?.Detach());
+        Bind("fault dashboard cleanup", () => dashboard?.Dispose());
     }
 
     public void Dispose()
@@ -213,6 +218,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         Bind("esp dispose", () => esp?.Dispose());
         Bind("panel cleanup", () => panel?.Dispose());
         Bind("menu cleanup", () => menu?.Detach());
+        Bind("dashboard cleanup", () => dashboard?.Dispose());
         Bind("hook cleanup", () => harmony.UnpatchSelf());
     }
 }
