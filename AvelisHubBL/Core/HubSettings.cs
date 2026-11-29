@@ -22,6 +22,10 @@ internal sealed class HubSettings
         EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspSkeleton = null!, EspNames = null!, EspHealth = null!,
         EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
 
+    internal Setting ProtectionMode = null!, HudThreatAlerts = null!, ClientSpawnLimit = null!, AntiTeleportShield = null!, AntiBlindShield = null!,
+        AntiForcedRagdollShield = null!, AutoLeaveOnCrash = null!, HostSpawnQuota = null!, HostAutoCleanSpam = null!, HostAutoKickOffenders = null!,
+        WaypointSyncEnabled = null!, ShowSquadWaypoints = null!;
+
     internal string ThemeName => LightTheme.On ? "light" : "dark";
 
     private readonly MelonPreferences_Entry<string>[] loadoutEntries = new MelonPreferences_Entry<string>[5];
@@ -82,6 +86,20 @@ internal sealed class HubSettings
         EspRange = PreferenceNumber("EspRange", 80f, 15f, 150f, 5f);
         EspTheme = PreferenceNumber("EspTheme", 0f, 0f, 4f, 1f);
         StatsOverlay = PreferenceToggle("StatsOverlay", 0f);
+
+        // Multiplayer Defense, Balanced Shield (default=1), Host Admin & Opt-In Waypoints
+        ProtectionMode = PreferenceNumber("ProtectionMode", 1f, 0f, 2f, 1f); // 0=Alert Only, 1=Balanced Shield, 2=Strict
+        HudThreatAlerts = PreferenceToggle("HudThreatAlerts", 1f);
+        ClientSpawnLimit = PreferenceNumber("ClientSpawnLimit", 12f, 4f, 40f, 2f);
+        AntiTeleportShield = PreferenceNumber("AntiTeleportShield", 1f, 0f, 2f, 1f); // 0=Off, 1=Block Non-Host, 2=Block All Remote
+        AntiBlindShield = PreferenceToggle("AntiBlindShield", 1f);
+        AntiForcedRagdollShield = PreferenceToggle("AntiForcedRagdollShield", 1f);
+        AutoLeaveOnCrash = PreferenceToggle("AutoLeaveOnCrash", 0f);
+        HostSpawnQuota = PreferenceNumber("HostSpawnQuota", 14f, 0f, 40f, 2f); // 0=Unlimited
+        HostAutoCleanSpam = PreferenceToggle("HostAutoCleanSpam", 1f);
+        HostAutoKickOffenders = PreferenceToggle("HostAutoKickOffenders", 0f);
+        WaypointSyncEnabled = PreferenceToggle("WaypointSyncEnabled", 0f);
+        ShowSquadWaypoints = PreferenceToggle("ShowSquadWaypoints", 1f);
 
         favoriteBarcodesEntry = category.CreateEntry("FavoriteSpawnBarcodes", "");
         for (var i = 0; i < 5; i++)

@@ -24,7 +24,7 @@ internal sealed class HubMenu
     internal string Status { get; private set; }
     internal string RuntimeStatus => currentRuntimeStatus();
 
-    internal HubMenu(HubSettings settings, PlayerTools player, WeaponTools weapons, SpawnTools spawn, AvatarTools avatars, LevelTools levels, FusionTools fusion, Func<bool> canAct,
+    internal HubMenu(HubSettings settings, PlayerTools player, WeaponTools weapons, SpawnTools spawn, AvatarTools avatars, LevelTools levels, FusionTools fusion, FusionDefense defense, Func<bool> canAct,
         Func<string> currentRuntimeStatus, Func<string> panel, Func<string> restartIntro, Func<string> resetPlayer, Func<string> resetWorld)
     {
         Settings = settings;
@@ -180,9 +180,29 @@ internal sealed class HubMenu
                 }, gameplay: false, value: () => HubLocale.EspThemeName(settings)),
                 Option("ESP max range (m)", settings.EspRange, gameplay: false)
             }),
-            new Section("Fusion Ops", "Lobby status, compatibility checks, attribution and moderation", new[]
+            new Section("Fusion Ops", "Lobby defense, threat alerts, admin tools, waypoints & moderation", new[]
             {
                 Do("Fusion status", fusion.LobbyDetails, gameplay: false, value: fusion.SessionLabel),
+                Do("Threat Alert · View Details", defense.ViewActiveThreatDetails, gameplay: false, value: defense.ActiveAlertSummary),
+                Do("Alert Action: Leave Lobby", () => defense.LeaveLobby(), () => fusion.IsNetworked(), gameplay: false),
+                Do("Alert Action: Ignore Warning", defense.IgnoreActiveWarning, () => fusion.IsNetworked(), gameplay: false),
+                Do("Clear local player isolations", defense.ClearAllIsolations, () => fusion.IsNetworked(), gameplay: false),
+                Do("Protection mode", defense.CycleProtectionMode, gameplay: false, value: () => defense.ProtectionLabel),
+                Option("HUD threat banner", settings.HudThreatAlerts, gameplay: false),
+                Do("Anti-Teleport shield", defense.CycleAntiTeleportShield, gameplay: false, value: () => defense.AntiTeleportLabel),
+                Option("Anti-Blind shield", settings.AntiBlindShield, gameplay: false),
+                Option("Anti-Forced-Ragdoll shield", settings.AntiForcedRagdollShield, gameplay: false),
+                Option("Client spawn limit (5s)", settings.ClientSpawnLimit, gameplay: false),
+                Option("Auto-leave on Tier-1 crash", settings.AutoLeaveOnCrash, gameplay: false),
+                Option("Host spawn quota /5s (0=Off)", settings.HostSpawnQuota, gameplay: false),
+                Option("Host auto-clean spam props", settings.HostAutoCleanSpam, gameplay: false),
+                Option("Host auto-kick Tier-1 (Opt-In)", settings.HostAutoKickOffenders, gameplay: false),
+                Option("Share my waypoints (Opt-In)", settings.WaypointSyncEnabled, gameplay: false),
+                Option("Show squad waypoints", settings.ShowSquadWaypoints, gameplay: false),
+                Do("Share waypoint at aim", () => ShareWaypointAtAim(player, defense), () => fusion.IsNetworked() && settings.WaypointSyncEnabled.On, value: defense.WaypointSummary),
+                Do("Share waypoint at feet", () => ShareWaypointAtFeet(player, defense), () => fusion.IsNetworked() && settings.WaypointSyncEnabled.On, value: defense.WaypointSummary),
+                Do("Teleport to squad waypoint", () => fusion.TeleportToSharedWaypoint(player), () => fusion.IsNetworked() && player.CanTeleport && defense.RemoteWaypointCount > 0),
+                Do("Clear my shared waypoint", defense.ClearMyWaypoint, () => settings.WaypointSyncEnabled.On || defense.HasLocalWaypoint, gameplay: false),
                 Do("Check spawn & lobby rules", () => fusion.InspectSpawnCompatibility(spawn.SelectedBarcode, spawn.SelectedTitle, spawn.SelectedSingleplayerOnly), gameplay: false),
                 Do("Clear blind / knockout screen", fusion.ClearBlindAndKnockout, () => fusion.Detected, gameplay: false),
                 Do("Cycle Fusion player", fusion.CyclePlayer, gameplay: false, value: () => fusion.SelectedPlayerName),
@@ -276,6 +296,25 @@ internal sealed class HubMenu
 
     internal bool Enabled(HubRow row) => row.Available?.Invoke() != false && (!row.Gameplay || canAct());
     internal void Invalidate() => Revision++;
+
+    private static string ShareWaypointAtAim(PlayerTools player, FusionDefense defense)
+    {
+        var head = player.Head;
+        if (head == null) return "Local player rig not ready.";
+        if (!player.TryRay(head.position, head.forward, 45f, out var hit))
+            return "Aim at a surface within 45m to place waypoint.";
+        return defense.ShareWaypointAt(hit.point + Vector3.up * .06f, "Aim");
+    }
+
+    private static string ShareWaypointAtFeet(PlayerTools player, FusionDefense defense)
+    {
+        var head = player.Head;
+        if (head == null) return "Local player rig not ready.";
+        var pos = player.TryRay(head.position, Vector3.down, 4f, out var floor)
+            ? floor.point + Vector3.up * .05f
+            : head.position - Vector3.up * 1.15f;
+        return defense.ShareWaypointAt(pos, "Rally");
+    }
 
     private static HubRow Option(string title, HubSettings.Setting setting, Func<bool>? available = null, bool gameplay = true) =>
         new(title, setting, Available: available, Gameplay: gameplay);

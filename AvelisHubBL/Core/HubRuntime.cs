@@ -11,6 +11,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
 {
     private readonly HubSettings settings = new();
     private readonly FusionTools fusion = new();
+    private FusionDefense defense = null!;
     private PlayerTools player = null!;
     private WeaponTools weapons = null!;
     private SpawnTools spawn = null!;
@@ -24,6 +25,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     private bool ready, allowed, disabled, chordHeld;
     private float sceneReadyAt, nextFusionCheck;
     private string reason = "Waiting for the local player rig.";
+    private string? lastAlertSnapshot;
 
     private int fusionRetryAttempts;
     private const int MaxFusionRetries = 10;
@@ -40,18 +42,20 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
             avatars = new AvatarTools(settings, fusion);
             levels = new LevelTools(fusion);
             esp = new EspTools(settings, player, fusion, log);
+            defense = new FusionDefense(settings, fusion);
+            fusion.AttachDefense(defense);
             Bind("player", () => player.Bind(harmony));
             Bind("weapons", () => weapons.Bind(harmony));
             Bind("spawning", () => spawn.Bind(harmony));
             Bind("avatars", avatars.Bind);
             Bind("levels", levels.Bind);
-            Bind("Fusion", fusion.Bind);
-            menu = new HubMenu(settings, player, weapons, spawn, avatars, levels, fusion, CanAct, () => reason, TogglePanel, () => panel.RestartIntro(), ResetPlayer, ResetWorld);
+            Bind("Fusion", () => fusion.Bind(harmony));
+            menu = new HubMenu(settings, player, weapons, spawn, avatars, levels, fusion, defense, CanAct, () => reason, TogglePanel, () => panel.RestartIntro(), ResetPlayer, ResetWorld);
             panel = new VrPanel(menu, player, log);
             dashboard = new DashboardServer(menu, log);
             Bind("dashboard", dashboard.Start);
             ready = true;
-            log.Msg($"Avelis Hub BL {Main.Version}: godGuard={player.HasDamageGuard}, jump={player.CanJump}, flight={player.CanFly}, ragdoll={player.CanRagdoll}, weaponHooks={weapons.CanMagazine}, warehouse={spawn.CanBrowse}, pooledSpawn={spawn.CanSpawn}, fusion={fusion.Detected}, fusionSpawn={fusion.CanNetworkSpawn}, XR={player.CanInput}.");
+            log.Msg($"Avelis Hub BL {Main.Version}: godGuard={player.HasDamageGuard}, jump={player.CanJump}, flight={player.CanFly}, ragdoll={player.CanRagdoll}, weaponHooks={weapons.CanMagazine}, warehouse={spawn.CanBrowse}, pooledSpawn={spawn.CanSpawn}, fusion={fusion.Detected}, fusionSpawn={fusion.CanNetworkSpawn}, defenseHooks={defense.HooksInstalledCount}/10, XR={player.CanInput}.");
         }
         catch (Exception exception)
         {
@@ -87,7 +91,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
             {
                 nextFusionCheck = Time.unscaledTime + 2f;
                 fusionRetryAttempts++;
-                Bind("Fusion", fusion.Bind);
+                Bind("Fusion", () => fusion.Bind(harmony));
             }
             var playable = Time.unscaledTime >= sceneReadyAt && player.Head != null && !Loading();
             if (allowed && !playable)
@@ -105,6 +109,12 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
             }
             menu.TryAttach();
             fusion.Update();
+            var alertNow = defense?.ActiveAlertText;
+            if (!string.Equals(alertNow, lastAlertSnapshot, StringComparison.Ordinal))
+            {
+                lastAlertSnapshot = alertNow;
+                menu.Invalidate();
+            }
             if (spawn.Update(allowed)) menu.Invalidate();
             avatars.Update(allowed);
             esp.Update(allowed);
@@ -190,7 +200,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         Restore();
         fusionRetryAttempts = 0;
         nextFusionCheck = 0f;
-        Bind("Fusion", fusion.Bind);
+        Bind("Fusion", () => fusion.Bind(harmony));
         Bind("scene cleanup", spawn.ChangeScene);
         Bind("esp scene cleanup", esp.ChangeScene);
         panel.Hide();
@@ -203,6 +213,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         disabled = true;
         log.Error("Avelis Hub BL paused after a runtime error: " + exception.GetBaseException().Message);
         Restore();
+        Bind("fault defense cleanup", () => defense?.ResetLobbyState());
         Bind("fault cleanup", () => spawn?.Cleanup());
         Bind("fault esp cleanup", () => esp?.Dispose());
         Bind("fault panel cleanup", () => panel?.Hide());
@@ -214,6 +225,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     {
         disabled = true;
         Restore();
+        Bind("defense cleanup", () => defense?.ResetLobbyState());
         Bind("spawn cleanup", () => spawn?.Cleanup());
         Bind("esp dispose", () => esp?.Dispose());
         Bind("panel cleanup", () => panel?.Dispose());

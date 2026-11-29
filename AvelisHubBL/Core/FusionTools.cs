@@ -72,18 +72,21 @@ internal sealed class FusionTools
     };
 
     private Assembly? fusionAssembly;
+    private HarmonyLib.Harmony? harmonyInstance;
+    private FusionDefense? defense;
     private bool loggedBind, muteAllActive;
+    private float nextDefenseScanAt;
     private Func<object?, bool>? hasServer, isHost, isClient, levelNetworked;
     private Func<object?, object>? getPlayerIds, getLocalId;
     private Func<object?, byte>? getSmallId, getLocalSmallId;
     private Func<object?, bool>? getPlayerIsMe, getPlayerIsHost, getHasRig, getRigValid;
     private MethodInfo? tryGetPlayerByByte, tryGetPlayerById, networkSpawn, networkDespawn, createSpawnableByBarcode;
     private MethodInfo? getUsernameMethod, tryGetDisplayName, metaGetOrEmpty, metaGetValue;
-    private MethodInfo? despawnAllProps, sendPlayerTeleport, sendSlowMoButton, kickUser, banUser, getServerCode;
+    private MethodInfo? despawnAllProps, sendPlayerTeleport, sendSlowMoButton, kickUser, banUser, disconnectMethod, getServerCode;
     private MethodInfo? sendLevelRequest, sendLevelLoad, pushServerSettings;
     private Type? spawnRequestInfoType, spawnCallbackInfoType, despawnRequestInfoType, directSpawnableType, localAvatarType;
     private bool networkSpawnDirectArgs;
-    private Func<object?, object>? getRigRefs, getHead, getMetadata, getUsernameObj, getUsernameValProp;
+    private Func<object?, object>? getRigRefs, getHead, getMetadata, getInnerMetadata, getMetadataLoading, getUsernameObj, getUsernameValProp;
     private Func<object?, object>? getNicknameObj, getPermObj, getAvatarTitleObj;
     private Func<object?, object>? getVoiceRig, getVoiceSource, getLobbyInfo, getLobbyName, getLobbyCode, getGamemodeTitle;
     private Func<object?, int>? getLobbyPlayerCount, getLobbyMaxPlayers;
@@ -133,6 +136,14 @@ internal sealed class FusionTools
     private readonly HashSet<ushort> loggedSpawnIds = new();
     private readonly Dictionary<byte, EspPlayerSnapshot> espCache = new();
     private int selectedIndex;
+
+    internal FusionDefense? Defense => defense;
+    internal void AttachDefense(FusionDefense def)
+    {
+        defense = def;
+        if (fusionAssembly != null)
+            defense.Bind(fusionAssembly, harmonyInstance);
+    }
 
     internal bool Detected => fusionAssembly != null;
     internal string? LastError { get; private set; }
@@ -230,8 +241,11 @@ internal sealed class FusionTools
         catch { return ""; }
     }
 
-    internal void Bind()
+    internal void Bind() => Bind(harmonyInstance);
+
+    internal void Bind(HarmonyLib.Harmony? harmony)
     {
+        if (harmony != null) harmonyInstance = harmony;
         var assembly = AppDomain.CurrentDomain.GetAssemblies().FirstOrDefault(item =>
             string.Equals(item.GetName().Name, "LabFusion", StringComparison.OrdinalIgnoreCase)
             || item.GetType("LabFusion.RPC.NetworkAssetSpawner", false) != null
@@ -239,7 +253,10 @@ internal sealed class FusionTools
         if (assembly == null)
             return;
         if (ReferenceEquals(assembly, fusionAssembly) && CanNetworkSpawn && CanTrackOwnership)
+        {
+            defense?.Bind(assembly, harmony ?? harmonyInstance);
             return;
+        }
 
         fusionAssembly = assembly;
         var networkInfo = FindFusionType(assembly, "LabFusion.Network.NetworkInfo", "NetworkInfo");
@@ -277,6 +294,8 @@ internal sealed class FusionTools
         {
             try
             {
+                getInnerMetadata = GameApi.Read<object>(metaType, "Metadata");
+                getMetadataLoading = GameApi.Read<object>(metaType, "Loading");
                 getUsernameObj = GameApi.Read<object>(metaType, "Username");
                 getNicknameObj = GameApi.Read<object>(metaType, "Nickname");
                 getPermObj = GameApi.Read<object>(metaType, "PermissionLevel");
@@ -428,6 +447,7 @@ internal sealed class FusionTools
 
         var networkHelper = FindFusionType(assembly, "LabFusion.Network.NetworkHelper", "NetworkHelper");
         getServerCode = GameApi.Method(networkHelper, "GetServerCode");
+        disconnectMethod = GameApi.Method(networkHelper, "Disconnect", typeof(string));
         if (playerIdType != null)
         {
             kickUser = GameApi.Method(networkHelper, "KickUser", playerIdType);
@@ -511,6 +531,7 @@ internal sealed class FusionTools
 
         BindNetworkSpawner(assembly);
         BindEntityOwnership(assembly);
+        defense?.Bind(assembly, harmony ?? harmonyInstance);
 
         if (!CanNetworkSpawn && LastError != null)
             MelonLogger.Warning("Avelis: Fusion bind incomplete: " + LastError);
@@ -847,7 +868,16 @@ internal sealed class FusionTools
             catch (Exception ex) { MelonLogger.Warning("Avelis: Fusion callback error: " + ex.GetBaseException().Message); }
         }
 
+        defense?.Update();
+
         if (!IsNetworked()) return;
+
+        if (defense != null && Time.unscaledTime >= nextDefenseScanAt)
+        {
+            nextDefenseScanAt = Time.unscaledTime + 1f;
+            RunDefensePlayerScan();
+        }
+
         if (!muteAllActive && mutedPlayers.Count == 0) return;
 
         if (muteAllActive)
@@ -871,6 +901,216 @@ internal sealed class FusionTools
             }
             catch { }
         }
+    }
+
+    private void RunDefensePlayerScan()
+    {
+        if (defense == null || getPlayerIds == null) return;
+        try
+        {
+            var local = getLocalId?.Invoke(null);
+            byte? localByte = getLocalSmallId != null
+                ? getLocalSmallId(null)
+                : (local != null && getSmallId != null ? getSmallId(local) : null);
+
+            foreach (var pid in GameApi.Items(getPlayerIds(null)))
+            {
+                if (pid == null || getPlayerIsMe?.Invoke(pid) == true) continue;
+                var small = getSmallId != null ? getSmallId(pid) : (byte)255;
+                if (localByte.HasValue && small == localByte.Value) continue;
+
+                var isPidHost = getPlayerIsHost?.Invoke(pid) == true;
+                var name = ReadDisplayName(pid) ?? $"Player {small}";
+                var plat = getPlatformId?.Invoke(pid) ?? "";
+                var loading = IsPlayerLoading(pid);
+                var ghosted = false;
+                var avHeight = 1.68f;
+
+                if (GetNetworkPlayerByByte(small) is { } netPlayer && getRigRefs?.Invoke(netPlayer) is { } refs)
+                {
+                    ghosted = LooksGhosted(refs);
+                    var rigMgr = getRigManager?.Invoke(refs);
+                    if (GameApi.Alive(rigMgr) && getRigAvatar != null && getAvatarHeight != null)
+                    {
+                        var av = getRigAvatar(rigMgr!);
+                        if (GameApi.Alive(av)) avHeight = getAvatarHeight(av!);
+                    }
+                }
+
+                var spoofed = string.IsNullOrWhiteSpace(plat) || string.Equals(plat, "0", StringComparison.Ordinal);
+                defense.ObservePlayerScan(small, name, plat, isPidHost, loading, ghosted, spoofed, avHeight);
+            }
+        }
+        catch { }
+    }
+
+    private bool IsPlayerLoading(object pid)
+    {
+        try
+        {
+            var meta = getMetadata?.Invoke(pid);
+            var loadingVar = meta != null ? getMetadataLoading?.Invoke(meta) : null;
+            if (loadingVar == null) return false;
+            var raw = ReadMetadataVar(loadingVar);
+            return bool.TryParse(raw, out var b) && b;
+        }
+        catch { return false; }
+    }
+
+    internal void RecordHookedSpawn(byte ownerId, ushort entityId, string? barcode, string? objectName)
+    {
+        if (loggedSpawnIds.Contains(entityId)) return;
+        loggedSpawnIds.Add(entityId);
+        if (loggedSpawnIds.Count > 200) loggedSpawnIds.Clear();
+
+        var ownerName = ResolvePlayerName(ownerId) ?? $"Player {ownerId}";
+        var entry = new SpawnEvent(
+            Time.unscaledTime,
+            ownerName,
+            ownerId.ToString(),
+            ownerId,
+            barcode ?? "?",
+            objectName ?? "Prop",
+            entityId,
+            false
+        );
+        lock (spawnLog)
+        {
+            spawnLog.Insert(0, entry);
+            if (spawnLog.Count > 80) spawnLog.RemoveAt(spawnLog.Count - 1);
+        }
+    }
+
+    internal bool TryGetLocalSmallId(out byte smallId)
+    {
+        smallId = 0;
+        if (getLocalSmallId != null)
+        {
+            try { smallId = getLocalSmallId(null); return true; }
+            catch { }
+        }
+        var local = getLocalId?.Invoke(null);
+        if (local != null && getSmallId != null)
+        {
+            try { smallId = getSmallId(local); return true; }
+            catch { }
+        }
+        return false;
+    }
+
+    internal bool IsPlayerHost(byte smallId)
+    {
+        if (getPlayerIds == null) return false;
+        try
+        {
+            foreach (var pid in GameApi.Items(getPlayerIds(null)))
+            {
+                if (pid != null && getSmallId != null && getSmallId(pid) == smallId)
+                    return getPlayerIsHost?.Invoke(pid) == true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    internal bool IsPlayerAuthorizedForCommand(byte smallId, string commandName)
+    {
+        if (IsPlayerHost(smallId)) return true;
+        if (getPlayerIds == null) return false;
+        try
+        {
+            foreach (var pid in GameApi.Items(getPlayerIds(null)))
+            {
+                if (pid == null || getSmallId == null || getSmallId(pid) != smallId) continue;
+                var senderLvl = FetchPermissionForPlayer(pid);
+                var reqGetter = commandName switch
+                {
+                    "KICK" => getLobbyKicking,
+                    "BAN" => getLobbyBanning,
+                    "TELEPORT_TO_ME" or "TELEPORT_TO_THEM" => getLobbyTeleportation,
+                    _ => null
+                };
+                if (reqGetter == null) return true;
+                var reqLvl = GetLobbyPermission(reqGetter) ?? permOperator ?? permOwner;
+                return HasSufficient(senderLvl, reqLvl);
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    internal string? ResolvePlayerName(byte smallId)
+    {
+        if (getPlayerIds == null) return null;
+        try
+        {
+            foreach (var pid in GameApi.Items(getPlayerIds(null)))
+            {
+                if (pid != null && getSmallId != null && getSmallId(pid) == smallId)
+                    return ReadDisplayName(pid);
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    internal object? GetPlayerMetadataRoot(object pid)
+    {
+        try
+        {
+            var meta = getMetadata?.Invoke(pid);
+            return meta != null ? getInnerMetadata?.Invoke(meta) : null;
+        }
+        catch { return null; }
+    }
+
+    internal Transform? GetRemotePlayerRoot(byte smallId)
+    {
+        try
+        {
+            if (GetNetworkPlayerByByte(smallId) is { } netPlayer && getRigRefs?.Invoke(netPlayer) is { } refs
+                && getHead?.Invoke(refs) is Transform head && head != null)
+            {
+                return head.root;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    internal void SetLocalPlayerMuted(byte smallId, bool muted)
+    {
+        if (muted) mutedPlayers.Add(smallId);
+        else mutedPlayers.Remove(smallId);
+        try
+        {
+            if (GetNetworkPlayerByByte(smallId) is { } netPlayer && getVoiceRig?.Invoke(netPlayer) is { } rigVoice
+                && getVoiceSource?.Invoke(rigVoice) is { } vs && getVoiceAudioSource?.Invoke(vs) is { } audio && audio != null)
+            {
+                audio.mute = muted || muteAllActive;
+            }
+        }
+        catch { }
+    }
+
+    internal bool Disconnect(string reason)
+    {
+        if (disconnectMethod == null) return false;
+        try
+        {
+            disconnectMethod.Invoke(null, new object[] { reason });
+            return true;
+        }
+        catch { return false; }
+    }
+
+    internal string TeleportToSharedWaypoint(PlayerTools localPlayer)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (defense == null) return "Defense module not initialized.";
+        var wp = defense.NearestOrLatestWaypoint();
+        if (wp == null) return "No remote squad waypoint received yet.";
+        return localPlayer.TeleportTo(wp.Position);
     }
 
     private void RecordSpawn(ushort entityId, string? barcode, string? objectName)
@@ -1023,6 +1263,71 @@ internal sealed class FusionTools
         return "Owner could not be resolved.";
     }
 
+    private IEnumerable<object> EnumerateRegisteredEntities()
+    {
+        if (fusionAssembly == null) yield break;
+        var manager = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntityManager", "NetworkEntityManager");
+        if (manager == null) yield break;
+
+        object? collection = null;
+        try
+        {
+            var idMgr = GameApi.Read<object>(manager, "IDManager")?.Invoke(null);
+            if (idMgr != null)
+            {
+                var reg = GameApi.Read<object>(idMgr.GetType(), "RegisteredEntities")?.Invoke(idMgr);
+                if (reg != null)
+                {
+                    var lookup = GameApi.Read<object>(reg.GetType(), "IDEntityLookup")?.Invoke(reg);
+                    if (lookup != null)
+                        collection = GameApi.Read<object>(lookup.GetType(), "Values")?.Invoke(lookup);
+                }
+            }
+            collection ??= GameApi.Read<object>(manager, "Entities")?.Invoke(null);
+        }
+        catch { collection = null; }
+
+        if (collection == null) yield break;
+        foreach (var item in GameApi.Items(collection))
+            if (item != null) yield return item;
+    }
+
+    private GameObject? ResolveEntityGameObject(object entity)
+    {
+        if (fusionAssembly == null || entity == null) return null;
+        try
+        {
+            var entityType = entity.GetType();
+            var direct = GameApi.Read<GameObject>(entityType, "NetworkGameObject")?.Invoke(entity)
+                ?? GameApi.Read<GameObject>(entityType, "GameObject")?.Invoke(entity);
+            if (direct != null) return direct;
+
+            var pooleeExtType = FindFusionType(fusionAssembly, "LabFusion.Marrow.Extenders.PooleeExtender", "PooleeExtender");
+            var getExt = GameApi.Method(entityType, "GetExtender", typeof(Type));
+            if (pooleeExtType != null && getExt != null)
+            {
+                var ext = getExt.Invoke(entity, new object[] { pooleeExtType });
+                if (ext != null)
+                {
+                    var comp = GameApi.Read<Component>(pooleeExtType, "Component")?.Invoke(ext);
+                    if (comp != null) return comp.gameObject;
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private ushort? ReadEntityIdSafe(object entity)
+    {
+        if (getEntityId != null)
+        {
+            try { return getEntityId(entity); } catch { }
+        }
+        try { return GameApi.Read<ushort>(entity.GetType(), "ID")?.Invoke(entity); }
+        catch { return null; }
+    }
+
     internal string WhoSpawnedAimed(PlayerTools localPlayer)
     {
         if (!IsNetworked()) return "Join a Fusion session first.";
@@ -1035,29 +1340,18 @@ internal sealed class FusionTools
             ? hit.collider.attachedRigidbody.transform.root
             : hit.collider.transform.root;
 
-        if (fusionAssembly != null)
+        try
         {
-            var manager = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntityManager", "NetworkEntityManager");
-            var getEntities = GameApi.Read<object>(manager, "Entities");
-            var entityType = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntity", "NetworkEntity");
-            var getEntGameObject = GameApi.Read<GameObject>(entityType, "NetworkGameObject")
-                ?? GameApi.Read<GameObject>(entityType, "GameObject");
-            if (getEntities != null)
+            foreach (var entity in EnumerateRegisteredEntities())
             {
-                try
-                {
-                    foreach (var entity in GameApi.Items(getEntities.Invoke(null)))
-                    {
-                        var eid = getEntityId?.Invoke(entity);
-                        if (!eid.HasValue) continue;
-                        var go = getEntGameObject?.Invoke(entity);
-                        if (go != null && (go.transform.root == hitRoot || hit.collider.transform.IsChildOf(go.transform)))
-                            return $"{hitRoot.name} [{eid.Value}] · {DescribeOwner(eid.Value)}";
-                    }
-                }
-                catch { }
+                var eid = ReadEntityIdSafe(entity);
+                if (!eid.HasValue) continue;
+                var go = ResolveEntityGameObject(entity);
+                if (go != null && (go.transform.root == hitRoot || hit.collider.transform.IsChildOf(go.transform)))
+                    return $"{hitRoot.name} [{eid.Value}] · {DescribeOwner(eid.Value)}";
             }
         }
+        catch { }
 
         return $"Aimed at {hitRoot.name} · No Fusion entity record found.";
     }
@@ -1067,51 +1361,39 @@ internal sealed class FusionTools
         if (!IsNetworked() || !IsLocalHost()) return "Host only: only the host can despawn by owner.";
         if (!CanNetworkDespawn) return "Network despawn is unavailable.";
 
-        if (fusionAssembly != null && getEntityId != null)
+        var ids = new List<ushort>();
+        try
         {
-            var manager = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntityManager", "NetworkEntityManager");
-            var getEntities = GameApi.Read<object>(manager, "Entities");
-            if (getEntities != null)
+            foreach (var entity in EnumerateRegisteredEntities())
             {
-                var ids = new List<ushort>();
-                try
-                {
-                    foreach (var entity in GameApi.Items(getEntities.Invoke(null)))
-                    {
-                        var eid = getEntityId(entity);
-                        var owner = getEntityOwner?.Invoke(entity) ?? getEntityOwnerId?.Invoke(entity);
-                        if (owner == null) continue;
-                        var small = getSmallId != null ? getSmallId(owner) : (byte)255;
-                        if (small == target.SmallId)
-                            ids.Add(eid);
-                    }
-                }
-                catch { }
-
-                if (ids.Count > 0)
-                {
-                    var count = 0;
-                    foreach (var id in ids)
-                        if (TryNetworkDespawn(id)) count++;
-                    return $"Despawned {count} entity(s) owned by {target.Name}.";
-                }
+                var eid = ReadEntityIdSafe(entity);
+                if (!eid.HasValue) continue;
+                var owner = getEntityOwner?.Invoke(entity) ?? getEntityOwnerId?.Invoke(entity);
+                if (owner == null) continue;
+                var small = getSmallId != null ? getSmallId(owner) : (byte)255;
+                if (small == target.SmallId)
+                    ids.Add(eid.Value);
             }
+        }
+        catch { }
+
+        if (ids.Count > 0)
+        {
+            var count = 0;
+            foreach (var id in ids)
+                if (TryNetworkDespawn(id)) count++;
+            return $"Despawned {count} entity(s) owned by {target.Name}.";
         }
         return $"No networked entities matched {target.Name}.";
     }
 
     private object? GetEntityById(ushort entityId)
     {
-        if (fusionAssembly == null) return null;
-        var manager = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntityManager", "NetworkEntityManager");
-        if (manager == null) return null;
-        var getEntities = GameApi.Read<object>(manager, "Entities");
-        if (getEntities == null) return null;
         try
         {
-            foreach (var entity in GameApi.Items(getEntities.Invoke(null)))
+            foreach (var entity in EnumerateRegisteredEntities())
             {
-                if (getEntityId?.Invoke(entity) == entityId) return entity;
+                if (ReadEntityIdSafe(entity) == entityId) return entity;
             }
         }
         catch { }
@@ -1787,23 +2069,18 @@ internal sealed class FusionTools
     {
         entityId = 0;
         isOwnedByMe = false;
-        if (!IsNetworked() || fusionAssembly == null || getEntityId == null) return false;
+        if (!IsNetworked() || fusionAssembly == null) return false;
         try
         {
-            var manager = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntityManager", "NetworkEntityManager");
-            var getEntities = GameApi.Read<object>(manager, "Entities");
-            var entityType = FindFusionType(fusionAssembly, "LabFusion.Entities.NetworkEntity", "NetworkEntity");
-            var getEntGameObject = GameApi.Read<GameObject>(entityType, "NetworkGameObject")
-                ?? GameApi.Read<GameObject>(entityType, "GameObject");
-            if (getEntities == null || getEntGameObject == null) return false;
-
-            foreach (var entity in GameApi.Items(getEntities.Invoke(null)))
+            foreach (var entity in EnumerateRegisteredEntities())
             {
-                var go = getEntGameObject(entity);
+                var go = ResolveEntityGameObject(entity);
                 if (go == null) continue;
                 if (go.transform == root || go.transform.root == root || root.IsChildOf(go.transform))
                 {
-                    entityId = getEntityId(entity);
+                    var eid = ReadEntityIdSafe(entity);
+                    if (!eid.HasValue) continue;
+                    entityId = eid.Value;
                     isOwnedByMe = getEntityIsOwner?.Invoke(entity) == true || IsLocalHost();
                     return true;
                 }

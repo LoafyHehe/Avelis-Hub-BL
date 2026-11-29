@@ -10,8 +10,20 @@ namespace AvelisHubBL.Features;
 internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionTools fusion, MelonLogger.Instance log) : IDisposable
 {
     private const int MaxSlots = 24;
+    private const int MaxWaypoints = 8;
     private const int BoneSegments = 16;
     private const float SlowRefreshInterval = .25f;
+
+    private sealed class WaypointSlot
+    {
+        internal GameObject Root = null!;
+        internal Transform Tr = null!;
+        internal MeshRenderer Beam = null!;
+        internal MeshRenderer Marker = null!;
+        internal TextMesh Label = null!;
+        internal string LastText = "";
+        internal bool LastIsSelf;
+    }
 
     private static readonly (int A, int B, int FallbackA)[] BoneConnections =
     {
@@ -99,11 +111,36 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private Material? statsGlowMat, statsGlassMat, statsBorderMat;
     private bool statsInitFailed;
 
+    private GameObject? alertRoot;
+    private MeshRenderer? alertGlow, alertPanel;
+    private TextMesh? alertText;
+    private MeshRenderer? alertTextMr;
+    private readonly MeshRenderer[] alertBorders = new MeshRenderer[4];
+    private Material? alertGlowMat, alertGlassMat, alertBorderMat;
+    private bool alertInitFailed;
+    private string lastAlertText = "";
+
+    private readonly List<FusionDefense.SharedWaypoint> waypointBuffer = new(MaxWaypoints);
+    private readonly WaypointSlot[] waypointSlots = new WaypointSlot[MaxWaypoints];
+    private GameObject? waypointRoot;
+    private Mesh? waypointQuad;
+    private Material? wpRemoteMat, wpSelfMat;
+    private bool waypointsBuilt, waypointsInitFailed, anyWaypointsVisible;
+
     internal void Update(bool allowed)
     {
         var head = player.Head;
         if (GameApi.Alive(head))
+        {
             UpdateStatsOverlay(head!);
+            UpdateAlertBanner(head!);
+            UpdateWaypointBeacons(allowed, head!);
+        }
+        else
+        {
+            if (alertRoot != null && alertRoot.activeSelf) alertRoot.SetActive(false);
+            if (anyWaypointsVisible) HideWaypoints();
+        }
 
         if (!allowed || !settings.EspEnabled.On || !fusion.IsNetworked())
         {
@@ -510,6 +547,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     internal void ChangeScene()
     {
         HideAllSlots();
+        HideWaypoints();
+        if (alertRoot != null && alertRoot.activeSelf) alertRoot.SetActive(false);
+        lastAlertText = "";
         RestoreAllChams();
         snapshots.Clear();
         fusion.ClearEspCache();
@@ -826,6 +866,239 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         renderer.transform.localScale = scale;
     }
 
+    private void UpdateAlertBanner(Transform head)
+    {
+        var text = settings.HudThreatAlerts.On && fusion.IsNetworked() ? fusion.Defense?.ActiveAlertText : null;
+        if (string.IsNullOrEmpty(text))
+        {
+            if (alertRoot != null && alertRoot.activeSelf) alertRoot.SetActive(false);
+            lastAlertText = "";
+            return;
+        }
+
+        if (alertRoot == null || alertText == null)
+        {
+            if (alertInitFailed) return;
+            BuildAlertBanner();
+            if (alertRoot == null || alertText == null) return;
+        }
+
+        if (!alertRoot.activeSelf) alertRoot.SetActive(true);
+
+        if (!string.Equals(text, lastAlertText, StringComparison.Ordinal))
+        {
+            lastAlertText = text!;
+            alertText.text = text;
+            FitAlertPanel();
+        }
+
+        var yDrop = settings.StatsOverlay.On ? 0.21f : 0.14f;
+        var pos = head.position + head.forward * 1.0f - head.up * yDrop;
+        alertRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(head.position - pos));
+    }
+
+    private void BuildAlertBanner()
+    {
+        try
+        {
+            var quadShader = FindShader("Sprites/Default")
+                ?? FindShader("Universal Render Pipeline/Unlit")
+                ?? FindShader("Unlit/Color");
+            if (quadShader == null)
+            {
+                alertInitFailed = true;
+                return;
+            }
+            var quad = CreateUnitQuad();
+
+            alertGlowMat = MakeMat(quadShader, new Color(.22f, .02f, .03f, .34f), 2993);
+            alertGlassMat = MakeMat(quadShader, new Color(.050f, .022f, .028f, .72f), 2995);
+            alertBorderMat = MakeMat(quadShader, new Color(.98f, .30f, .24f, .86f), 2997);
+
+            alertRoot = new GameObject("Avelis_ThreatBanner");
+            Object.DontDestroyOnLoad(alertRoot);
+            assets.Add(alertRoot);
+
+            alertGlow = MakeStatsQuad(alertRoot.transform, "Glow", quad, alertGlowMat!, -0.004f);
+            alertPanel = MakeStatsQuad(alertRoot.transform, "Glass", quad, alertGlassMat!, -0.002f);
+            for (var i = 0; i < alertBorders.Length; i++)
+                alertBorders[i] = MakeStatsQuad(alertRoot.transform, $"Border{i}", quad, alertBorderMat!, 0f);
+
+            var textGo = new GameObject("AlertText");
+            textGo.transform.SetParent(alertRoot.transform, false);
+            textGo.transform.localPosition = new Vector3(0f, 0f, .001f);
+            alertText = textGo.AddComponent<TextMesh>();
+            alertText.fontSize = 32;
+            alertText.characterSize = .0027f;
+            alertText.alignment = TextAlignment.Center;
+            alertText.anchor = TextAnchor.MiddleCenter;
+            alertText.richText = false;
+            alertText.color = new Color(1.00f, .92f, .92f, .98f);
+            alertText.text = "";
+            alertTextMr = textGo.GetComponent<MeshRenderer>();
+            if (alertTextMr != null)
+            {
+                alertTextMr.shadowCastingMode = ShadowCastingMode.Off;
+                alertTextMr.receiveShadows = false;
+                alertTextMr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            }
+        }
+        catch (Exception ex)
+        {
+            alertInitFailed = true;
+            log.Warning("Avelis alert banner init failed: " + ex.GetBaseException().Message);
+            alertRoot = null;
+            alertText = null;
+        }
+    }
+
+    private void FitAlertPanel()
+    {
+        if (alertPanel == null || alertGlow == null || alertTextMr == null) return;
+        var mesh = alertTextMr.GetComponent<MeshFilter>()?.sharedMesh;
+        var size = mesh != null ? mesh.bounds.size : new Vector3(.34f, .034f, 0f);
+        var w = Mathf.Max(.14f, size.x + .034f);
+        var h = Mathf.Max(.032f, size.y + .018f);
+
+        alertPanel.transform.localScale = new Vector3(w, h, 1f);
+        alertGlow.transform.localScale = new Vector3(w + .020f, h + .020f, 1f);
+
+        var b = Mathf.Max(.0016f, h * .055f);
+        SetQuad(alertBorders[0], new Vector3(0f, h * .5f - b * .5f, 0f), new Vector3(w, b, 1f));
+        SetQuad(alertBorders[1], new Vector3(0f, -h * .5f + b * .5f, 0f), new Vector3(w, b, 1f));
+        SetQuad(alertBorders[2], new Vector3(-w * .5f + b * .5f, 0f, 0f), new Vector3(b, h, 1f));
+        SetQuad(alertBorders[3], new Vector3(w * .5f - b * .5f, 0f, 0f), new Vector3(b, h, 1f));
+    }
+
+    private void UpdateWaypointBeacons(bool allowed, Transform head)
+    {
+        var def = fusion.Defense;
+        if (!allowed || !settings.ShowSquadWaypoints.On || !fusion.IsNetworked() || def == null)
+        {
+            if (anyWaypointsVisible) HideWaypoints();
+            return;
+        }
+
+        def.CopyWaypoints(waypointBuffer);
+        if (waypointBuffer.Count == 0)
+        {
+            if (anyWaypointsVisible) HideWaypoints();
+            return;
+        }
+
+        if (!waypointsBuilt)
+        {
+            if (waypointsInitFailed) return;
+            BuildWaypointPool();
+            if (!waypointsBuilt) return;
+        }
+
+        var camPos = head.position;
+        var count = Math.Min(waypointBuffer.Count, MaxWaypoints);
+        for (var i = 0; i < count; i++)
+        {
+            var wp = waypointBuffer[i];
+            var slot = waypointSlots[i];
+            if (!slot.Root.activeSelf) slot.Root.SetActive(true);
+
+            var pos = wp.Position;
+            var toWp = pos - camPos;
+            var horiz = toWp;
+            horiz.y = 0f;
+            var rot = horiz.sqrMagnitude > .001f ? Quaternion.LookRotation(horiz.normalized, Vector3.up) : Quaternion.identity;
+            slot.Tr.SetPositionAndRotation(pos, rot);
+
+            var dist = toWp.magnitude;
+            var isSelf = wp.OwnerSmallId == 255;
+            var mat = isSelf ? wpSelfMat! : wpRemoteMat!;
+            if (slot.Beam.sharedMaterial != mat) slot.Beam.sharedMaterial = mat;
+            if (slot.Marker.sharedMaterial != mat) slot.Marker.sharedMaterial = mat;
+
+            var beamWidth = Mathf.Clamp(dist * .0035f, .025f, .18f);
+            slot.Beam.transform.localPosition = new Vector3(0f, 6.5f, 0f);
+            slot.Beam.transform.localScale = new Vector3(beamWidth, 13f, 1f);
+
+            var markerScale = Mathf.Clamp(dist * .016f, .16f, .75f);
+            slot.Marker.transform.localPosition = new Vector3(0f, .22f, 0f);
+            slot.Marker.transform.localScale = new Vector3(markerScale, markerScale, 1f);
+            slot.Marker.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+            var meters = Mathf.RoundToInt(dist);
+            var text = $"[WP] {wp.OwnerName} · {wp.Label}\n{meters}m";
+            if (!string.Equals(slot.LastText, text, StringComparison.Ordinal) || slot.LastIsSelf != isSelf)
+            {
+                slot.LastText = text;
+                slot.LastIsSelf = isSelf;
+                slot.Label.text = text;
+                slot.Label.color = isSelf ? new Color(.45f, 1.0f, .72f, .98f) : new Color(.45f, .92f, 1.0f, .98f);
+            }
+            slot.Label.characterSize = Mathf.Clamp(dist * .0025f, .007f, .068f);
+            slot.Label.transform.localPosition = new Vector3(0f, Mathf.Clamp(dist * .04f, .85f, 2.8f), -.01f);
+        }
+
+        for (var i = count; i < MaxWaypoints; i++)
+        {
+            if (waypointSlots[i].Root.activeSelf)
+                waypointSlots[i].Root.SetActive(false);
+        }
+        anyWaypointsVisible = true;
+    }
+
+    private void BuildWaypointPool()
+    {
+        try
+        {
+            var quadShader = FindShader("Sprites/Default")
+                ?? FindShader("Universal Render Pipeline/Unlit")
+                ?? FindShader("Unlit/Color");
+            if (quadShader == null)
+            {
+                waypointsInitFailed = true;
+                return;
+            }
+
+            waypointRoot = new GameObject("Avelis_SquadWaypoints");
+            Object.DontDestroyOnLoad(waypointRoot);
+            assets.Add(waypointRoot);
+
+            waypointQuad = CreateUnitQuad();
+            wpRemoteMat = MakeMat(quadShader, new Color(.20f, .88f, 1.00f, .52f), 2980);
+            wpSelfMat = MakeMat(quadShader, new Color(.24f, .96f, .58f, .52f), 2980);
+
+            for (var i = 0; i < MaxWaypoints; i++)
+            {
+                var go = new GameObject($"Waypoint_{i}");
+                go.transform.SetParent(waypointRoot.transform, false);
+                go.SetActive(false);
+
+                var slot = new WaypointSlot { Root = go, Tr = go.transform };
+                slot.Beam = MakeStatsQuad(slot.Tr, "Beam", waypointQuad, wpRemoteMat!, 0f);
+                slot.Marker = MakeStatsQuad(slot.Tr, "Marker", waypointQuad, wpRemoteMat!, 0f);
+                slot.Label = MakeText(slot.Tr, "Label", TextAnchor.LowerCenter, out var mr);
+                if (mr != null)
+                    mr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                slot.Label.fontSize = 36;
+                waypointSlots[i] = slot;
+            }
+            waypointsBuilt = true;
+        }
+        catch (Exception ex)
+        {
+            waypointsInitFailed = true;
+            log.Warning("Avelis squad waypoints init failed: " + ex.GetBaseException().Message);
+        }
+    }
+
+    private void HideWaypoints()
+    {
+        anyWaypointsVisible = false;
+        for (var i = 0; i < MaxWaypoints; i++)
+        {
+            if (waypointSlots[i]?.Root != null && waypointSlots[i].Root.activeSelf)
+                waypointSlots[i].Root.SetActive(false);
+        }
+    }
+
     public void Dispose()
     {
         RestoreAllChams();
@@ -839,7 +1112,11 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             if (asset != null) Object.Destroy(asset);
         assets.Clear();
         snapshots.Clear();
+        waypointBuffer.Clear();
         built = false;
+        waypointsBuilt = false;
+        waypointsInitFailed = false;
+        waypointRoot = null;
         statsRoot = null;
         statsGlow = null;
         statsPanel = null;
@@ -849,5 +1126,15 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         statsGlassMat = null;
         statsBorderMat = null;
         statsInitFailed = false;
+        alertRoot = null;
+        alertGlow = null;
+        alertPanel = null;
+        alertText = null;
+        alertTextMr = null;
+        alertGlowMat = null;
+        alertGlassMat = null;
+        alertBorderMat = null;
+        alertInitFailed = false;
+        lastAlertText = "";
     }
 }
