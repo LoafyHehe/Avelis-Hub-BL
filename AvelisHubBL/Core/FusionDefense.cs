@@ -64,7 +64,7 @@ internal sealed class FusionDefense
     private readonly ConcurrentQueue<Action> mainThreadQueue = new();
     private readonly Dictionary<byte, PlayerThreatState> threats = new();
     private readonly Dictionary<byte, SharedWaypoint> remoteWaypoints = new();
-    private readonly Dictionary<int, List<Behaviour>> isolatedPlayerBehaviours = new();
+    private readonly Dictionary<int, List<Renderer>> isolatedPlayerBehaviours = new();
     private readonly Dictionary<int, List<Collider>> isolatedPlayerColliders = new();
     private readonly object syncLock = new();
 
