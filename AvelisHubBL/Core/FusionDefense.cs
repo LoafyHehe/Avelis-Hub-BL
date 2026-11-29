@@ -971,7 +971,7 @@ internal sealed class FusionDefense
                 if (root != null)
                 {
                     var key = (int)smallId;
-                    var disabledRenderers = new List<Behaviour>();
+                    var disabledRenderers = new List<Renderer>();
                     foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                     {
                         if (r != null && r.enabled)
