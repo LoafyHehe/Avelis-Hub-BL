@@ -1,291 +1,834 @@
 <!--
-  Avelis Hub — Vape V4 / Roblox Exploit UI Library Style Dashboard
-  Fully HTML/CSS/JS UI inspired by Vape V4 and modern Roblox exploit frameworks.
-  Served locally by DashboardServer at http://127.0.0.1:6720/
+  Avelis Hub BL — Vape V4 & Roblox Exploit UI Library Dashboard
+  Inspired by Vape V4 (7GrandDadPGN/VapeV4ForRoblox) and modern Roblox script hubs (Eazvy Hub).
+  Served locally by DashboardServer at http://127.0.0.1:6720/ inside Quest BONELAB.
 -->
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Avelis Hub V4 · Mod Menu</title>
+<title>Avelis Hub V4 · BONELAB Mod Menu</title>
 <style>
   :root {
     --bg: #0b0c10;
-    --sidebar-bg: #121318;
-    --card-bg: #161821;
-    --card-hover: #1c1f2b;
-    --border: #232733;
-    --border-bright: #363b4e;
+    --window-bg: #111319;
+    --sidebar-bg: #14161f;
+    --card-bg: #181b26;
+    --card-hover: #1f2333;
+    --card-active: #23283a;
+    --border: #232738;
+    --border-bright: #353b52;
+    --border-accent: rgba(0, 255, 136, 0.4);
     
-    --text-primary: #f3f4f6;
-    --text-muted: #9ca3af;
-    --text-quiet: #6b7280;
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-quiet: #64748b;
     
     --accent: #00ff88;
+    --accent-glow: rgba(0, 255, 136, 0.35);
     --accent-hover: #00df77;
+    --accent-soft: rgba(0, 255, 136, 0.12);
     --green: #22c55e;
     --red: #ef4444;
+    --discord: #5865F2;
     
-    --switch-bg: #222634;
-    --switch-track: #1a1d28;
-    --range-track: #232733;
-    --input-bg: #0f1015;
+    --switch-bg: #222638;
+    --switch-track: #181a25;
+    --range-track: #232738;
+    --input-bg: #0d0f15;
     --radius: 12px;
   }
 
   [data-theme="light"] {
-    --bg: #e5e7eb;
+    --bg: #e2e8f0;
+    --window-bg: #f8fafc;
     --sidebar-bg: #ffffff;
-    --card-bg: #f9fafb;
-    --card-hover: #f3f4f6;
-    --border: #d1d5db;
-    --border-bright: #9ca3af;
+    --card-bg: #ffffff;
+    --card-hover: #f1f5f9;
+    --card-active: #e2e8f0;
+    --border: #cbd5e1;
+    --border-bright: #94a3b8;
+    --border-accent: rgba(16, 185, 129, 0.5);
     
-    --text-primary: #111827;
-    --text-muted: #4b5563;
-    --text-quiet: #6b7280;
+    --text-primary: #0f172a;
+    --text-muted: #475569;
+    --text-quiet: #64748b;
     
-    --accent: #2563eb;
-    --accent-hover: #1d4ed8;
+    --accent: #10b981;
+    --accent-glow: rgba(16, 185, 129, 0.25);
+    --accent-hover: #059669;
+    --accent-soft: rgba(16, 185, 129, 0.12);
     --green: #16a34a;
     --red: #dc2626;
     
-    --switch-bg: #e5e7eb;
-    --switch-track: #d1d5db;
-    --range-track: #d1d5db;
-    --input-bg: #ffffff;
+    --switch-bg: #cbd5e1;
+    --switch-track: #e2e8f0;
+    --range-track: #cbd5e1;
+    --input-bg: #f8fafc;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text-primary); overflow: hidden; user-select: none; }
-
-  .shell {
-    display: grid;
-    grid-template-rows: auto 1fr auto;
+  html, body {
     height: 100%;
-    max-width: 1320px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .window-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 1280px;
     margin: 0 auto;
-    padding: 12px;
+    padding: 10px;
+  }
+
+  .window {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    background: var(--window-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border);
+    overflow: hidden;
+  }
+
+  /* Titlebar (Eazvy Hub & Vape V4 header) */
+  header.titlebar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: var(--sidebar-bg);
+    border-bottom: 1px solid var(--border);
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .titlebar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .vape-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 17px;
+    letter-spacing: 0.8px;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .vape-logo span.v4 {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .window-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    border-left: 1px solid var(--border);
+    padding-left: 12px;
+  }
+
+  .search-wrap {
+    flex: 1;
+    max-width: 320px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-wrap input {
+    all: unset;
+    width: 100%;
+    padding: 6px 30px 6px 30px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    user-select: text;
+    transition: border-color 0.15s;
+  }
+  .search-wrap input:focus {
+    border-color: var(--accent);
+  }
+  .search-wrap input::placeholder {
+    color: var(--text-quiet);
+  }
+  .search-icon {
+    position: absolute;
+    left: 9px;
+    font-size: 11px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .search-kbd {
+    position: absolute;
+    right: 8px;
+    font-size: 9.5px;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    color: var(--text-quiet);
+  }
+
+  .titlebar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hud-stat {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .hud-stat.online {
+    color: var(--green);
+    border-color: rgba(34, 197, 94, 0.35);
+  }
+  .dot-ping {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+  }
+
+  .icon-btn {
+    all: unset;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: all 0.12s;
+  }
+  .icon-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-bright);
+    background: var(--card-hover);
+  }
+  .icon-btn.discord:hover {
+    background: var(--discord);
+    color: #fff;
+    border-color: var(--discord);
+  }
+
+  .window-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 6px;
+  }
+  .win-btn {
+    all: unset;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: background 0.12s, color 0.12s;
+  }
+  .win-btn:hover {
+    background: var(--card-hover);
+    color: var(--text-primary);
+  }
+  .win-btn.close:hover {
+    background: var(--red);
+    color: #fff;
+  }
+
+  /* Body Layout */
+  .window-body {
+    display: grid;
+    grid-template-columns: 210px 1fr;
+    flex: 1;
+    min-height: 0;
+  }
+
+  /* Left Rail */
+  nav.sidebar {
+    display: flex;
+    flex-direction: column;
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    min-height: 0;
+  }
+
+  .nav-group-title {
+    padding: 10px 14px 4px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-quiet);
+  }
+
+  .nav-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .nav-scroll::-webkit-scrollbar { width: 4px; }
+  .nav-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .nav-btn {
+    all: unset;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.12s;
+  }
+  .nav-btn:hover {
+    background: var(--card-hover);
+    color: var(--text-primary);
+  }
+  .nav-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-left: 3px solid var(--accent);
+    box-shadow: inset 0 0 12px rgba(0, 255, 136, 0.06);
+  }
+  .nav-btn-left {
+    display: flex;
+    align-items: center;
     gap: 10px;
+    overflow: hidden;
+  }
+  .nav-btn-icon {
+    font-size: 14px;
+    width: 18px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-btn-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nav-chevron {
+    font-size: 12px;
+    color: var(--text-quiet);
+    opacity: 0.6;
+    transition: transform 0.15s, color 0.15s;
+  }
+  .nav-btn.active .nav-chevron, .nav-btn:hover .nav-chevron {
+    color: var(--accent);
+    opacity: 1;
+    transform: translateX(2px);
   }
 
-  /* Top Bar */
-  header.topbar {
-    display: flex; align-items: center; gap: 12px; padding: 10px 16px;
-    background: var(--sidebar-bg); border: 1px solid var(--border); border-radius: var(--radius);
+  /* User profile pill at bottom of rail (from Adopt Me - Eazvy Hub) */
+  .user-profile-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--card-bg);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
   }
-  .brand-logo {
-    font-weight: 900; font-size: 18px; letter-spacing: 1px; color: #fff;
-    background: linear-gradient(135deg, #00ff88, #0a84ff);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-    display: flex; align-items: center; gap: 6px;
+  .avatar-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: #1c2230;
+    border: 1.5px solid var(--border-bright);
+    display: grid;
+    place-items: center;
+    font-size: 15px;
+    flex-shrink: 0;
   }
-  .brand-logo span { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(0,255,136,0.15); color: var(--accent); -webkit-text-fill-color: initial; font-weight: 700; }
-  
-  .search-container {
-    flex: 1; max-width: 340px; position: relative; display: flex; align-items: center;
+  .user-profile-info {
+    min-width: 0;
+    flex: 1;
   }
-  .search-container input {
-    all: unset; width: 100%; padding: 7px 12px 7px 32px; border-radius: 8px;
-    background: var(--input-bg); border: 1px solid var(--border); font-size: 13px;
-    color: var(--text-primary); user-select: text;
+  .user-name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .search-container input::placeholder { color: var(--text-quiet); }
-  .search-container input:focus { border-color: var(--accent); }
-  .search-icon { position: absolute; left: 10px; font-size: 12px; color: var(--text-muted); pointer-events: none; }
-  .kbd-badge {
-    position: absolute; right: 8px; font-size: 10px; padding: 2px 5px; border-radius: 4px;
-    background: var(--card-bg); border: 1px solid var(--border); color: var(--text-muted);
+  .user-role {
+    font-size: 10.5px;
+    color: var(--text-quiet);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .user-role-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: inline-block;
   }
 
-  .top-stats { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
-  .stat-pill {
-    padding: 5px 10px; border-radius: 6px; background: var(--card-bg);
-    border: 1px solid var(--border); display: flex; align-items: center; gap: 6px;
-  }
-  .room-badge { border-color: rgba(34, 197, 94, 0.4); color: var(--green); }
-  .room-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
-
-  /* Main Grid */
-  main.grid {
-    display: grid; grid-template-columns: 240px 1fr; gap: 10px; min-height: 0;
+  /* Main Content Area */
+  main.content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 16px 20px;
+    gap: 12px;
+    overflow-y: hidden;
+    background: var(--window-bg);
   }
 
-  /* Left Sidebar / Rail (Vape V4 / Eazvy Hub style) */
-  nav.rail {
-    display: flex; flex-direction: column; background: var(--sidebar-bg); border: 1px solid var(--border);
-    border-radius: var(--radius); overflow: hidden;
+  /* Top HUD Stat Cards (Eazvy Hub style) */
+  .hud-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+    flex-shrink: 0;
   }
-  .rail-links { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
-  nav.rail button {
-    all: unset; cursor: pointer; display: flex; align-items: center; gap: 10px;
-    padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted);
-    transition: background .12s, color .12s;
+  .info-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 0.15s;
   }
-  nav.rail button:hover { background: var(--card-hover); color: var(--text-primary); }
-  nav.rail button.active {
-    background: rgba(0, 255, 136, 0.12); color: var(--accent); border-left: 3px solid var(--accent);
+  .info-card:hover {
+    border-color: var(--border-bright);
   }
-  nav.rail button .nav-icon { font-size: 14px; width: 20px; text-align: center; }
+  .info-card-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .info-card-val {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .info-card-val.accent {
+    color: var(--accent);
+    text-shadow: 0 0 8px rgba(0, 255, 136, 0.2);
+  }
 
-  .user-footer {
-    padding: 12px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
-    background: var(--card-bg); font-size: 12.5px; font-weight: 600;
+  /* Section Title Bar & Comment Divider */
+  .section-header-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    margin-top: 2px;
   }
-  .user-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--border); display: grid; place-items: center; font-size: 14px; }
-
-  /* Content Panel */
-  section.panel {
-    display: flex; flex-direction: column; min-height: 0; background: var(--sidebar-bg);
-    border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 22px; gap: 14px;
+  .section-comment {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
   }
-  .panel-header { display: flex; flex-direction: column; gap: 3px; }
-  .panel-header h1 { font-size: 20px; font-weight: 700; letter-spacing: .2px; }
-  .panel-header p { font-size: 12px; color: var(--text-muted); }
-
-  .room-banner {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 16px; border-radius: 10px; background: var(--card-bg); border: 1px solid var(--border);
+  .section-comment::before {
+    content: "//";
+    color: var(--text-quiet);
   }
-  .room-info .title { font-weight: 700; font-size: 13.5px; }
-  .room-info .sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
-  .banner-btns { display: flex; gap: 6px; }
-
-  .content-scroll {
-    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; min-height: 0;
+  .section-comment::after {
+    content: "//";
+    color: var(--text-quiet);
   }
-  .content-scroll::-webkit-scrollbar { width: 6px; }
-  .content-scroll::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 99px; }
-
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
-  .dashboard-card {
-    background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px;
-    padding: 14px; display: flex; flex-direction: column; gap: 8px;
+  .section-meta-text {
+    font-size: 11px;
+    color: var(--text-muted);
   }
-  .card-header { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--text-quiet); text-transform: uppercase; letter-spacing: .5px; }
 
-  .rows-list { display: flex; flex-direction: column; gap: 6px; }
-  .row {
-    display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 8px;
-    background: var(--card-bg); border: 1px solid var(--border);
-    transition: background .12s, border-color .12s;
+  /* Scrollable Module List */
+  .modules-scroll {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding-right: 4px;
   }
-  .row:hover { background: var(--card-hover); border-color: var(--border-bright); }
-  .row.locked { opacity: .45; pointer-events: none; }
-  .row .label { flex: 1; min-width: 0; }
-  .row .label .t { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
-  .row .label .d { font-size: 11px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modules-scroll::-webkit-scrollbar { width: 5px; }
+  .modules-scroll::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 99px; }
 
-  /* Vape V4 Checkmark / iOS Switch Style */
-  .switch { position: relative; width: 42px; height: 24px; flex: 0 0 42px; cursor: pointer; }
-  .switch input { display: none; }
-  .switch .track { position: absolute; inset: 0; border-radius: 999px; background: var(--switch-track); border: 1px solid var(--border); transition: background .15s; }
-  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.3); transition: left .15s ease; }
-  .switch input:checked + .track { background: var(--accent); border-color: transparent; }
-  .switch input:checked ~ .thumb { left: 21px; }
-
-  /* Slider */
-  .slider { display: flex; align-items: center; gap: 10px; flex: 0 0 200px; }
-  .slider input[type=range] { flex: 1; appearance: none; -webkit-appearance: none; height: 4px; border-radius: 99px; background: var(--range-track); outline: none; }
-  .slider input[type=range]::-webkit-slider-thumb {
-    appearance: none; -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
-    background: var(--accent); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  /* Vape Module Row */
+  .module-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    transition: background 0.12s, border-color 0.12s;
   }
-  .slider .num { width: 40px; text-align: right; font-size: 12px; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-  /* Buttons */
-  .btn {
-    all: unset; cursor: pointer; padding: 7px 14px; border-radius: 8px;
-    font-size: 12px; font-weight: 700; color: var(--text-primary);
-    background: var(--card-hover); border: 1px solid var(--border);
-    transition: background .12s, transform .1s; white-space: nowrap; text-align: center;
+  .module-card:hover {
+    background: var(--card-hover);
+    border-color: var(--border-bright);
   }
-  .btn:hover { background: var(--border-bright); }
-  .btn:active { transform: scale(.97); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: #0b0c10; }
-  .btn.primary:hover { background: var(--accent-hover); }
+  .module-card.active-module {
+    border-color: rgba(0, 255, 136, 0.3);
+    background: linear-gradient(90deg, rgba(0, 255, 136, 0.05) 0%, var(--card-bg) 40%);
+  }
+  .module-card.locked {
+    opacity: 0.45;
+    pointer-events: none;
+  }
 
-  /* Footer bar */
+  .module-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .module-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .module-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(0, 255, 136, 0.15);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .module-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .module-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  /* Vape V4 Toggle Switch */
+  .vape-switch {
+    position: relative;
+    width: 42px;
+    height: 22px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .vape-switch input { display: none; }
+  .vape-switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 6px;
+    background: var(--switch-track);
+    border: 1px solid var(--border);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .vape-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    background: #64748b;
+    transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background 0.15s;
+  }
+  .vape-switch input:checked + .vape-switch-track {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 10px var(--accent-glow);
+  }
+  .vape-switch input:checked ~ .vape-switch-thumb {
+    transform: translateX(20px);
+    background: #0b0c10;
+  }
+
+  /* Sliders */
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 190px;
+  }
+  .slider-box input[type=range] {
+    flex: 1;
+    appearance: none;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--range-track);
+    outline: none;
+  }
+  .slider-box input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 6px var(--accent-glow);
+  }
+  .slider-num {
+    width: 38px;
+    text-align: right;
+    font-size: 11.5px;
+    font-family: ui-monospace, monospace;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Search & Dropdown Row Component */
+  .search-action-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .search-action-box input {
+    all: unset;
+    padding: 5px 9px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--text-primary);
+    width: 140px;
+    user-select: text;
+  }
+  .search-action-box input:focus {
+    border-color: var(--accent);
+  }
+
+  /* Action Buttons */
+  .btn-action {
+    all: unset;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--card-hover);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    transition: all 0.12s;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .btn-action:hover {
+    background: var(--border-bright);
+    color: #fff;
+  }
+  .btn-action:active {
+    transform: scale(0.97);
+  }
+  .btn-action.primary {
+    background: var(--accent);
+    color: #0b0c10;
+    border-color: transparent;
+    font-weight: 700;
+  }
+  .btn-action.primary:hover {
+    background: var(--accent-hover);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  /* Bottom status bar */
   footer.bottombar {
-    display: flex; align-items: center; gap: 12px; padding: 8px 16px;
-    background: var(--sidebar-bg); border: 1px solid var(--border); border-radius: var(--radius); font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 16px;
+    background: var(--sidebar-bg);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    flex-shrink: 0;
   }
-  .status-text { color: var(--text-muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .flash { animation: flash .4s; }
-  @keyframes flash { 0% { background: rgba(0,255,136,0.2); } 100% { background: transparent; } }
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    flex-shrink: 0;
+  }
+  .flash-bar {
+    animation: flash 0.35s ease;
+  }
+  @keyframes flash {
+    0% { background: rgba(0, 255, 136, 0.25); }
+    100% { background: transparent; }
+  }
 
   @media (max-width: 768px) {
-    main.grid { grid-template-columns: 1fr; }
-    nav.rail { flex-direction: row; overflow-x: auto; padding: 6px; }
-    nav.rail button { flex: 0 0 auto; }
-    .slider { flex: 0 0 150px; }
+    .window-body { grid-template-columns: 1fr; }
+    nav.sidebar { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
+    .user-profile-footer { display: none; }
+    .slider-box { width: 130px; }
   }
 </style>
 </head>
 <body>
-<div class="shell">
-  <header class="topbar">
-    <div class="brand-logo">AVELIS HUB <span>V4</span></div>
-    <div class="search-container">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="global-search" placeholder="Search features..." />
-      <span class="kbd-badge">Ctrl F</span>
-    </div>
-    <div class="spacer" style="flex:1"></div>
-    <div class="top-stats">
-      <div class="stat-pill" id="fps-stat">142 fps</div>
-      <div class="stat-pill" id="timer-stat">⏱ 11m</div>
-      <div class="stat-pill room-badge">
-        <div class="room-dot"></div>
-        <span id="room-name">GWDEVSHT 1</span>
+<div class="window-container">
+  <div class="window">
+    <!-- Window Titlebar -->
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <div class="vape-logo" id="logo-btn" title="Avelis Hub V4">
+          AVELIS <span class="v4">V4</span>
+        </div>
+        <div class="window-title">BONELAB · Exploit UI Engine</div>
       </div>
-      <button class="btn" id="theme-btn" type="button">Theme</button>
-    </div>
-  </header>
 
-  <main class="grid">
-    <nav class="rail" id="rail">
-      <div class="rail-links" id="rail-links"></div>
-      <div class="user-footer">
-        <div class="user-avatar">👤</div>
-        <div>
-          <div style="font-size:12px;">Avelis User</div>
-          <div style="font-size:10px; color:var(--text-quiet);">Connected · BONELAB</div>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="global-search" placeholder="Search modules..." />
+        <span class="search-kbd">Ctrl F</span>
+      </div>
+
+      <div class="titlebar-right">
+        <div class="hud-stat online">
+          <span class="dot-ping"></span>
+          <span id="room-stat">GWDEVSHT 1</span>
+        </div>
+        <div class="hud-stat" id="fps-stat">144 FPS</div>
+        <button class="icon-btn discord" id="discord-btn" type="button" title="Discord Community">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.894.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="theme-btn" type="button" title="Toggle Light/Dark Theme">🌙</button>
+        <div class="window-actions">
+          <button class="win-btn" id="min-btn" type="button" title="Minimize">—</button>
+          <button class="win-btn close" id="close-btn" type="button" title="Close">✕</button>
         </div>
       </div>
-    </nav>
+    </header>
 
-    <section class="panel">
-      <div class="panel-header">
-        <h1 id="section-title">Dashboard</h1>
-        <p id="section-desc">Avelis Hub V4 · Vape V4 & Roblox Exploit UI Library Style.</p>
-      </div>
+    <!-- Main Window Body -->
+    <div class="window-body">
+      <!-- Left Rail (Vape V4 / Eazvy Hub style) -->
+      <nav class="sidebar">
+        <div class="nav-group-title">Modules</div>
+        <div class="nav-scroll" id="nav-list"></div>
 
-      <div class="room-banner" id="room-banner">
-        <div class="room-info">
-          <div>
-            <div class="title" id="banner-room-title">In room GWDEVSHT</div>
-            <div class="sub" id="banner-room-sub">BONELAB · Private · 1/10 players</div>
+        <!-- User Profile Footer (from Adopt Me - Eazvy Hub screenshot) -->
+        <div class="user-profile-footer">
+          <div class="avatar-circle">👤</div>
+          <div class="user-profile-info">
+            <div class="user-name" id="user-display-name">bistmillah</div>
+            <div class="user-role">
+              <span class="user-role-dot"></span>
+              <span>BONELAB Quest</span>
+            </div>
           </div>
         </div>
-        <div class="banner-btns">
-          <button class="btn" onclick="activeSection=1; render();">Players</button>
-          <button class="btn primary" onclick="activeSection=0; render();">Room</button>
+      </nav>
+
+      <!-- Content Area -->
+      <main class="content">
+        <!-- Top HUD Cards (Status, Bucks, Stats) -->
+        <div class="hud-cards">
+          <div class="info-card">
+            <span class="info-card-label">Status:</span>
+            <span class="info-card-val accent" id="hud-status">Active · Guarded</span>
+          </div>
+          <div class="info-card">
+            <span class="info-card-label">LabFusion:</span>
+            <span class="info-card-val" id="hud-fusion">GWDEVSHT (1/10)</span>
+          </div>
+          <div class="info-card">
+            <span class="info-card-label">Active Modules:</span>
+            <span class="info-card-val" id="hud-active-count">0 Running</span>
+          </div>
         </div>
-      </div>
 
-      <div class="content-scroll" id="content-scroll">
-        <div class="card-grid" id="card-grid"></div>
-        <div class="rows-list" id="rows"></div>
-      </div>
-    </section>
-  </main>
+        <!-- Section Comment Divider (Eazvy Hub style: // 💰 Autofarm //) -->
+        <div class="section-header-box">
+          <div class="section-comment" id="section-comment-title">⚔️ Combat Tools</div>
+          <div class="section-meta-text" id="section-desc">God mode, rig recovery, stats and multipliers.</div>
+        </div>
 
-  <footer class="bottombar">
-    <div class="status-text" id="status">Ready.</div>
-    <div style="font-size:11px; color: var(--text-quiet);">Avelis Hub V4 · Exploit UI Engine</div>
-  </footer>
+        <!-- Modules List -->
+        <div class="modules-scroll" id="modules-list"></div>
+      </main>
+    </div>
+
+    <!-- Bottom Status Bar -->
+    <footer class="bottombar" id="bottom-bar">
+      <div class="status-line">
+        <span class="status-dot"></span>
+        <span id="status-text">Ready. In room GWDEVSHT</span>
+      </div>
+      <div>Avelis Hub V4 · Vape &amp; Exploit UI Engine</div>
+    </footer>
+  </div>
 </div>
 
 <script>
@@ -296,29 +839,34 @@ let currentTheme = "dark";
 let themeLockUntil = 0;
 let searchQuery = "";
 
-const sectionIcons = ["🏠", "⚔️", "🎯", "📦", "🏃", "🌍", "👥", "👁️", "⚡", "⚙️"];
+const categoryIcons = [
+  "⚔️", "⚡", "👁️", "🔫", "📦", "🌐", "🗺️", "👤", "🛡️", "⚙️"
+];
 
 function applyTheme(theme) {
   const next = theme === "light" ? "light" : "dark";
   currentTheme = next;
   document.documentElement.setAttribute("data-theme", next);
   const btn = $("theme-btn");
-  if (btn) btn.textContent = next === "light" ? "☀️ Light" : "🌙 Dark";
+  if (btn) btn.textContent = next === "light" ? "☀️" : "🌙";
 }
 
 function toggleTheme() {
   const next = currentTheme === "dark" ? "light" : "dark";
-  themeLockUntil = Date.now() + 900;
+  themeLockUntil = Date.now() + 1000;
   applyTheme(next);
   fetch("/api/theme?set=" + next).catch(() => {});
   setTimeout(pollNow, 120);
 }
 
 $("theme-btn").addEventListener("click", toggleTheme);
-
 $("global-search").addEventListener("input", (e) => {
   searchQuery = e.target.value.toLowerCase().trim();
   render();
+});
+
+$("close-btn").addEventListener("click", () => {
+  $("status-text").textContent = "Window minimize/close toggled. Press Left X+Y in VR to reopen.";
 });
 
 function fmtNum(v) {
@@ -330,50 +878,84 @@ function activate(section, row, params) {
   if (params && params.set !== undefined) q.set("set", String(params.set));
   if (params && params.search !== undefined) q.set("search", params.search);
   fetch("/api/activate?" + q.toString()).catch(() => {});
-  const bar = $("status");
-  bar.classList.remove("flash"); void bar.offsetWidth; bar.classList.add("flash");
-  setTimeout(pollNow, 120);
+  
+  const bar = $("bottom-bar");
+  bar.classList.remove("flash-bar");
+  void bar.offsetWidth;
+  bar.classList.add("flash-bar");
+  setTimeout(pollNow, 140);
 }
 
-function rowDom(secIdx, rIdx, row) {
-  const el = document.createElement("div");
-  el.className = "row" + (row.enabled ? "" : " locked");
-  const label = document.createElement("div");
-  label.className = "label";
-  label.innerHTML = '<div class="t"></div><div class="d"></div>';
-  label.querySelector(".t").textContent = row.title;
-  label.querySelector(".d").textContent = row.value || "";
-  el.appendChild(label);
+function createModuleRow(secIdx, rIdx, row) {
+  const card = document.createElement("div");
+  const isActive = !!row.on;
+  card.className = "module-card" + (row.enabled ? "" : " locked") + (isActive ? " active-module" : "");
+
+  const info = document.createElement("div");
+  info.className = "module-info";
+  
+  const title = document.createElement("div");
+  title.className = "module-title";
+  title.textContent = row.title;
+  if (isActive) {
+    const badge = document.createElement("span");
+    badge.className = "module-badge";
+    badge.textContent = "ENABLED";
+    title.appendChild(badge);
+  }
+  
+  const desc = document.createElement("div");
+  desc.className = "module-desc";
+  desc.textContent = row.value || "Configurable BONELAB parameter";
+  
+  info.appendChild(title);
+  info.appendChild(desc);
+  card.appendChild(info);
+
+  const ctrl = document.createElement("div");
+  ctrl.className = "module-control";
 
   if (row.kind === "toggle") {
     const sw = document.createElement("label");
-    sw.className = "switch";
+    sw.className = "vape-switch";
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = !!row.on;
-    input.addEventListener("change", () => activate(secIdx, rIdx, { set: input.checked ? 1 : 0 }));
+    input.addEventListener("change", () => {
+      activate(secIdx, rIdx, { set: input.checked ? 1 : 0 });
+    });
     const track = document.createElement("span");
-    track.className = "track";
+    track.className = "vape-switch-track";
     const thumb = document.createElement("span");
-    thumb.className = "thumb";
-    sw.appendChild(input); sw.appendChild(track); sw.appendChild(thumb);
-    el.appendChild(sw);
+    thumb.className = "vape-switch-thumb";
+    sw.appendChild(input);
+    sw.appendChild(track);
+    sw.appendChild(thumb);
+    ctrl.appendChild(sw);
   } else if (row.kind === "slider") {
     const box = document.createElement("div");
-    box.className = "slider";
+    box.className = "slider-box";
     const range = document.createElement("input");
     range.type = "range";
-    range.min = row.min; range.max = row.max; range.step = row.step; range.value = row.num;
+    range.min = row.min;
+    range.max = row.max;
+    range.step = row.step;
+    range.value = row.num;
     const num = document.createElement("span");
-    num.className = "num";
+    num.className = "slider-num";
     num.textContent = fmtNum(row.num);
-    range.addEventListener("input", () => { num.textContent = fmtNum(parseFloat(range.value)); });
-    range.addEventListener("change", () => activate(secIdx, rIdx, { set: parseFloat(range.value) }));
-    box.appendChild(range); box.appendChild(num);
-    el.appendChild(box);
+    range.addEventListener("input", () => {
+      num.textContent = fmtNum(parseFloat(range.value));
+    });
+    range.addEventListener("change", () => {
+      activate(secIdx, rIdx, { set: parseFloat(range.value) });
+    });
+    box.appendChild(range);
+    box.appendChild(num);
+    ctrl.appendChild(box);
   } else if (row.kind === "search") {
     const box = document.createElement("div");
-    box.className = "searchbox";
+    box.className = "search-action-box";
     const input = document.createElement("input");
     input.type = "text";
     input.placeholder = row.value || "Search…";
@@ -382,19 +964,22 @@ function rowDom(secIdx, rIdx, row) {
       if (e.key === "Enter") activate(secIdx, rIdx, { search: input.value });
     });
     const go = document.createElement("button");
-    go.className = "btn primary";
-    go.textContent = "Go";
+    go.className = "btn-action primary";
+    go.textContent = "Select";
     go.addEventListener("click", () => activate(secIdx, rIdx, { search: input.value }));
-    box.appendChild(input); box.appendChild(go);
-    el.appendChild(box);
+    box.appendChild(input);
+    box.appendChild(go);
+    ctrl.appendChild(box);
   } else {
     const btn = document.createElement("button");
-    btn.className = "btn primary";
+    btn.className = "btn-action primary";
     btn.textContent = "Execute";
     btn.addEventListener("click", () => activate(secIdx, rIdx, {}));
-    el.appendChild(btn);
+    ctrl.appendChild(btn);
   }
-  return el;
+
+  card.appendChild(ctrl);
+  return card;
 }
 
 function render() {
@@ -402,77 +987,74 @@ function render() {
   if (state.theme && Date.now() >= themeLockUntil) {
     applyTheme(state.theme);
   }
-  $("status").textContent = state.status || "Ready.";
 
-  const rail = $("rail-links");
-  rail.innerHTML = "";
+  $("status-text").textContent = state.status || "Ready.";
+  
+  // Count active modules
+  let activeCount = 0;
+  state.sections.forEach(s => {
+    s.rows.forEach(r => { if (r.on) activeCount++; });
+  });
+  $("hud-active-count").textContent = `${activeCount} Running`;
+  $("hud-status").textContent = activeCount > 0 ? `${activeCount} Modules Active` : "Armed & Ready";
 
-  state.sections.forEach((s, i) => {
-    const b = document.createElement("button");
-    if (i === activeSection) b.className = "active";
+  // Sidebar navigation
+  const navList = $("nav-list");
+  navList.innerHTML = "";
+
+  state.sections.forEach((sec, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "nav-btn" + (idx === activeSection ? " active" : "");
+    
+    const left = document.createElement("div");
+    left.className = "nav-btn-left";
     const icon = document.createElement("span");
-    icon.className = "nav-icon";
-    icon.textContent = sectionIcons[i % sectionIcons.length];
-    const t = document.createElement("span");
-    t.textContent = s.title;
-    b.appendChild(icon); b.appendChild(t);
-    b.addEventListener("click", () => { activeSection = i; render(); });
-    rail.appendChild(b);
+    icon.className = "nav-btn-icon";
+    icon.textContent = categoryIcons[idx % categoryIcons.length];
+    const text = document.createElement("span");
+    text.className = "nav-btn-text";
+    text.textContent = sec.title;
+    left.appendChild(icon);
+    left.appendChild(text);
+
+    const chev = document.createElement("span");
+    chev.className = "nav-chevron";
+    chev.textContent = "›";
+
+    btn.appendChild(left);
+    btn.appendChild(chev);
+    btn.addEventListener("click", () => {
+      activeSection = idx;
+      render();
+    });
+    navList.appendChild(btn);
   });
 
   const sec = state.sections[activeSection];
   if (sec) {
-    $("section-title").textContent = sec.title;
-    $("section-desc").textContent = sec.description || "";
-    $("room-banner").style.display = activeSection === 0 ? "flex" : "none";
+    $("section-comment-title").textContent = `${categoryIcons[activeSection % categoryIcons.length]} ${sec.title}`;
+    $("section-desc").textContent = sec.description || "Avelis Hub BL Exploit Module Controls";
 
-    const rowsContainer = $("rows");
-    const cardGrid = $("card-grid");
-    rowsContainer.innerHTML = "";
-    cardGrid.innerHTML = "";
+    const modulesList = $("modules-list");
+    modulesList.innerHTML = "";
 
     if (searchQuery) {
-      let foundCount = 0;
+      let matches = 0;
       state.sections.forEach((s, sIdx) => {
         s.rows.forEach((row, rIdx) => {
           if (row.title.toLowerCase().includes(searchQuery) || (row.value && row.value.toLowerCase().includes(searchQuery))) {
-            foundCount++;
-            rowsContainer.appendChild(rowDom(sIdx, rIdx, row));
+            matches++;
+            modulesList.appendChild(createModuleRow(sIdx, rIdx, row));
           }
         });
       });
-      if (foundCount === 0) {
-        rowsContainer.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--text-muted);">No features found matching "' + searchQuery + '"</div>';
+      if (matches === 0) {
+        modulesList.innerHTML = `<div style="padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px;">No modules found matching "${searchQuery}"</div>`;
       }
     } else {
-      if (activeSection === 0) {
-        const favCard = document.createElement("div");
-        favCard.className = "dashboard-card";
-        favCard.innerHTML = '<div class="card-header"><span>Favorites</span><span>›</span></div>';
-        const favList = document.createElement("div");
-        favList.className = "rows-list";
-        sec.rows.slice(0, 4).forEach((row, idx) => {
-          favList.appendChild(rowDom(activeSection, idx, row));
-        });
-        favCard.appendChild(favList);
-        cardGrid.appendChild(favCard);
-
-        const onNowCard = document.createElement("div");
-        onNowCard.className = "dashboard-card";
-        onNowCard.innerHTML = '<div class="card-header"><span>Active Now · ' + sec.rows.filter(r => r.on).length + '</span><span>Turn off all ›</span></div>';
-        const onList = document.createElement("div");
-        onList.className = "rows-list";
-        sec.rows.filter(r => r.on).slice(0, 4).forEach((row, idx) => {
-          onList.appendChild(rowDom(activeSection, idx, row));
-        });
-        if (sec.rows.filter(r => r.on).length === 0) {
-          onList.innerHTML = '<div style="padding: 12px; font-size:12px; color: var(--text-muted);">No features currently active.</div>';
-        }
-        onNowCard.appendChild(onList);
-        cardGrid.appendChild(onNowCard);
-      } else {
-        sec.rows.forEach((row, r) => rowsContainer.appendChild(rowDom(activeSection, r, row)));
-      }
+      sec.rows.forEach((row, rIdx) => {
+        modulesList.appendChild(createModuleRow(activeSection, rIdx, row));
+      });
     }
   }
 }
@@ -484,7 +1066,7 @@ async function pollNow() {
     state = await res.json();
     render();
   } catch (e) {
-    $("status").textContent = "Lost connection to the game — is BONELAB still running?";
+    $("status-text").textContent = "Waiting for BONELAB connection… (Quest Mod Menu Active)";
   }
 }
 pollNow();

@@ -13,22 +13,24 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #030406;
-      --bg-elevated: #080a0e;
-      --glass-rail: rgba(8, 10, 14, 0.94);
-      --glass-main: rgba(5, 6, 9, 0.96);
-      --glass-row: rgba(255, 255, 255, 0.032);
-      --glass-row-hover: rgba(255, 255, 255, 0.075);
-      --glass-active: rgba(255, 255, 255, 0.11);
-      --rim-specular: rgba(255, 255, 255, 0.14);
-      --rim-subtle: rgba(255, 255, 255, 0.07);
-      --divider: rgba(255, 255, 255, 0.065);
-      --text: #f3f6fb;
-      --text-muted: rgba(232, 237, 246, 0.66);
-      --text-quiet: rgba(232, 237, 246, 0.42);
-      --apple-green: #2ec956;
-      --accent: #3884fa;
-      --accent-soft: rgba(56, 132, 250, 0.18);
+      --bg: #07080c;
+      --bg-elevated: #0d0f15;
+      --glass-rail: rgba(14, 17, 24, 0.96);
+      --glass-main: rgba(17, 20, 29, 0.98);
+      --glass-row: rgba(22, 26, 38, 0.88);
+      --glass-row-hover: rgba(30, 36, 52, 0.95);
+      --glass-active: rgba(0, 255, 136, 0.14);
+      --rim-specular: rgba(0, 255, 136, 0.35);
+      --rim-subtle: rgba(255, 255, 255, 0.08);
+      --divider: rgba(255, 255, 255, 0.08);
+      --text: #f8fafc;
+      --text-muted: rgba(232, 237, 246, 0.72);
+      --text-quiet: rgba(232, 237, 246, 0.45);
+      --apple-green: #00ff88;
+      --accent: #00ff88;
+      --accent-glow: rgba(0, 255, 136, 0.4);
+      --accent-soft: rgba(0, 255, 136, 0.16);
+      --accent-hover: #00df77;
       --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -456,153 +458,340 @@
         0 24px 64px -16px rgba(0, 0, 0, 0.72);
     }
 
-    /* Detached Left Sidebar */
+    /* Detached Left Sidebar (Vape V4 & Eazvy Hub style) */
     .vr-rail {
       background: var(--glass-rail);
-      padding: 20px 14px;
+      padding: 16px 12px;
       display: flex;
       flex-direction: column;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      gap: 10px;
     }
     .rail-brand {
-      padding: 4px 10px 14px;
+      padding: 2px 6px 12px;
       border-bottom: 1px solid var(--divider);
-      margin-bottom: 14px;
+      margin-bottom: 2px;
     }
-    .rail-title {
+    .vape-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .vape-logo-text {
       font-family: var(--font-display);
-      font-size: 16.5px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: var(--text);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: #ffffff;
     }
+    .vape-logo-tag {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1.5px solid var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .vape-brand-icons {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vape-mini-icon {
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0.8;
+      transition: opacity 120ms ease, transform 120ms ease;
+    }
+    .vape-mini-icon:hover { opacity: 1; transform: scale(1.1); }
     .rail-subtitle {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-quiet);
-      margin-top: 2px;
+      margin-top: 4px;
     }
     .rail-nav {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
+      flex: 1;
+      overflow-y: auto;
     }
     .nav-item {
       display: flex;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      gap: 10px;
       width: 100%;
-      padding: 10px 12px;
+      padding: 8px 12px;
       border: 1px solid transparent;
-      border-radius: 13px;
+      border-radius: 8px;
       background: transparent;
       color: var(--text-muted);
       font-family: var(--font-body);
-      font-size: 14px;
-      font-weight: 500;
+      font-size: 13.5px;
+      font-weight: 600;
       text-align: left;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 150ms var(--ease-apple), color 150ms var(--ease-apple), border-color 150ms var(--ease-apple);
+      transition: background 120ms var(--ease-apple), color 120ms var(--ease-apple), border-color 120ms var(--ease-apple);
     }
     .nav-item:hover {
       background: var(--glass-row);
       color: var(--text);
     }
     .nav-item.is-active {
-      background: var(--glass-active);
-      border-color: rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      font-weight: 600;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      background: var(--accent-soft);
+      border-color: rgba(0, 255, 136, 0.35);
+      border-left: 3px solid var(--accent);
+      color: var(--accent);
+      box-shadow: inset 0 0 12px rgba(0, 255, 136, 0.08);
     }
-    .nav-item svg {
-      width: 17px;
-      height: 17px;
-      flex-shrink: 0;
-      opacity: 0.88;
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-item-chevron {
+      font-size: 13px;
+      color: var(--text-quiet);
+      transition: transform 140ms ease, color 140ms ease;
+    }
+    .nav-item.is-active .nav-item-chevron, .nav-item:hover .nav-item-chevron {
+      color: var(--accent);
+      transform: translateX(2px);
     }
 
-    /* Main Obsidian Workspace */
+    /* Eazvy Hub User Profile Footer */
+    .rail-user-profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(22, 26, 38, 0.9);
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      margin-top: auto;
+      flex-shrink: 0;
+    }
+    .rail-user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #171d2b;
+      border: 1.5px solid var(--rim-specular);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .rail-user-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .rail-user-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rail-user-sub {
+      font-size: 10.5px;
+      color: var(--text-quiet);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .rail-user-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      box-shadow: 0 0 4px var(--accent);
+    }
+
+    /* Main Obsidian Workspace (Eazvy Hub & Vape V4) */
     .vr-main {
       background: var(--glass-main);
-      padding: 22px 24px 18px;
+      padding: 16px 20px;
       display: flex;
       flex-direction: column;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      gap: 12px;
     }
-    .vr-header {
+    /* Window Bar Row */
+    .window-bar-row {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      padding-bottom: 14px;
+      padding-bottom: 8px;
       border-bottom: 1px solid var(--divider);
-      margin-bottom: 14px;
     }
-    .vr-heading {
-      margin: 0;
+    .window-title-tag {
       font-family: var(--font-display);
-      font-size: 22px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-      line-height: 1.2;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
+    .window-ctrl-buttons {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .win-ctrl-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .win-ctrl-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .win-ctrl-btn.close:hover { background: #ef4444; color: #fff; border-color: transparent; }
+
+    /* Top HUD Stat Cards (from Adopt Me - Eazvy Hub) */
+    .vr-hud-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .vr-hud-card {
+      background: rgba(22, 26, 38, 0.85);
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .vr-hud-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-quiet);
+      letter-spacing: 0.6px;
+    }
+    .vr-hud-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vr-hud-val.accent {
+      color: var(--accent);
+      text-shadow: 0 0 6px var(--accent-glow);
+    }
+
+    /* Section Comment Divider */
+    .vr-section-comment-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .vr-comment-tag {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .vr-comment-tag::before { content: "//"; color: var(--text-quiet); }
+    .vr-comment-tag::after { content: "//"; color: var(--text-quiet); }
+
     .vr-caption {
-      margin: 4px 0 0;
-      font-size: 13px;
+      margin: 2px 0 0;
+      font-size: 12px;
       color: var(--text-muted);
     }
     .vr-version {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-quiet);
       white-space: nowrap;
-      padding-top: 4px;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Control Rows */
+    /* Control Rows (Vape V4 Module Cards) */
     .vr-rows {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
-      min-height: 368px;
+      min-height: 340px;
     }
     .vr-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      min-height: 54px;
-      padding: 9px 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 14px;
+      min-height: 48px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
       background: var(--glass-row);
-      transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple), transform 120ms var(--ease-apple);
+      transition: background 120ms var(--ease-apple), border-color 120ms var(--ease-apple), transform 100ms var(--ease-apple);
     }
     .vr-row.is-interactive {
       cursor: pointer;
     }
     .vr-row.is-interactive:hover {
       background: var(--glass-row-hover);
-      border-color: rgba(255, 255, 255, 0.14);
+      border-color: rgba(0, 255, 136, 0.28);
+    }
+    .vr-row.is-on {
+      background: linear-gradient(90deg, rgba(0, 255, 136, 0.08) 0%, var(--glass-row) 45%);
+      border-color: rgba(0, 255, 136, 0.35);
     }
     .vr-row.is-locked {
-      opacity: 0.62;
+      opacity: 0.5;
     }
     .row-text {
       min-width: 0;
       flex: 1;
     }
     .row-title {
-      font-size: 14.5px;
-      font-weight: 500;
+      font-size: 13.5px;
+      font-weight: 600;
       color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .row-title-badge {
+      font-size: 9px;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: rgba(0, 255, 136, 0.16);
+      color: var(--accent);
+      font-weight: 700;
     }
     .row-detail {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -613,111 +802,114 @@
     .row-control {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
     .state-label {
       font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-quiet);
       font-variant-numeric: tabular-nums;
-      min-width: 44px;
+      min-width: 32px;
       text-align: right;
     }
     .state-label.is-on {
-      color: var(--text);
+      color: var(--accent);
+      font-weight: 700;
     }
 
-    /* Apple Capsule Toggle Switch */
+    /* Vape V4 Toggle Switch */
     .apple-switch {
       position: relative;
-      width: 44px;
-      height: 26px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.16);
+      width: 40px;
+      height: 22px;
+      border-radius: 5px;
+      background: #181a25;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: background 180ms var(--ease-apple), border-color 180ms var(--ease-apple);
+      transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
       flex-shrink: 0;
     }
     .apple-switch.is-on {
-      background: var(--apple-green);
-      border-color: rgba(52, 199, 89, 0.7);
+      background: var(--accent);
+      border-color: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
     }
     .apple-switch-thumb {
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
-      transition: transform 180ms var(--ease-apple);
+      width: 16px;
+      height: 16px;
+      border-radius: 3.5px;
+      background: #64748b;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background 150ms ease;
     }
     .apple-switch.is-on .apple-switch-thumb {
       transform: translateX(18px);
+      background: #0b0c10;
     }
 
-    /* Apple Slider Row */
+    /* Slider Row */
     .slider-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .step-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
       border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.06);
       color: var(--text);
-      font-size: 15px;
+      font-size: 13px;
       line-height: 1;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 140ms var(--ease-apple);
+      transition: background 120ms ease;
     }
-    .step-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .step-btn:hover { background: rgba(255, 255, 255, 0.16); }
     .range-track {
       -webkit-appearance: none;
       appearance: none;
-      width: 132px;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.22);
+      width: 110px;
+      height: 4px;
+      border-radius: 2px;
+      background: #232738;
       outline: none;
       cursor: pointer;
     }
     .range-track::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
       cursor: pointer;
     }
     .range-track::-moz-range-thumb {
-      width: 16px;
-      height: 16px;
+      width: 14px;
+      height: 14px;
       border: 0;
-      border-radius: 50%;
-      background: #ffffff;
-      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      border-radius: 3px;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent-glow);
       cursor: pointer;
     }
 
     .action-pill {
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.09);
-      color: var(--text);
-      font-size: 12.5px;
-      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      background: rgba(0, 255, 136, 0.1);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -1253,13 +1445,13 @@
             <span aria-hidden="true">·</span>
             <span>Left Wrist UI</span>
             <span aria-hidden="true">·</span>
-            <span>Solo &amp; LabFusion</span>
+            <span>Vape V4 &amp; Exploit Engine</span>
             <span aria-hidden="true">·</span>
-            <span>v0.6.0</span>
+            <span>v1.0.2</span>
           </div>
-          <h1>Dark obsidian wrist glass, calibrated to your hand.</h1>
+          <h1>Vape V4 &amp; Roblox Exploit UI Library for BONELAB.</h1>
           <p>
-            Avelis Hub BL anchors directly above your <strong>left wrist</strong> in deep obsidian glass with Solo &amp; Fusion God Mode, Fusion-safe reserve ammo &amp; pouch fill, ragdoll &amp; hand unstuck recovery, strength/vitality multipliers, Quest-optimized Drawing ESP visuals, favorite spawn crates, and lobby spawn rule checks.
+            Avelis Hub BL brings the iconic <strong>Vape V4</strong> menu aesthetic and modern Roblox script hub interface (inspired by Eazvy Hub &amp; Rayfield) to Meta Quest BONELAB. Complete with dark acrylic panels, glowing emerald mint toggles, live HUD telemetry cards, and Quest-optimized Drawing ESP visuals.
           </p>
         </div>
         <div class="hero-actions">
@@ -1271,6 +1463,7 @@
       <div class="spatial-stage" id="spatial-stage">
         <div class="stage-toolbar">
           <div class="stage-hint">
+            <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;background:rgba(0,255,136,0.15);border:1px solid rgba(0,255,136,0.35);color:var(--accent);font-size:11px;font-weight:700;letter-spacing:0.5px;">VAPE V4 STYLE</span>
             <span>Interactive Wrist VR Preview</span>
             <span aria-hidden="true">·</span>
             <span id="stage-wrist-badge">Left Wrist · Right Trigger</span>
@@ -1294,11 +1487,11 @@
         <div class="vr-rig" id="vr-rig">
           <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
             <div class="intro-kicker-row">
-              <span class="intro-kicker">AVELIS HUB BL</span>
-              <span class="vr-version">Quest · 0.6.0</span>
+              <span class="intro-kicker">AVELIS HUB V4</span>
+              <span class="vr-version">Quest · 1.0.2</span>
             </div>
             <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
-            <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub BL · Wrist Command</p>
+            <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub V4 · Exploit UI Engine</p>
             <div class="intro-progress-track">
               <div class="intro-progress-fill" id="intro-progress-fill"></div>
             </div>
@@ -1309,20 +1502,63 @@
 
           <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
             <div class="rail-brand">
-              <div class="rail-title">Avelis Hub BL</div>
-              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v0.6.0</div>
+              <div class="vape-brand-row">
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="vape-logo-text">VAPE</span>
+                  <span class="vape-logo-tag">V4</span>
+                </div>
+                <div class="vape-brand-icons">
+                  <span class="vape-mini-icon" title="Discord Community">💬</span>
+                  <span class="vape-mini-icon" title="Menu Settings">⚙️</span>
+                </div>
+              </div>
+              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v1.0.2</div>
             </div>
             <div class="rail-nav" id="rail-nav"></div>
+            <!-- Eazvy Hub User Profile Footer -->
+            <div class="rail-user-profile">
+              <div class="rail-user-avatar">👤</div>
+              <div class="rail-user-meta">
+                <div class="rail-user-name" id="rail-username">bistmillah</div>
+                <div class="rail-user-sub"><span class="rail-user-dot"></span>Quest Standalone</div>
+              </div>
+            </div>
           </aside>
 
           <section class="glass-pane vr-main" id="vr-main" aria-label="Section controls">
-            <div class="vr-header">
-              <div>
-                <h2 class="vr-heading" id="panel-heading">Player</h2>
-                <p class="vr-caption" id="panel-caption">God mode, rig recovery, stats, avatar swapper and height</p>
+            <!-- Window Title Bar -->
+            <div class="window-bar-row">
+              <div class="window-title-tag">
+                <span>BONELAB - Avelis Hub V4</span>
               </div>
-              <div class="vr-version">Quest · 0.6.0</div>
+              <div class="window-ctrl-buttons">
+                <span class="win-ctrl-btn" title="Minimize">—</span>
+                <span class="win-ctrl-btn close" title="Close">✕</span>
+              </div>
             </div>
+
+            <!-- Adopt Me / Eazvy Hub HUD info cards -->
+            <div class="vr-hud-cards">
+              <div class="vr-hud-card">
+                <div class="vr-hud-label">STATUS:</div>
+                <div class="vr-hud-val accent" id="vr-hud-status-val">Armed · Fusion Guard</div>
+              </div>
+              <div class="vr-hud-card">
+                <div class="vr-hud-label">LABFUSION:</div>
+                <div class="vr-hud-val" id="vr-hud-fusion-val">GWDEVSHT (1/10)</div>
+              </div>
+              <div class="vr-hud-card">
+                <div class="vr-hud-label">ACTIVE MODULES:</div>
+                <div class="vr-hud-val" id="vr-hud-modules-val">0 Running</div>
+              </div>
+            </div>
+
+            <!-- Eazvy Hub style comment tag divider -->
+            <div class="vr-section-comment-bar">
+              <div class="vr-comment-tag" id="panel-heading">// ⚔️ Player Tools //</div>
+              <div class="vr-version" id="vr-version-tag">Quest · 1.0.2</div>
+            </div>
+            <p class="vr-caption" id="panel-caption">God mode, rig recovery, stats, avatar swapper and height</p>
 
             <div class="vr-rows" id="panel-rows"></div>
 
@@ -2600,13 +2836,23 @@
       const section = SECTIONS[state.sectionIndex];
       const l = state.language;
 
+      // Update Eazvy Hub HUD status cards
+      let activeCount = 0;
+      Object.keys(state.settings).forEach(k => {
+        if (typeof state.settings[k] === 'boolean' && state.settings[k]) activeCount++;
+      });
+      const hudStatusEl = document.getElementById('vr-hud-status-val');
+      const hudModulesEl = document.getElementById('vr-hud-modules-val');
+      if (hudStatusEl) hudStatusEl.textContent = activeCount > 0 ? `${activeCount} Modules Active` : 'Armed · Guarded';
+      if (hudModulesEl) hudModulesEl.textContent = `${activeCount} Running`;
+
       railNav.innerHTML = '';
       SECTIONS.forEach((sec, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'nav-item' + (idx === state.sectionIndex ? ' is-active' : '');
         const label = LOCALE.sections[l][idx] || sec.title;
-        btn.innerHTML = `${sec.icon}<span>${label}</span>`;
+        btn.innerHTML = `<div class="nav-item-left"><span style="width:16px;text-align:center;">${sec.icon}</span><span>${label}</span></div><span class="nav-item-chevron">›</span>`;
         btn.addEventListener('click', () => {
           state.sectionIndex = idx;
           state.pageIndex = 0;
@@ -2619,8 +2865,8 @@
 
       const activeQuery = state.searchMode === 'avatars' ? state.avatarQuery : state.searchMode === 'levels' ? state.levelQuery : state.query;
       headingEl.textContent = state.editingSearch
-        ? (state.searchMode === 'avatars' ? 'Search avatars' : state.searchMode === 'levels' ? 'Search levels' : 'Search warehouse')
-        : (LOCALE.sections[l][state.sectionIndex] || section.title);
+        ? (state.searchMode === 'avatars' ? '// 🔍 Search Avatars //' : state.searchMode === 'levels' ? '// 🔍 Search Levels //' : '// 🔍 Search Warehouse //')
+        : `// ${section.icon} ${LOCALE.sections[l][state.sectionIndex] || section.title} //`;
       captionEl.textContent = state.editingSearch
         ? `Point with ${state.settings.leftHanded ? 'left' : 'right'} hand and pull ${triggerText} to type.`
         : section.caption;
@@ -2652,13 +2898,20 @@
         const card = document.createElement('div');
         const detailText = typeof row.detail === 'function' ? row.detail() : (row.detail || '');
         const isInteractive = row.type !== 'locked';
-        card.className = 'vr-row' + (isInteractive ? ' is-interactive' : ' is-locked');
+        const isToggleOn = row.type === 'toggle' && Boolean(state.settings[row.key]);
+        card.className = 'vr-row' + (isInteractive ? ' is-interactive' : ' is-locked') + (isToggleOn ? ' is-on' : '');
 
         const textWrap = document.createElement('div');
         textWrap.className = 'row-text';
         const titleEl = document.createElement('div');
         titleEl.className = 'row-title';
         titleEl.textContent = row.title;
+        if (isToggleOn) {
+          const badge = document.createElement('span');
+          badge.className = 'row-title-badge';
+          badge.textContent = 'ON';
+          titleEl.appendChild(badge);
+        }
         textWrap.appendChild(titleEl);
         if (detailText) {
           const detEl = document.createElement('div');

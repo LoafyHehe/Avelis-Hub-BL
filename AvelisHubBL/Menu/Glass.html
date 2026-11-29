@@ -1,89 +1,178 @@
 <!--
-  Avelis Hub BL — Obsidian Glass HTML Mod Menu
-  ============================================
-  Fully HTML/CSS/JS UI matching professional VR mod menu aesthetics (BONELAB style).
-  This file serves as the definitive HTML design markup for Avelis Hub BL.
+  Avelis Hub BL — Vape V4 & Roblox Exploit UI Theme Markup
+  ========================================================
+  Single source of truth for the Quest in-VR panel layout and colors.
+  Parsed by GlassUi.cs at runtime inside BONELAB.
 -->
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" data-rows-per-page="6">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Avelis Hub BL · Obsidian Glass</title>
+<title>Avelis Hub BL · Vape V4 Exploit Style</title>
 <style>
   :root {
-    --bg: #040509;
-    --blob-1: radial-gradient(circle, rgba(14,58,124,0.38) 0%, transparent 70%);
-    --blob-2: radial-gradient(circle, rgba(16,24,40,0.6) 0%, transparent 70%);
-    --blob-3: radial-gradient(circle, rgba(10,132,255,0.2) 0%, transparent 70%);
-    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-    --glass-border: rgba(255, 255, 255, 0.12);
-    --glass-border-bright: rgba(255, 255, 255, 0.28);
-    --glass-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-    --specular: linear-gradient(120deg, transparent 40%, rgba(255, 255, 255, 0.12) 50%, transparent 60%);
+    --bg: #0b0c10;
+    --blob-1: radial-gradient(circle, rgba(0,255,136,0.2) 0%, transparent 70%);
+    --blob-2: radial-gradient(circle, rgba(17,19,26,0.8) 0%, transparent 70%);
+    --blob-3: radial-gradient(circle, rgba(0,223,119,0.1) 0%, transparent 70%);
+    --glass-bg: linear-gradient(135deg, rgba(20, 23, 33, 0.96), rgba(13, 15, 22, 0.94));
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-border-bright: rgba(0, 255, 136, 0.4);
+    --glass-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --specular: linear-gradient(120deg, transparent 40%, rgba(0, 255, 136, 0.06) 50%, transparent 60%);
     
-    --text-primary: #f4f6fb;
-    --text-muted: rgba(226, 232, 244, 0.65);
-    --text-quiet: rgba(226, 232, 244, 0.4);
+    --layout-rail-center-x: -0.455;
+    --layout-rail-width: 0.275;
+    --layout-panel-height: 0.665;
+    --layout-radius-shell: 0.038;
+    --layout-panel-center-x: 0.155;
+    --layout-panel-width: 0.895;
+
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-quiet: #64748b;
+    --text-accent: #00ff88;
     
-    --accent: #0a84ff;
-    --accent-hover: #2a94ff;
-    --green: #30d158;
-    --red: #ff453a;
+    --accent: #00ff88;
+    --accent-hover: #00df77;
+    --accent-alpha: 0.95;
+    --accent-soft-alpha: 0.22;
+    --accent-nav-alpha: 0.35;
+    --green: #22c55e;
+    --red: #ef4444;
     
-    --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-    --card-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
-    --card-border: rgba(255, 255, 255, 0.09);
+    --rim-glow-tint: #00ff88;
+    --rim-glow-alpha: 0.35;
+    --glass-shell-tint: #0e1017;
+    --glass-shell-alpha: 0.96;
+    --glass-rail-tint: #121520;
+    --glass-rail-alpha: 0.97;
+    --glass-card-tint: #161924;
+    --glass-card-alpha: 0.92;
+    --glass-keyboard-tint: #0e1017;
+    --glass-keyboard-alpha: 0.96;
     
-    --rail-active: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.06));
-    --rail-hover: rgba(255, 255, 255, 0.06);
+    --divider-tint: #232738;
+    --divider-alpha: 0.85;
+    --hover-tint: #1f2333;
+    --hover-alpha: 0.6;
     
-    --switch-track: rgba(255, 255, 255, 0.14);
-    --range-track: rgba(255, 255, 255, 0.2);
-    --input-bg: rgba(0, 0, 0, 0.3);
-    --radius: 24px;
+    --toggle-off-tint: #1c202e;
+    --toggle-off-alpha: 0.9;
+    --toggle-on: #00ff88;
+    --toggle-on-alpha: 0.98;
+    --action-pill-tint: #1a1e2b;
+    --action-pill-alpha: 0.9;
+    --track-tint: #272d3e;
+    --track-alpha: 0.8;
+    --thumb-tint: #ffffff;
+    
+    --specular-angle: 26;
+    --specular-strength: 0.18;
+    --specular-width: 0.36;
+    --specular-secondary: 0.10;
+    --rim-strength: 0.42;
+    --rim-width: 0.045;
+    --specular-card-strength: 0.10;
+    --specular-card-width: 0.30;
+    
+    --card-bg: #161924;
+    --card-hover: #1f2333;
+    --card-border: #232738;
+    --rail-active: rgba(0, 255, 136, 0.14);
+    --rail-hover: rgba(255, 255, 255, 0.05);
+    
+    --switch-track: #181a25;
+    --range-track: #232738;
+    --input-bg: #0d0f15;
+    --radius: 14px;
+  }
+
+  [data-theme="dark"] {
+    --text-primary: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-quiet: #64748b;
+    --text-accent: #00ff88;
+    --accent: #00ff88;
+    --toggle-on: #00ff88;
+    --rim-glow-tint: #00ff88;
   }
 
   [data-theme="light"] {
-    --bg: #e8ecf4;
-    --blob-1: radial-gradient(circle, rgba(160,195,240,0.6) 0%, transparent 70%);
-    --blob-2: radial-gradient(circle, rgba(210,222,245,0.7) 0%, transparent 70%);
-    --blob-3: radial-gradient(circle, rgba(0,122,255,0.12) 0%, transparent 70%);
-    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.8), rgba(240, 245, 252, 0.6));
+    --bg: #e2e8f0;
+    --blob-1: radial-gradient(circle, rgba(16,185,129,0.2) 0%, transparent 70%);
+    --blob-2: radial-gradient(circle, rgba(226,232,240,0.8) 0%, transparent 70%);
+    --blob-3: radial-gradient(circle, rgba(5,150,105,0.12) 0%, transparent 70%);
+    --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(241, 245, 249, 0.9));
     --glass-border: rgba(15, 23, 42, 0.12);
-    --glass-border-bright: rgba(15, 23, 42, 0.25);
-    --glass-shadow: 0 20px 50px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --glass-border-bright: rgba(16, 185, 129, 0.4);
+    --glass-shadow: 0 16px 40px rgba(15, 23, 42, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.9);
     --specular: linear-gradient(120deg, transparent 40%, rgba(255, 255, 255, 0.5) 50%, transparent 60%);
     
     --text-primary: #0f172a;
     --text-muted: #475569;
     --text-quiet: #64748b;
+    --text-accent: #10b981;
     
-    --card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.85), rgba(245, 248, 254, 0.7));
-    --card-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(235, 242, 250, 0.85));
-    --card-border: rgba(15, 23, 42, 0.08);
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --accent-alpha: 0.95;
+    --green: #16a34a;
+    --red: #dc2626;
     
-    --rail-active: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(230, 238, 248, 0.7));
-    --rail-hover: rgba(15, 23, 42, 0.05);
+    --rim-glow-tint: #10b981;
+    --rim-glow-alpha: 0.3;
+    --glass-shell-tint: #ffffff;
+    --glass-shell-alpha: 0.95;
+    --glass-rail-tint: #f8fafc;
+    --glass-rail-alpha: 0.96;
+    --glass-card-tint: #ffffff;
+    --glass-card-alpha: 0.92;
+    --glass-keyboard-tint: #f1f5f9;
+    --glass-keyboard-alpha: 0.95;
     
-    --switch-track: rgba(15, 23, 42, 0.15);
-    --range-track: rgba(15, 23, 42, 0.2);
-    --input-bg: rgba(255, 255, 255, 0.7);
+    --divider-tint: #cbd5e1;
+    --divider-alpha: 0.7;
+    --hover-tint: #e2e8f0;
+    --hover-alpha: 0.6;
+    
+    --toggle-off-tint: #cbd5e1;
+    --toggle-off-alpha: 0.8;
+    --toggle-on: #10b981;
+    --toggle-on-alpha: 0.98;
+    --action-pill-tint: #e2e8f0;
+    --action-pill-alpha: 0.9;
+    --track-tint: #cbd5e1;
+    --track-alpha: 0.8;
+    --thumb-tint: #ffffff;
+    
+    --card-bg: #ffffff;
+    --card-hover: #f1f5f9;
+    --card-border: #cbd5e1;
+    --rail-active: rgba(16, 185, 129, 0.15);
+    --rail-hover: rgba(15, 23, 42, 0.04);
+    
+    --switch-track: #e2e8f0;
+    --range-track: #cbd5e1;
+    --input-bg: #f8fafc;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body { height: 100%; font-family: -apple-system, "SF Pro Display", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text-primary); overflow: hidden; user-select: none; }
-
-  .backdrop { position: fixed; inset: 0; z-index: 0; filter: blur(100px) saturate(140%); opacity: .85; pointer-events: none; }
-  .blob { position: absolute; border-radius: 50%; animation: drift 28s ease-in-out infinite alternate; }
-  .blob.b1 { width: 60vw; height: 60vw; left: -15vw; top: -20vh; background: var(--blob-1); }
-  .blob.b2 { width: 50vw; height: 50vw; right: -12vw; bottom: -18vh; background: var(--blob-2); animation-delay: -9s; }
-  .blob.b3 { width: 35vw; height: 35vw; left: 35vw; top: 38vh; background: var(--blob-3); animation-delay: -18s; }
-  @keyframes drift {
-    0%   { transform: translate(0, 0) scale(1); }
-    50%  { transform: translate(5vw, 4vh) scale(1.1); }
-    100% { transform: translate(-4vw, -4vh) scale(.95); }
+  html, body {
+    height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    overflow: hidden;
+    user-select: none;
   }
+
+  .backdrop { position: fixed; inset: 0; z-index: 0; filter: blur(90px) saturate(140%); opacity: .8; pointer-events: none; }
+  .blob { position: absolute; border-radius: 50%; }
+  .blob.b1 { width: 50vw; height: 50vw; left: -10vw; top: -15vh; background: var(--blob-1); }
+  .blob.b2 { width: 45vw; height: 45vw; right: -10vw; bottom: -15vh; background: var(--blob-2); }
+  .blob.b3 { width: 30vw; height: 30vw; left: 35vw; top: 35vh; background: var(--blob-3); }
 
   .shell {
     position: relative; z-index: 1;
@@ -92,227 +181,145 @@
     height: 100%;
     max-width: 1240px;
     margin: 0 auto;
-    padding: 16px;
-    gap: 12px;
+    padding: 14px;
+    gap: 10px;
   }
 
-  .glass {
-    position: relative;
+  .window-box {
     background: var(--glass-bg);
-    backdrop-filter: blur(30px) saturate(170%);
-    -webkit-backdrop-filter: blur(30px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(160%);
+    -webkit-backdrop-filter: blur(28px) saturate(160%);
     border: 1px solid var(--glass-border);
     border-radius: var(--radius);
     box-shadow: var(--glass-shadow);
     overflow: hidden;
   }
-  .glass::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: var(--specular);
-  }
 
   header.topbar {
-    display: flex; align-items: center; gap: 14px; padding: 14px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 18px;
   }
-  .brand-icon {
-    width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,0.1);
-    border: 1px solid var(--glass-border); display: grid; place-items: center; font-size: 18px;
+  .vape-brand {
+    font-size: 16px; font-weight: 900; letter-spacing: .8px; display: flex; align-items: center; gap: 6px; color: #fff;
   }
-  .search-container {
-    flex: 1; max-width: 380px; position: relative; display: flex; align-items: center;
-  }
-  .search-container input {
-    all: unset; width: 100%; padding: 9px 14px 9px 38px; border-radius: 14px;
-    background: var(--input-bg); border: 1px solid var(--glass-border); font-size: 13.5px;
-    color: var(--text-primary); user-select: text;
-  }
-  .search-container input::placeholder { color: var(--text-quiet); }
-  .search-container input:focus { border-color: var(--accent); }
-  .search-icon { position: absolute; left: 12px; font-size: 14px; color: var(--text-muted); pointer-events: none; }
-  .kbd-badge {
-    position: absolute; right: 10px; font-size: 11px; padding: 2px 6px; border-radius: 6px;
-    background: rgba(255,255,255,0.1); border: 1px solid var(--glass-border); color: var(--text-muted);
+  .vape-badge {
+    font-size: 10px; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--accent);
+    color: var(--accent); background: rgba(0,255,136,0.12); font-weight: 800;
   }
 
-  .top-stats { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
+  .top-stats { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
   .stat-pill {
-    padding: 6px 12px; border-radius: 99px; background: rgba(255,255,255,0.06);
+    padding: 5px 10px; border-radius: 6px; background: rgba(255,255,255,0.05);
     border: 1px solid var(--glass-border); display: flex; align-items: center; gap: 6px;
   }
-  .room-badge {
-    background: rgba(48, 209, 88, 0.15); border-color: rgba(48, 209, 88, 0.4); color: #30d158;
-  }
-  .room-dot { width: 7px; height: 7px; border-radius: 50%; background: #30d158; box-shadow: 0 0 8px #30d158; }
+  .stat-pill.online { color: var(--accent); border-color: rgba(0,255,136,0.3); }
 
   main.grid {
-    display: grid; grid-template-columns: 240px 1fr; gap: 12px; min-height: 0;
+    display: grid; grid-template-columns: 220px 1fr; gap: 10px; min-height: 0;
   }
 
   nav.rail {
-    display: flex; flex-direction: column; gap: 4px; padding: 12px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 3px; padding: 10px; overflow-y: auto;
   }
-  nav.rail button {
-    all: unset; cursor: pointer; display: flex; align-items: center; gap: 12px;
-    padding: 10px 14px; border-radius: 14px; font-size: 13.5px; font-weight: 600; color: var(--text-muted);
-    transition: background .15s, color .15s, transform .1s;
+  .rail-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; transition: all .12s;
   }
-  nav.rail button:hover { background: var(--rail-hover); color: var(--text-primary); }
-  nav.rail button:active { transform: scale(.98); }
-  nav.rail button.active {
-    background: var(--rail-active); color: var(--text-primary);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 14px rgba(0,0,0,0.2);
-  }
-  nav.rail button .nav-icon {
-    width: 28px; height: 28px; border-radius: 9px; background: rgba(255,255,255,0.06);
-    border: 1px solid var(--glass-border); display: grid; place-items: center; font-size: 13px;
-  }
-  nav.rail button.active .nav-icon { background: var(--accent); border-color: transparent; color: #fff; }
+  .rail-item:hover { background: var(--rail-hover); color: var(--text-primary); }
+  .rail-item.active { background: var(--rail-active); color: var(--accent); border-left: 3px solid var(--accent); }
 
   section.panel {
-    display: flex; flex-direction: column; min-height: 0; padding: 20px 24px; gap: 16px;
+    display: flex; flex-direction: column; min-height: 0; padding: 16px 20px; gap: 12px;
   }
-  .panel-header { display: flex; flex-direction: column; gap: 4px; }
-  .panel-header h1 { font-size: 22px; font-weight: 700; letter-spacing: .2px; }
-  .panel-header p { font-size: 12.5px; color: var(--text-muted); max-width: 65ch; line-height: 1.4; }
-
-  .room-banner {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 18px; border-radius: 16px; background: var(--card-bg); border: 1px solid var(--card-border);
+  .panel-comment {
+    font-family: monospace; font-size: 13px; font-weight: 700; color: var(--accent);
   }
-  .room-info { display: flex; align-items: center; gap: 10px; }
-  .room-info .title { font-weight: 700; font-size: 14.5px; }
-  .room-info .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
-  .banner-btns { display: flex; gap: 8px; }
+  .panel-comment::before { content: "// "; color: var(--text-quiet); }
+  .panel-comment::after { content: " //"; color: var(--text-quiet); }
 
   .content-scroll {
-    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-right: 4px; min-height: 0;
+    flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0;
   }
-  .content-scroll::-webkit-scrollbar { width: 6px; }
-  .content-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 99px; }
-
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-  .dashboard-card {
-    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 18px;
-    padding: 16px; display: flex; flex-direction: column; gap: 10px;
-    transition: background .15s, border-color .15s;
+  .module-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; border-radius: 8px; background: var(--card-bg); border: 1px solid var(--card-border);
   }
-  .dashboard-card:hover { background: var(--card-hover); border-color: var(--glass-border-bright); }
-  .card-header { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; }
+  .module-row:hover { background: var(--card-hover); border-color: var(--glass-border-bright); }
 
-  .rows-list { display: flex; flex-direction: column; gap: 8px; }
-  .row {
-    display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px;
-    background: var(--card-bg); border: 1px solid var(--card-border);
-    transition: background .15s, border-color .15s;
+  .vape-toggle {
+    width: 40px; height: 22px; border-radius: 5px; background: var(--switch-track);
+    position: relative; border: 1px solid var(--glass-border); cursor: pointer;
   }
-  .row:hover { background: var(--card-hover); border-color: var(--glass-border-bright); }
-  .row.locked { opacity: .45; pointer-events: none; }
-  .row .label { flex: 1; min-width: 0; }
-  .row .label .t { font-size: 14.5px; font-weight: 600; color: var(--text-primary); }
-  .row .label .d { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-  .switch { position: relative; width: 46px; height: 26px; flex: 0 0 46px; cursor: pointer; }
-  .switch input { display: none; }
-  .switch .track { position: absolute; inset: 0; border-radius: 999px; background: var(--switch-track); border: 1px solid var(--glass-border); transition: background .2s; }
-  .switch .thumb { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); transition: left .2s cubic-bezier(.3,.9,.4,1.2); }
-  .switch input:checked + .track { background: var(--green); border-color: transparent; }
-  .switch input:checked ~ .thumb { left: 23px; }
-
-  .slider { display: flex; align-items: center; gap: 12px; flex: 0 0 220px; }
-  .slider input[type=range] { flex: 1; appearance: none; -webkit-appearance: none; height: 5px; border-radius: 99px; background: var(--range-track); outline: none; }
-  .slider input[type=range]::-webkit-slider-thumb {
-    appearance: none; -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
-    background: radial-gradient(circle at 32% 30%, #ffffff, #c9d4e4);
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 #fff; cursor: pointer;
+  .vape-toggle.on { background: var(--accent); border-color: transparent; }
+  .vape-toggle .thumb {
+    position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 3px;
+    background: #fff; transition: transform .15s;
   }
-  .slider .num { width: 46px; text-align: right; font-size: 12.5px; color: var(--text-primary); font-weight: 600; font-variant-numeric: tabular-nums; }
-
-  .btn {
-    all: unset; cursor: pointer; padding: 8px 16px; border-radius: 999px;
-    font-size: 12.5px; font-weight: 700; color: var(--text-primary);
-    background: rgba(255,255,255,0.08); border: 1px solid var(--glass-border);
-    transition: transform .12s, background .15s; white-space: nowrap; text-align: center;
-  }
-  .btn:hover { background: rgba(255,255,255,0.16); }
-  .btn:active { transform: scale(.96); }
-  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
-  .btn.primary:hover { background: var(--accent-hover); }
+  .vape-toggle.on .thumb { transform: translateX(18px); background: #0b0c10; }
 
   footer.bottombar {
-    display: flex; align-items: center; gap: 14px; padding: 12px 22px; font-size: 12.5px;
-  }
-  .status-text { color: var(--text-muted); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .flash { animation: flash .5s; }
-  @keyframes flash { 0% { background: rgba(10,132,255,0.25); } 100% { background: transparent; } }
-
-  @media (max-width: 768px) {
-    main.grid { grid-template-columns: 1fr; }
-    nav.rail { flex-direction: row; overflow-x: auto; padding: 8px; }
-    nav.rail button { flex: 0 0 auto; }
-    .slider { flex: 0 0 160px; }
+    display: flex; align-items: center; justify-content: space-between; padding: 8px 16px; font-size: 11.5px;
   }
 </style>
 </head>
 <body>
 <div class="backdrop"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
 <div class="shell">
-  <header class="topbar glass">
-    <div class="brand-icon">🥽</div>
-    <div class="search-container">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="global-search" placeholder="Search features..." />
-      <span class="kbd-badge">Ctrl F</span>
-    </div>
-    <div class="spacer" style="flex:1"></div>
+  <header class="topbar window-box">
+    <div class="vape-brand">AVELIS <span class="vape-badge">V4</span></div>
     <div class="top-stats">
-      <div class="stat-pill" id="fps-stat">142 fps</div>
-      <div class="stat-pill" id="timer-stat">⏱ 11m</div>
-      <div class="stat-pill room-badge">
-        <div class="room-dot"></div>
-        <span id="room-name">GWDEVSHT 1</span>
-      </div>
-      <button class="btn" id="theme-btn" type="button">Theme</button>
+      <div class="stat-pill online">● GWDEVSHT 1</div>
+      <div class="stat-pill">144 FPS</div>
+      <div class="stat-pill">Quest Standalone</div>
     </div>
   </header>
 
   <main class="grid">
-    <nav class="rail glass" id="rail"></nav>
+    <nav class="rail window-box">
+      <div class="rail-item active"><span>⚔️ Combat</span><span>›</span></div>
+      <div class="rail-item"><span>⚡ Fusion</span><span>›</span></div>
+      <div class="rail-item"><span>👁️ Render</span><span>›</span></div>
+      <div class="rail-item"><span>🔫 Weapons</span><span>›</span></div>
+      <div class="rail-item"><span>📦 Spawning</span><span>›</span></div>
+      <div class="rail-item"><span>🌐 World</span><span>›</span></div>
+      <div style="padding: 8px 6px 2px; font-size: 10px; font-weight:700; color:var(--text-quiet); letter-spacing:.8px;">MISC</div>
+      <div class="rail-item"><span>👥 Friends</span><span>›</span></div>
+      <div class="rail-item"><span>🛡️ Defense</span><span>›</span></div>
+      <div class="rail-item"><span>⚙️ Settings</span><span>›</span></div>
+    </nav>
 
-    <section class="panel glass">
-      <div class="panel-header">
-        <h1 id="section-title">Dashboard</h1>
-        <p id="section-desc">Avelis Hub BL · Frosted obsidian glass mod menu.</p>
-      </div>
-
-      <div class="room-banner" id="room-banner">
-        <div class="room-info">
+    <section class="panel window-box">
+      <div class="panel-comment">⚔️ Combat &amp; Recovery</div>
+      <div class="content-scroll">
+        <div class="module-row">
           <div>
-            <div class="title" id="banner-room-title">In room GWDEVSHT</div>
-            <div class="sub" id="banner-room-sub">BONELAB · Private · 1/10 players</div>
+            <div style="font-weight:600; font-size:13.5px;">God Mode</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Prevents damage and restores health continuously</div>
           </div>
+          <div class="vape-toggle on"><div class="thumb"></div></div>
         </div>
-        <div class="banner-btns">
-          <button class="btn" onclick="activeSection=1; render();">Players</button>
-          <button class="btn" onclick="activeSection=0; render();">Room</button>
+        <div class="module-row">
+          <div>
+            <div style="font-weight:600; font-size:13.5px;">Drawing ESP</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Quest-optimized wallhack boxes, tracers and health bars</div>
+          </div>
+          <div class="vape-toggle on"><div class="thumb"></div></div>
         </div>
-      </div>
-
-      <div class="content-scroll" id="content-scroll">
-        <div class="card-grid" id="card-grid"></div>
-        <div class="rows-list" id="rows"></div>
+        <div class="module-row">
+          <div>
+            <div style="font-weight:600; font-size:13.5px;">Rig Recovery</div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">Instantly stand up from ragdoll or unfreeze stuck joints</div>
+          </div>
+          <button style="all:unset; padding:5px 12px; background:var(--accent); color:#0b0c10; font-weight:700; font-size:11.5px; border-radius:5px; cursor:pointer;">Execute</button>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="bottombar glass">
-    <div class="status-text" id="status">Ready.</div>
-    <div style="font-size:11.5px; color: var(--text-quiet);">Avelis Hub BL · Obsidian Glass Engine</div>
+  <footer class="bottombar window-box">
+    <div style="color:var(--text-muted);">Avelis Hub BL · Vape V4 &amp; Exploit UI Design Engine</div>
+    <div style="color:var(--text-quiet);">v1.0.2</div>
   </footer>
 </div>
-
-<script>
-const sectionIcons = ["🏠", "👤", "🎯", "📦", "🏃", "🌍", "👥", "👁️", "⚡", "⚙️"];
-// Glass.html serves as both the design markup and full UI template for Avelis Hub BL.
-</script>
 </body>
 </html>
