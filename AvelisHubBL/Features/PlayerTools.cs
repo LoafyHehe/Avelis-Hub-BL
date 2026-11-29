@@ -20,6 +20,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private readonly Func<object?, object>? getRightHand = GameApi.Read<object>(typeof(Player), "RightHand");
     private readonly List<Collider> disabledColliders = new();
     private readonly List<Rigidbody> frozenBodies = new();
+    private readonly List<Rigidbody> gravityDisabledBodies = new();
 
     private Func<object?, object>? getHealth, getAvatar, getAttached, getGrounder, getTorso;
     private Func<object?, Rigidbody>? getPelvis;
@@ -45,7 +46,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private float previousStrengthUp, previousStrengthLow, previousVitality;
     private float appliedStrengthMult = 1f, appliedVitalityMult = 1f;
     private float nextStatsRefreshAt;
-    private bool strengthDirty, jumped, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden;
+    private bool strengthDirty, jumped, flightApplied, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden;
     private Vector3? savedPosition;
     private float savedHeight = 1.65f;
     private Vector3? leftClimbAnchor, rightClimbAnchor;
@@ -135,7 +136,10 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         triggerDown = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButtonDown"));
         triggerHeld = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButton"));
         indexCurl = GameApi.Call<float>(GameApi.Method(controller, "GetIndexCurl"));
-        stick = GameApi.Call<Vector2>(GameApi.Method(controller, "GetThumbStickAxis"));
+        stick = GameApi.Call<Vector2>(GameApi.Method(controller, "GetThumbStickAxis"))
+            ?? GameApi.Call<Vector2>(GameApi.Method(controller, "GetThumbStick"))
+            ?? GameApi.Read<Vector2>(controller, "ThumbStickAxis")
+            ?? GameApi.Read<Vector2>(controller, "thumbstick");
         hapticAction = GameApi.Method(controller, "HapticAction", typeof(float), typeof(float), typeof(float), typeof(float));
 
         alive = GameApi.Read<bool>(healthType, "alive");
@@ -342,14 +346,33 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             var pelvis = Pelvis();
             if (head == null || pelvis == null || pelvis.isKinematic)
                 return;
-            var horizontal = menuOpen ? Vector2.zero : ReadStick(getLeft);
-            var vertical = menuOpen ? 0f : ReadStick(getRight).y;
-            if (Mathf.Abs(vertical) < .18f) vertical = 0f;
-            if (horizontal.sqrMagnitude < .035f) horizontal = Vector2.zero;
-            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-            var side = Vector3.Cross(Vector3.up, forward);
+            var horizontal = ReadStick(getLeft);
+            var vertical = ReadStick(getRight).y;
+            if (Mathf.Abs(vertical) < .15f) vertical = 0f;
+            if (horizontal.sqrMagnitude < .03f) horizontal = Vector2.zero;
+
+            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < .001f)
+                forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
+            if (forward.sqrMagnitude < .001f)
+                forward = Vector3.forward;
+            forward.Normalize();
+
+            var side = Vector3.Cross(Vector3.up, forward).normalized;
             var desired = Vector3.ClampMagnitude(forward * horizontal.y + side * horizontal.x + Vector3.up * vertical, 1f) * settings.FlySpeed.Value;
-            pelvis.AddForce(desired - pelvis.velocity, ForceMode.VelocityChange);
+            var delta = desired - pelvis.velocity;
+
+            pelvis.WakeUp();
+            pelvis.velocity = desired;
+            pelvis.angularVelocity = Vector3.zero;
+
+            for (var i = 0; i < gravityDisabledBodies.Count; i++)
+            {
+                var rb = gravityDisabledBodies[i];
+                if (rb == null || rb.isKinematic || ReferenceEquals(rb, pelvis)) continue;
+                rb.velocity = desired;
+                rb.angularVelocity = Vector3.zero;
+            }
         }
         else if (jump && settings.Jump.Value > 1f)
         {
@@ -746,11 +769,13 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
     private void UpdatePhysicsModes()
     {
-        if (settings.Noclip.On || settings.Freeze.On)
+        var wantFlight = settings.Flight.On || settings.Noclip.On;
+        if (wantFlight || settings.Freeze.On)
         {
             var avatar = getAvatar?.Invoke(rig);
             if (!SameObject(collisionAvatar, avatar))
             {
+                RestoreGravity();
                 RestoreColliders();
                 RestoreBodies();
                 collisionAvatar = avatar;
@@ -759,12 +784,28 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         else
             collisionAvatar = null;
 
+        if (wantFlight != flightApplied)
+        {
+            RestoreGravity();
+            flightApplied = wantFlight;
+            if (flightApplied && physicsRig != null)
+            {
+                foreach (var body in physicsRig.GetComponentsInChildren<Rigidbody>(true))
+                {
+                    if (body != null && body.useGravity)
+                    {
+                        gravityDisabledBodies.Add(body);
+                        body.useGravity = false;
+                    }
+                }
+            }
+        }
         if (settings.Noclip.On != noclipApplied)
         {
             RestoreColliders();
             noclipApplied = settings.Noclip.On;
-            if (noclipApplied)
-                foreach (var collider in physicsRig!.GetComponentsInChildren<Collider>(true))
+            if (noclipApplied && physicsRig != null)
+                foreach (var collider in physicsRig.GetComponentsInChildren<Collider>(true))
                     if (collider != null && collider.enabled && !collider.isTrigger)
                     {
                         disabledColliders.Add(collider);
@@ -775,8 +816,8 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         {
             RestoreBodies();
             freezeApplied = settings.Freeze.On;
-            if (freezeApplied)
-                foreach (var body in physicsRig!.GetComponentsInChildren<Rigidbody>(true))
+            if (freezeApplied && physicsRig != null)
+                foreach (var body in physicsRig.GetComponentsInChildren<Rigidbody>(true))
                     if (body != null && !body.isKinematic)
                     {
                         frozenBodies.Add(body);
@@ -905,6 +946,15 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         strengthDirty = false;
     }
 
+    private void RestoreGravity()
+    {
+        foreach (var body in gravityDisabledBodies)
+            if (body != null)
+                body.useGravity = true;
+        gravityDisabledBodies.Clear();
+        flightApplied = false;
+    }
+
     private void RestoreColliders()
     {
         foreach (var collider in disabledColliders)
@@ -927,6 +977,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     {
         RestoreHealth();
         RestoreAvatarStats();
+        RestoreGravity();
         RestoreColliders();
         RestoreBodies();
         collisionAvatar = null;
