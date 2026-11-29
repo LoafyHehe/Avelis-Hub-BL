@@ -597,17 +597,25 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         var requestEpoch = epoch;
         var requestNpcEpoch = npcEpoch;
 
+        string lagAction = "";
+        if (positions.Length > 20 && fusion.IsNetworked())
+        {
+            var leaveMsg = fusion.LeaveServer();
+            var clearMsg = DeleteEverything();
+            lagAction = $" (>20 spawned: {leaveMsg} & {clearMsg})";
+        }
+
         if (positions.Length == 1)
         {
             if (SpawnOne(crate, entry, positions[0], rotation, snapFloor, requestEpoch, requestNpcEpoch, out var networked, out var error))
-                return FormatSpawnSummary(crate, networked ? 1 : 0, networked ? 0 : 1, null);
+                return FormatSpawnSummary(crate, networked ? 1 : 0, networked ? 0 : 1, null) + lagAction;
             return error ?? "Spawn failed.";
         }
 
         foreach (var pos in positions)
             spawnQueue.Enqueue(new QueuedSpawn(crate, entry, pos, rotation, snapFloor, requestEpoch, requestNpcEpoch));
         nextQueuedSpawnAt = 0f;
-        return $"Queued {positions.Length} × {crate.Title} (paced spawn).";
+        return $"Queued {positions.Length} × {crate.Title} (paced spawn).{lagAction}";
     }
 
     private object? ResolveSpawnable(Crate crate) => fusion.CreateSpawnable(crate.Barcode) ?? RegisterCrate(crate);

@@ -240,14 +240,14 @@ internal sealed class HubMenu
                     ? spawn.SpawnAt(target.Position, target.Rotation, 1)
                     : (fusion.IsNetworked() ? "No remote Fusion player found." : "Join a Fusion session first."),
                     () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
-                Do("Mass spawn on player (8×)", () => fusion.CurrentTarget() is { } target
-                    ? spawn.SpawnAt(target.Position, target.Rotation, 8)
+                Do("Mass spawn on player (custom count)", () => fusion.CurrentTarget() is { } target
+                    ? spawn.SpawnAt(target.Position, target.Rotation, (int)settings.SpawnCount.Value)
                     : (fusion.IsNetworked() ? "No remote Fusion player found." : "Join a Fusion session first."),
-                    () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
-                Do("Spawn ring on player (8×)", () => fusion.CurrentTarget() is { } target
-                    ? spawn.SpawnRingAt(target.Position, target.Rotation, 8)
+                    () => spawn.CanSpawn, value: () => $"{spawn.SelectedCrate} ({(int)settings.SpawnCount.Value}x)"),
+                Do("Spawn ring on player (custom count)", () => fusion.CurrentTarget() is { } target
+                    ? spawn.SpawnRingAt(target.Position, target.Rotation, (int)settings.SpawnCount.Value)
                     : (fusion.IsNetworked() ? "No remote Fusion player found." : "Join a Fusion session first."),
-                    () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
+                    () => spawn.CanSpawn, value: () => $"{spawn.SelectedCrate} ({(int)settings.SpawnCount.Value}x)"),
                 Do("Fusion SlowMo pulse", fusion.PulseSlowMo, () => fusion.IsNetworked() && fusion.CanSlowMoPulse, gameplay: false),
                 Do("Despawn my Fusion spawns", fusion.DespawnMySpawns, () => fusion.IsNetworked() && fusion.CanNetworkDespawn, gameplay: false),
                 Do("Despawn all Fusion props (Host)", fusion.DespawnAllProps, () => fusion.IsNetworked() && fusion.CanDespawnAll && fusion.IsLocalHost(), gameplay: false),
