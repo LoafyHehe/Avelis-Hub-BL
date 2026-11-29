@@ -13,12 +13,17 @@ internal sealed class HubSettings
 
     internal Setting God = null!, Reserve = null!, Magazine = null!, Recoil = null!, Freeze = null!, Jump = null!, Speed = null!,
         Strength = null!, Vitality = null!, Flight = null!, FlySpeed = null!, Noclip = null!, Teleport = null!, Gravity = null!, TimeScale = null!,
-        Damage = null!, FireRate = null!, Reload = null!, SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
+        Damage = null!, FireRate = null!, Reload = null!, MuzzleVelocity = null!, FullAuto = null!, ClimbAnySurface = null!, DevToolsUnlocked = null!,
+        SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
         SpawnFloor = null!, ObjectScale = null!, ObjectYaw = null!, CustomHeight = null!, AvatarHeight = null!;
 
     internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!,
         EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspNames = null!, EspHealth = null!,
-        EspToolsDistance = null!, EspRange = null!, EspTheme = null!;
+        EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
+
+    private readonly MelonPreferences_Entry<string>[] loadoutEntries = new MelonPreferences_Entry<string>[5];
+    private readonly MelonPreferences_Entry<string>[] presetEntries = new MelonPreferences_Entry<string>[4];
+    private readonly MelonPreferences_Entry<string> recentSpawnsEntry;
 
     internal HubSettings()
     {
@@ -39,7 +44,11 @@ internal sealed class HubSettings
         TimeScale = Number("TimeScale", 1f, .25f, 1.5f, .25f);
         Damage = Number("DamageMultiplier", 1f, .25f, 4f, .25f);
         FireRate = Number("FireRateMultiplier", 1f, 1f, 3f, .25f);
+        MuzzleVelocity = Number("MuzzleVelocityMultiplier", 1f, .5f, 5f, .25f);
+        FullAuto = Toggle("FullAuto");
         Reload = Toggle("AutoRefill");
+        ClimbAnySurface = Toggle("ClimbAnySurface");
+        DevToolsUnlocked = Toggle("DevToolsUnlocked");
         SpawnDistance = Number("SpawnDistance", 2f, 1f, 10f, .5f);
         SpawnCount = Number("SpawnCount", 1f, 1f, 20f, 1f);
         SpawnYaw = Number("SpawnYaw", 0f, -180f, 180f, 15f);
@@ -65,9 +74,47 @@ internal sealed class HubSettings
         EspToolsDistance = PreferenceToggle("EspToolsDistance", 1f);
         EspRange = PreferenceNumber("EspRange", 80f, 15f, 150f, 5f);
         EspTheme = PreferenceNumber("EspTheme", 0f, 0f, 4f, 1f);
+        StatsOverlay = PreferenceToggle("StatsOverlay", 0f);
 
         favoriteBarcodesEntry = category.CreateEntry("FavoriteSpawnBarcodes", "");
+        for (var i = 0; i < 5; i++)
+            loadoutEntries[i] = category.CreateEntry($"Loadout_{i + 1}", "");
+        for (var i = 0; i < 4; i++)
+            presetEntries[i] = category.CreateEntry($"SpawnPreset_{i + 1}", "");
+        recentSpawnsEntry = category.CreateEntry("RecentSpawns", "");
         LoadFavorites();
+    }
+
+    internal string GetLoadout(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 4);
+        return loadoutEntries[idx].Value ?? "";
+    }
+
+    internal void SetLoadout(int slot, string data)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 4);
+        loadoutEntries[idx].Value = data ?? "";
+        Save();
+    }
+
+    internal string GetPreset(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 3);
+        return presetEntries[idx].Value ?? "";
+    }
+
+    internal void SetPreset(int slot, string data)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 3);
+        presetEntries[idx].Value = data ?? "";
+        Save();
+    }
+
+    internal string RecentSpawnsRaw
+    {
+        get => recentSpawnsEntry.Value ?? "";
+        set { recentSpawnsEntry.Value = value ?? ""; Save(); }
     }
 
     internal bool IsFavorite(string barcode) => !string.IsNullOrWhiteSpace(barcode) && favoriteBarcodes.Contains(barcode);

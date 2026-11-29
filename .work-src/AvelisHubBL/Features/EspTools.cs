@@ -65,11 +65,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private Material? fillMat, shadowMat, accentMat, hostAccentMat, hpBgMat, hpGreenMat, hpYellowMat, hpRedMat;
     private Material? chamPlayerMat, chamHostMat;
     private bool built, initFailed, anyVisible, chamsApplied, chamsDisabled, loggedFirstActive;
-    private float nextSlowRefresh;
+    private float nextSlowRefresh, smoothedFps = 90f, nextStatsUpdate;
     private int appliedTheme = -1;
+    private GameObject? statsRoot;
+    private TextMesh? statsText;
 
     internal void Update(bool allowed)
     {
+        var head = player.Head;
+        if (GameApi.Alive(head))
+            UpdateStatsOverlay(head!);
+
         if (!allowed || !settings.EspEnabled.On || !fusion.IsNetworked())
         {
             if (anyVisible) HideAllSlots();
@@ -77,7 +83,6 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             return;
         }
 
-        var head = player.Head;
         if (!GameApi.Alive(head))
         {
             if (anyVisible) HideAllSlots();
@@ -574,6 +579,51 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         mesh.triangles = new Il2CppStructArray<int>(new[] { 0, 1, 2, 0, 2, 3 });
         mesh.RecalculateBounds();
         return mesh;
+    }
+
+    private void UpdateStatsOverlay(Transform head)
+    {
+        if (!settings.StatsOverlay.On)
+        {
+            if (statsRoot != null && statsRoot.activeSelf) statsRoot.SetActive(false);
+            return;
+        }
+
+        var dt = Time.unscaledDeltaTime;
+        if (dt > 0.0001f)
+            smoothedFps = Mathf.Lerp(smoothedFps, 1f / dt, 0.05f);
+
+        if (statsRoot == null)
+        {
+            statsRoot = new GameObject("Avelis_StatsOverlay");
+            assets.Add(statsRoot);
+            statsText = statsRoot.AddComponent<TextMesh>();
+            statsText.fontSize = 28;
+            statsText.characterSize = .0035f;
+            statsText.alignment = TextAlignment.Right;
+            statsText.anchor = TextAnchor.UpperRight;
+            statsText.color = new Color(.45f, .85f, 1f, .95f);
+            var mr = statsRoot.GetComponent<MeshRenderer>();
+            if (mr != null) mr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+        }
+
+        if (!statsRoot.activeSelf) statsRoot.SetActive(true);
+
+        if (Time.unscaledTime >= nextStatsUpdate)
+        {
+            nextStatsUpdate = Time.unscaledTime + .25f;
+            var ping = fusion.GetPing();
+            var players = fusion.PlayerCount;
+            var entities = fusion.TrackedNetworkSpawnCount;
+            var pingStr = fusion.IsNetworked() ? $"{ping}ms" : "Solo";
+            statsText!.text = $"{Mathf.RoundToInt(smoothedFps)} FPS · {pingStr} · {players}P · {entities}E";
+        }
+
+        var fwd = head.forward;
+        var rgt = head.right;
+        var up = head.up;
+        var pos = head.position + fwd * 1.0f + rgt * 0.42f - up * 0.28f;
+        statsRoot.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(head.position - pos));
     }
 
     public void Dispose()

@@ -48,13 +48,16 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private bool strengthDirty, jumped, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden;
     private Vector3? savedPosition;
     private float savedHeight = 1.65f;
+    private Vector3? leftClimbAnchor, rightClimbAnchor;
+    private Vector3 lastLeftHandPos, lastRightHandPos, climbVelocity;
+    private readonly Dictionary<int, (Vector3 Position, float Height, GameObject? Beacon)> savedCheckpoints = new();
     private static PlayerTools? active;
 
     internal bool CanJump { get; private set; }
     internal bool CanInput => buttonA != null && buttonB != null && (triggerDown != null || triggerHeld != null || indexCurl != null);
     internal bool CanFly => stick != null && getPelvis != null;
     internal bool CanTeleport => teleport != null && createTransform != null && remapRigs != null && pressure != null;
-    internal bool CanGod => (invincible != null && writeHealthMode != null && readHealthMode != null) || HasDamageGuard;
+    internal bool CanGod => (invincible != null && writeHealthMode != null) || HasDamageGuard || CanHeal || fusion.CanMortalityOverride;
     internal bool HasDamageGuard { get; private set; }
     internal bool CanHeal => getHealth != null && maxHealth != null && writeHealth != null;
     internal bool CanSpeed => readSpeed != null && writeSpeed != null && getAvatar != null;
@@ -354,6 +357,11 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             if (pelvis != null && !pelvis.isKinematic)
                 pelvis.AddForce(Vector3.up * (settings.Jump.Value - 1f) * 2.5f, ForceMode.VelocityChange);
         }
+
+        if (settings.ClimbAnySurface.On && !settings.Flight.On && !settings.Noclip.On)
+        {
+            UpdateClimbAnySurface();
+        }
     }
 
     private static void OnJump(object __instance)
@@ -520,7 +528,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         return actions > 0 ? "Hands detached and rig posture reset." : "No hand reset action available.";
     }
 
-    internal string SaveCheckpoint()
+    internal string SaveCheckpoint(int slot = 1, bool dropBeacon = true)
     {
         var head = Head;
         if (physicsRig == null || head == null || pressure == null)
@@ -528,16 +536,132 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         var cop = pressure(physicsRig);
         if (cop == null)
             return "Center of pressure unavailable.";
-        savedPosition = cop.position + Vector3.up * .04f;
-        savedHeight = Mathf.Clamp(head.position.y - cop.position.y, .95f, 2.2f);
-        return $"Saved position ({savedPosition.Value.x:0.0}, {savedPosition.Value.y:0.0}, {savedPosition.Value.z:0.0}).";
+        var pos = cop.position + Vector3.up * .04f;
+        var height = Mathf.Clamp(head.position.y - cop.position.y, .95f, 2.2f);
+        savedPosition = pos;
+        savedHeight = height;
+
+        GameObject? beacon = null;
+        if (dropBeacon)
+        {
+            if (savedCheckpoints.TryGetValue(slot, out var existing) && existing.Beacon != null)
+                UnityEngine.Object.Destroy(existing.Beacon);
+
+            beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            beacon.name = $"Avelis_Checkpoint_{slot}";
+            beacon.transform.position = pos;
+            beacon.transform.localScale = new Vector3(.30f, .035f, .30f);
+            if (beacon.GetComponent<Collider>() is { } col) col.enabled = false;
+            if (beacon.GetComponent<MeshRenderer>() is { } mr)
+            {
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default"));
+                mat.color = new Color(.22f, .85f, 1f, .92f);
+                mr.material = mat;
+            }
+        }
+
+        savedCheckpoints[slot] = (pos, height, beacon);
+        return $"Saved checkpoint #{slot} ({pos.x:0.0}, {pos.y:0.0}, {pos.z:0.0}){(dropBeacon ? " [marker dropped]" : "")}.";
     }
 
-    internal string ReturnToSavedPosition()
+    internal string ReturnToSavedPosition() => ReturnToCheckpoint(1);
+
+    internal string ReturnToCheckpoint(int slot = 1)
     {
-        if (!savedPosition.HasValue)
-            return "Save a position first.";
-        return TeleportTo(savedPosition.Value, savedHeight);
+        if (savedCheckpoints.TryGetValue(slot, out var cp))
+            return TeleportTo(cp.Position, cp.Height);
+        if (savedPosition.HasValue)
+            return TeleportTo(savedPosition.Value, savedHeight);
+        return $"No checkpoint saved in slot #{slot}.";
+    }
+
+    internal string ClearCheckpointMarkers()
+    {
+        var count = 0;
+        foreach (var cp in savedCheckpoints.Values)
+        {
+            if (cp.Beacon != null)
+            {
+                UnityEngine.Object.Destroy(cp.Beacon);
+                count++;
+            }
+        }
+        savedCheckpoints.Clear();
+        savedPosition = null;
+        return $"Cleared {count} checkpoint marker(s).";
+    }
+
+    private float ReadCurl(Func<object?, object>? getter)
+    {
+        var controller = getter?.Invoke(null);
+        return GameApi.Alive(controller) && indexCurl != null ? indexCurl(controller) : 0f;
+    }
+
+    private void UpdateClimbAnySurface()
+    {
+        var pelvis = Pelvis();
+        if (pelvis == null || pelvis.isKinematic) return;
+
+        var leftWrist = LeftWrist;
+        var rightWrist = RightWrist;
+        var lCurl = ReadCurl(getLeft);
+        var rCurl = ReadCurl(getRight);
+
+        var lGrip = lCurl >= .50f || ReadButton(getLeft, triggerHeld);
+        var rGrip = rCurl >= .50f || ReadButton(getRight, triggerHeld);
+
+        var climbed = false;
+        var handDeltaTotal = Vector3.zero;
+
+        if (leftWrist != null)
+        {
+            var touching = Physics.CheckSphere(leftWrist.position, .25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (lGrip && touching)
+            {
+                if (!leftClimbAnchor.HasValue)
+                    leftClimbAnchor = leftWrist.position;
+                var delta = leftClimbAnchor.Value - leftWrist.position;
+                handDeltaTotal += delta;
+                leftClimbAnchor = leftWrist.position;
+                climbed = true;
+            }
+            else
+            {
+                leftClimbAnchor = null;
+            }
+            lastLeftHandPos = leftWrist.position;
+        }
+
+        if (rightWrist != null)
+        {
+            var touching = Physics.CheckSphere(rightWrist.position, .25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (rGrip && touching)
+            {
+                if (!rightClimbAnchor.HasValue)
+                    rightClimbAnchor = rightWrist.position;
+                var delta = rightClimbAnchor.Value - rightWrist.position;
+                handDeltaTotal += delta;
+                rightClimbAnchor = rightWrist.position;
+                climbed = true;
+            }
+            else
+            {
+                rightClimbAnchor = null;
+            }
+            lastRightHandPos = rightWrist.position;
+        }
+
+        if (climbed && handDeltaTotal.sqrMagnitude > 0.00001f)
+        {
+            pelvis.position += handDeltaTotal;
+            pelvis.velocity = Vector3.zero;
+            climbVelocity = handDeltaTotal / Time.fixedDeltaTime;
+        }
+        else if (!climbed && climbVelocity.sqrMagnitude > 0.4f)
+        {
+            pelvis.AddForce(Vector3.ClampMagnitude(climbVelocity, 8f), ForceMode.VelocityChange);
+            climbVelocity = Vector3.zero;
+        }
     }
 
     private void UpdateAvatarStats()

@@ -16,13 +16,14 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private Func<GameObject, object?>? gunChild, gunParent;
     private Func<object?, object>? inventoryInstance, magState, cartridge, projectile;
     private Func<object?, object>? lightGroup, mediumGroup, heavyGroup;
-    private MethodInfo? addCartridge, getCartridgeCount;
+    private MethodInfo? addCartridge, getCartridgeCount, fireMethod;
     private Func<object?, int>? ammo, gunAmmo;
-    private Func<object?, float>? damage, roundsPerMinute, roundsPerSecond, fireDuration;
-    private Action<object, float>? setDamage, setRoundsPerMinute, setRoundsPerSecond, setFireDuration;
+    private Func<object?, float>? damage, roundsPerMinute, roundsPerSecond, fireDuration, startSpeed;
+    private Action<object, float>? setDamage, setRoundsPerMinute, setRoundsPerSecond, setFireDuration, setStartSpeed;
     private Action<object>? refill;
     private GameObject? leftObject, rightObject;
     private Component? leftGun, rightGun;
+    private float nextAutoFire;
     private readonly Dictionary<Component, (FireRate Original, FireRate Applied)> modifiedRates = new();
     private readonly List<Component> release = new(2);
     private float nextRefill, nextReserveCheck;
@@ -76,6 +77,9 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         setRoundsPerMinute = GameApi.Write<float>(gun, "roundsPerMinute");
         setRoundsPerSecond = GameApi.Write<float>(gun, "roundsPerSecond");
         setFireDuration = GameApi.Write<float>(gun, "fireDuration");
+        startSpeed = GameApi.Read<float>(projectileType, "startSpeed") ?? GameApi.Read<float>(projectileType, "speed");
+        setStartSpeed = GameApi.Write<float>(projectileType, "startSpeed") ?? GameApi.Write<float>(projectileType, "speed");
+        fireMethod = GameApi.Method(gun, "Fire");
 
         if (cartridgeType != null && inventoryInstance != null)
             CanReserve = Hook(harmony, GameApi.Method(inventory, "RemoveCartridge", cartridgeType, typeof(int)), prefix: nameof(KeepReserve)) || CanFillReserves;
@@ -85,7 +89,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         if (refill != null && magState != null)
             CanMagazine = Hook(harmony, GameApi.Unique(gun, "PullCartridge"), postfix: nameof(RefillAfterPull));
 
-        if (Hook(harmony, GameApi.Method(gun, "Fire"), prefix: nameof(BeginFire), finalizer: nameof(EndFire)))
+        if (Hook(harmony, fireMethod, prefix: nameof(BeginFire), finalizer: nameof(EndFire)))
         {
             CanDamage = cartridge != null && projectile != null && damage != null && setDamage != null;
             CanRecoil = Hook(harmony, GameApi.Method(typeof(Rigidbody), "AddForceAtPosition", typeof(Vector3), typeof(Vector3), typeof(ForceMode)),
@@ -146,6 +150,23 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             if (rightGun != leftGun)
                 TryRefill(rightGun, onlyEmpty: true);
         }
+        if (settings.FullAuto.On && fireMethod != null && Time.unscaledTime >= nextAutoFire)
+        {
+            var activeGun = rightGun ?? leftGun;
+            if (activeGun != null && !player.Chord)
+            {
+                var rpm = roundsPerMinute != null ? roundsPerMinute(activeGun) : 600f;
+                var tunedRpm = MathF.Max(60f, rpm * settings.FireRate.Value);
+                nextAutoFire = Time.unscaledTime + (60f / tunedRpm);
+                try { fireMethod.Invoke(activeGun, null); } catch { }
+            }
+        }
+    }
+
+    internal string? GetHeldWeaponName(bool left)
+    {
+        var obj = left ? leftObject : rightObject;
+        return obj != null ? obj.name : null;
     }
 
     internal string FillReserves(int targetCount = ReserveTarget)
@@ -235,11 +256,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             refill?.Invoke(state);
     }
 
-    private record struct ShotState(Transform? Previous, object? Projectile, float Damage);
+    private record struct ShotState(Transform? Previous, object? Projectile, float Damage, float Velocity);
 
     private static void BeginFire(object __instance, out ShotState __state)
     {
-        __state = new ShotState(recoilScope, null, 0f);
+        __state = new ShotState(recoilScope, null, 0f, 0f);
         recoilScope = null;
         var tools = active;
         if (tools == null || !tools.gameplayAllowed() || !tools.LocalGun(__instance))
@@ -249,23 +270,40 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             var body = gun.GetComponentInParent<Rigidbody>();
             recoilScope = body != null ? body.transform : gun.transform;
         }
-        if (!tools.CanDamage || tools.settings.Damage.Value == 1f)
-            return;
-        var round = tools.cartridge!(__instance);
-        var shot = GameApi.Alive(round) ? tools.projectile!(round) : null;
+        var round = tools.cartridge != null ? tools.cartridge(__instance) : null;
+        var shot = GameApi.Alive(round) && tools.projectile != null ? tools.projectile(round) : null;
         if (!GameApi.Alive(shot))
             return;
-        var original = tools.damage!(shot);
+
         __state.Projectile = shot;
-        __state.Damage = original;
-        tools.setDamage!(shot!, original * tools.settings.Damage.Value);
+        if (tools.CanDamage && tools.settings.Damage.Value != 1f && tools.damage != null && tools.setDamage != null)
+        {
+            var original = tools.damage(shot!);
+            __state.Damage = original;
+            tools.setDamage(shot!, original * tools.settings.Damage.Value);
+        }
+
+        if (tools.startSpeed != null && tools.setStartSpeed != null && tools.settings.MuzzleVelocity.Value != 1f)
+        {
+            var origSpd = tools.startSpeed(shot!);
+            if (origSpd > 0f)
+            {
+                __state.Velocity = origSpd;
+                tools.setStartSpeed(shot!, origSpd * tools.settings.MuzzleVelocity.Value);
+            }
+        }
     }
 
     private static Exception? EndFire(Exception? __exception, ShotState __state)
     {
         recoilScope = __state.Previous;
         if (GameApi.Alive(__state.Projectile))
-            active?.setDamage?.Invoke(__state.Projectile!, __state.Damage);
+        {
+            if (__state.Damage > 0f)
+                active?.setDamage?.Invoke(__state.Projectile!, __state.Damage);
+            if (__state.Velocity > 0f)
+                active?.setStartSpeed?.Invoke(__state.Projectile!, __state.Velocity);
+        }
         return __exception;
     }
 

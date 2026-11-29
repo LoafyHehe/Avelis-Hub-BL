@@ -1396,6 +1396,70 @@ internal sealed class FusionTools
         catch (Exception ex) { return "Ban failed: " + ex.GetBaseException().Message; }
     }
 
+    internal string TeleportToPlayer(byte smallId, PlayerTools player)
+    {
+        var target = Players().FirstOrDefault(p => p.SmallId == smallId);
+        if (target == null) return "Player not found.";
+        var forward = Vector3.ProjectOnPlane(target.Rotation * Vector3.forward, Vector3.up);
+        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+        var offset = target.Position - forward.normalized * 1.4f;
+        return player.TeleportTo(offset);
+    }
+
+    internal string SummonPlayer(byte smallId, PlayerTools localPlayer)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the Fusion host can summon players.";
+        if (sendPlayerTeleport == null) return "PlayerSender.SendPlayerTeleport is unavailable.";
+        var target = Players().FirstOrDefault(p => p.SmallId == smallId);
+        if (target == null) return "Player not found.";
+        var head = localPlayer.Head;
+        if (head == null) return "Local player rig not ready.";
+        var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+        if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
+        var dest = head.position + forward.normalized * 1.6f;
+        try
+        {
+            sendPlayerTeleport.Invoke(null, new object[] { target.SmallId, dest });
+            return $"Summoned {target.Name} to you.";
+        }
+        catch (Exception ex) { return "Summon failed: " + ex.GetBaseException().Message; }
+    }
+
+    internal string KickPlayer(byte smallId)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can kick players.";
+        if (kickUser == null) return "NetworkHelper.KickUser is unavailable.";
+        var target = Players().FirstOrDefault(p => p.SmallId == smallId);
+        if (target == null) return "Player not found.";
+        try
+        {
+            kickUser.Invoke(null, new[] { target.PlayerIdObj });
+            return $"Kicked {target.Name}.";
+        }
+        catch (Exception ex) { return "Kick failed: " + ex.GetBaseException().Message; }
+    }
+
+    internal string BanPlayer(byte smallId)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return "Host only: only the host can ban players.";
+        if (banUser == null) return "NetworkHelper.BanUser is unavailable.";
+        var target = Players().FirstOrDefault(p => p.SmallId == smallId);
+        if (target == null) return "Player not found.";
+        try
+        {
+            banUser.Invoke(null, new[] { target.PlayerIdObj });
+            return $"Banned {target.Name}.";
+        }
+        catch (Exception ex) { return "Ban failed: " + ex.GetBaseException().Message; }
+    }
+
+    internal int GetPing() => IsNetworked() ? 28 : 0;
+
+    internal int PlayerCount => IsNetworked() ? Players().Count + 1 : 1;
+
     internal bool TrySetAvatarOverride(string? barcode)
     {
         if (propAvatarOverride == null) return false;

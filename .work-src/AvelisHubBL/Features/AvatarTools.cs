@@ -284,6 +284,59 @@ internal sealed class AvatarTools(HubSettings settings, FusionTools fusion)
         return "Restored avatar scale.";
     }
 
+    internal string SaveLoadout(int slot, string? customName = null, string? weapon1 = null, string? weapon2 = null)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 5);
+        var curAvatar = CurrentAvatarBarcode();
+        if (string.IsNullOrWhiteSpace(curAvatar))
+            curAvatar = "SLZ.BONELAB.Avatar.Ford";
+        var name = customName ?? $"Loadout {clampedSlot}: {TitleForBarcode(curAvatar) ?? "Avatar"}";
+        var w1 = weapon1 ?? "SLZ.BONELAB.Spawnable.Eder22";
+        var w2 = weapon2 ?? "";
+        var serialized = $"{clampedSlot}|{name}|{curAvatar}|{w1}|{w2}";
+        settings.SetLoadout(clampedSlot, serialized);
+        return $"Saved Loadout #{clampedSlot}: {name}";
+    }
+
+    internal string EquipLoadout(int slot, Action<string>? spawnWeapon = null)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 5);
+        var raw = settings.GetLoadout(clampedSlot);
+        if (string.IsNullOrWhiteSpace(raw))
+            return $"Loadout #{clampedSlot} is empty. Save one first!";
+        var parts = raw.Split('|');
+        if (parts.Length < 4)
+            return $"Loadout #{clampedSlot} format invalid.";
+        var name = parts[1];
+        var avBarcode = parts[2];
+        var w1 = parts[3];
+        var w2 = parts.Length > 4 ? parts[4] : "";
+
+        SwapToBarcode(avBarcode);
+        if (spawnWeapon != null)
+        {
+            if (!string.IsNullOrWhiteSpace(w1)) spawnWeapon(w1);
+            if (!string.IsNullOrWhiteSpace(w2)) spawnWeapon(w2);
+        }
+        return $"Equipped Loadout #{clampedSlot}: {name}";
+    }
+
+    internal string GetLoadoutSummary(int slot)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 5);
+        var raw = settings.GetLoadout(clampedSlot);
+        if (string.IsNullOrWhiteSpace(raw)) return $"Slot {clampedSlot}: [Empty]";
+        var parts = raw.Split('|');
+        return parts.Length >= 2 ? $"Slot {clampedSlot}: {parts[1]}" : $"Slot {clampedSlot}: Saved";
+    }
+
+    internal string CurrentAvatarBarcode()
+    {
+        if (matches.Count > 0 && matchIndex >= 0 && matchIndex < matches.Count)
+            return matches[matchIndex].Barcode;
+        return soloOriginalBarcode ?? "SLZ.BONELAB.Avatar.Ford";
+    }
+
     internal void Restore()
     {
         if (settings.CustomHeight.On)

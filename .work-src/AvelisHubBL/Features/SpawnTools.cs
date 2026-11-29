@@ -538,6 +538,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         if (!CheckFusionSpawnGuard(crate, out var guardError))
             return guardError;
 
+        RecordRecent(crate.Barcode, crate.Title);
+
         var entry = ResolveSpawnable(crate);
         var requestEpoch = epoch;
         var requestNpcEpoch = npcEpoch;
@@ -871,6 +873,26 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         return $"Removed {affected.Length} tracked {(npcsOnly ? "NPCs" : "objects")}.";
     }
 
+    internal string DeleteEverything()
+    {
+        epoch++;
+        npcEpoch++;
+        pending = 0;
+        spawnQueue.Clear();
+
+        var trackedCount = tracked.Count;
+        var affected = tracked.ToArray();
+        foreach (var item in affected)
+            Remove(item);
+
+        ClearNearbyLooseProps();
+
+        if (fusion.IsNetworked() && fusion.CanNetworkDespawn)
+            fusion.DespawnMySpawns();
+
+        return $"Deleted everything ({trackedCount} tracked spawns + loose props cleared).";
+    }
+
     private void Remove(Spawned item)
     {
         Restore(item, position: false);
@@ -1093,16 +1115,204 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         item.Transformed = false;
     }
 
-    internal void ChangeScene()
+    private readonly List<(string Barcode, string Title)> recentSpawns = new();
+
+    private void RecordRecent(string barcode, string title)
     {
-        epoch++;
-        pending = 0;
-        spawnQueue.Clear();
-        autoRefreshed = false;
-        foreach (var item in tracked)
-            Restore(item, position: false);
-        tracked.Clear();
-        registered.Clear();
-        trackedIndex = 0;
+        if (string.IsNullOrWhiteSpace(barcode)) return;
+        recentSpawns.RemoveAll(r => string.Equals(r.Barcode, barcode, StringComparison.OrdinalIgnoreCase));
+        recentSpawns.Insert(0, (barcode, string.IsNullOrWhiteSpace(title) ? barcode : title));
+        if (recentSpawns.Count > 10) recentSpawns.RemoveAt(recentSpawns.Count - 1);
+        settings.RecentSpawnsRaw = string.Join(";", recentSpawns.Select(r => $"{r.Barcode}|{r.Title}"));
+    }
+
+    internal IReadOnlyList<(string Barcode, string Title)> RecentList => recentSpawns;
+
+    internal string SpawnRecent(int index)
+    {
+        if (recentSpawns.Count == 0)
+        {
+            var raw = settings.RecentSpawnsRaw;
+            if (!string.IsNullOrWhiteSpace(raw))
+            {
+                foreach (var pair in raw.Split(';', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var parts = pair.Split('|');
+                    if (parts.Length >= 2) recentSpawns.Add((parts[0], parts[1]));
+                }
+            }
+        }
+        if (recentSpawns.Count == 0) return "No recent spawns recorded.";
+        var idx = Math.Clamp(index, 0, recentSpawns.Count - 1);
+        var target = recentSpawns[idx];
+        return SpawnBarcode(target.Barcode);
+    }
+
+    internal string SpawnBarcode(string barcode)
+    {
+        EnsureCatalogReady();
+        var crate = catalog.FirstOrDefault(c => string.Equals(c.Barcode, barcode, StringComparison.OrdinalIgnoreCase));
+        if (crate == null) return $"Barcode not found: {barcode}";
+        var head = player.Head;
+        if (head == null) return "No local player head.";
+        if (!TryAimCenter(head, out var center, out var rotation))
+            return "Spawn blocked by nearby geometry.";
+        return ExecuteBatch(crate, new[] { center }, rotation, snapFloor: true);
+    }
+
+    internal string SaveCurrentClusterPreset(int slot = 4, string? customName = null)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 4);
+        var head = player.Head;
+        if (head == null) return "No local player head.";
+        var items = tracked.Take(12).ToArray();
+        if (items.Length == 0) return "No tracked objects to save into a preset.";
+
+        var name = customName ?? $"Cluster #{clampedSlot} ({items.Length} objects)";
+        var origin = head.position;
+        var parts = new List<string> { name };
+        foreach (var item in items)
+        {
+            var offset = item.OriginalTransform.position - origin;
+            parts.Add($"{item.Crate.Barcode}:{offset.x:0.00}:{offset.y:0.00}:{offset.z:0.00}");
+        }
+        settings.SetPreset(clampedSlot, string.Join("|", parts));
+        return $"Saved Spawn Preset #{clampedSlot}: {name}";
+    }
+
+    internal string SpawnPreset(int slot)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 4);
+        var head = player.Head;
+        if (head == null) return "No local player head.";
+        if (!TryAimCenter(head, out var center, out var rotation))
+            return "Spawn blocked by nearby geometry.";
+
+        var raw = settings.GetPreset(clampedSlot);
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            // Default built-in presets if slot hasn't been overwritten
+            return clampedSlot switch
+            {
+                1 => SpawnPresetAssault(center, rotation),
+                2 => SpawnPresetDefense(center, rotation),
+                3 => SpawnPresetArmory(center, rotation),
+                _ => $"Preset #{clampedSlot} is empty. Save a custom cluster first!"
+            };
+        }
+
+        var tokens = raw.Split('|');
+        if (tokens.Length < 2) return $"Preset #{clampedSlot} is corrupted.";
+        var count = 0;
+        for (var i = 1; i < tokens.Length; i++)
+        {
+            var sub = tokens[i].Split(':');
+            if (sub.Length >= 4 && float.TryParse(sub[1], out var ox) && float.TryParse(sub[2], out var oy) && float.TryParse(sub[3], out var oz))
+            {
+                var bc = sub[0];
+                var crate = catalog.FirstOrDefault(c => string.Equals(c.Barcode, bc, StringComparison.OrdinalIgnoreCase));
+                if (crate != null)
+                {
+                    var pos = center + rotation * new Vector3(ox, oy, oz);
+                    ExecuteBatch(crate, new[] { pos }, rotation, snapFloor: true);
+                    count++;
+                }
+            }
+        }
+        return $"Spawned Preset #{clampedSlot} ({count} objects).";
+    }
+
+    private string SpawnPresetAssault(Vector3 center, Quaternion rotation)
+    {
+        EnsureCatalogReady();
+        var ford = catalog.FirstOrDefault(c => c.Barcode.Contains("Ford", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
+        if (ford == null) return "NPC crate not found.";
+        var positions = new[]
+        {
+            center + rotation * new Vector3(-0.8f, 0f, 0f),
+            center + rotation * new Vector3(0.8f, 0f, 0f),
+            center + rotation * new Vector3(0f, 0f, 1.2f)
+        };
+        ExecuteBatch(ford, positions, rotation, snapFloor: true);
+        return "Spawned Assault Squad (3× Ford NPCs).";
+    }
+
+    private string SpawnPresetDefense(Vector3 center, Quaternion rotation)
+    {
+        EnsureCatalogReady();
+        var crab = catalog.FirstOrDefault(c => c.Barcode.Contains("Crablet", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
+        var barrel = catalog.FirstOrDefault(c => c.Barcode.Contains("Barrel", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
+        if (crab != null)
+            ExecuteBatch(crab, new[] { center + rotation * Vector3.left * 1.2f, center + rotation * Vector3.right * 1.2f }, rotation, snapFloor: true);
+        if (barrel != null)
+            ExecuteBatch(barrel, new[] { center + rotation * Vector3.forward * 1.0f }, rotation, snapFloor: true);
+        return "Spawned Heavy Defense (2× Crablet + Explosive Barrel).";
+    }
+
+    private string SpawnPresetArmory(Vector3 center, Quaternion rotation)
+    {
+        EnsureCatalogReady();
+        var gun = catalog.FirstOrDefault(c => c.Category == Kind.Firearms) ?? catalog.FirstOrDefault(c => c.Category == Kind.Weapons);
+        var crate = catalog.FirstOrDefault(c => c.Barcode.Contains("Crate", StringComparison.OrdinalIgnoreCase));
+        if (gun != null)
+            ExecuteBatch(gun, new[] { center + rotation * Vector3.up * 0.4f }, rotation, snapFloor: true);
+        if (crate != null)
+            ExecuteBatch(crate, new[] { center }, rotation, snapFloor: true);
+        return "Spawned Armory Stash (Weapon + Crate).";
+    }
+
+    internal string GetPresetName(int slot)
+    {
+        var clampedSlot = Math.Clamp(slot, 1, 4);
+        var raw = settings.GetPreset(clampedSlot);
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            var tokens = raw.Split('|');
+            if (tokens.Length > 0 && !string.IsNullOrWhiteSpace(tokens[0]))
+                return tokens[0];
+        }
+        return clampedSlot switch
+        {
+            1 => "Assault Squad (3× Ford)",
+            2 => "Heavy Defense (Crablets & Barrels)",
+            3 => "Armory Stash (Weapons & Crate)",
+            _ => "Custom Cluster [Empty]"
+        };
+    }
+
+    internal string InspectAimedObject()
+    {
+        var head = player.Head;
+        if (head == null) return "No local aim transform.";
+        if (!player.TryRay(head.position, head.forward, 30f, out var hit) || hit.collider == null)
+            return "Aim at any object or prop to inspect.";
+
+        var root = hit.collider.attachedRigidbody != null
+            ? hit.collider.attachedRigidbody.transform.root
+            : hit.collider.transform.root;
+
+        var name = root.gameObject.name;
+        var dist = hit.distance;
+
+        var barcode = "Map / Scene Object";
+        if (pooleeLookup != null && pooleeLookup(root.gameObject) is Component poolee && poolee != null)
+        {
+            var trackedMatch = tracked.FirstOrDefault(t => t.Poolee == poolee);
+            if (trackedMatch != null)
+                barcode = trackedMatch.Crate.Barcode;
+        }
+
+        var entityStr = "None";
+        var ownerStr = "Local Scene";
+        if (fusion.IsNetworked())
+        {
+            if (fusion.TryFindEntityOnObject(root, out var eid, out var isOwnedByMe))
+            {
+                entityStr = $"#{eid}";
+                ownerStr = isOwnedByMe ? "You (Local)" : fusion.DescribeOwner(eid);
+            }
+        }
+
+        return $"{name} | Barcode: {barcode} | Entity: {entityStr} | Spawner: {ownerStr} | Dist: {dist:0.1}m";
     }
 }

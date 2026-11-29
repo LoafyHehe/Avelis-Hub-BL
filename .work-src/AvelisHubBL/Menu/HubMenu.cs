@@ -47,17 +47,22 @@ internal sealed class HubMenu
 
         Sections = new[]
         {
-            new Section("Player", "God mode, rig recovery, stats, avatar swapper and height", new[]
+            new Section("Player", "God mode, rig recovery, stats, avatar swapper, climb and loadouts", new[]
             {
                 Option("God mode (Solo & Fusion)", settings.God, () => player.CanGod),
                 Do("Restore health", player.Heal, () => player.CanHeal),
                 Do("Ragdoll / Unragdoll", player.ToggleRagdoll, () => player.CanRagdoll, value: () => player.IsRagdolled ? "Ragdolled" : "Standing"),
                 Do("Unstuck hands & posture", player.UnstuckHands),
+                Option("Climb any surface", settings.ClimbAnySurface),
                 Option("Strength multiplier", settings.Strength, () => player.CanStrength),
                 Option("Vitality multiplier", settings.Vitality, () => player.CanVitality),
                 Option("Jump multiplier", settings.Jump, () => player.CanJump),
                 Option("Speed multiplier", settings.Speed, () => player.CanSpeed),
                 Option("Freeze player", settings.Freeze),
+                Do("Equip Loadout 1", () => avatars.EquipLoadout(1, b => spawn.SpawnBarcode(b)), value: () => avatars.GetLoadoutSummary(1)),
+                Do("Save current as Loadout 1", () => avatars.SaveLoadout(1, null, weapons.GetHeldWeaponName(false), weapons.GetHeldWeaponName(true))),
+                Do("Equip Loadout 2", () => avatars.EquipLoadout(2, b => spawn.SpawnBarcode(b)), value: () => avatars.GetLoadoutSummary(2)),
+                Do("Save current as Loadout 2", () => avatars.SaveLoadout(2, null, weapons.GetHeldWeaponName(false), weapons.GetHeldWeaponName(true))),
                 searchAvatar,
                 Do("Previous avatar", () => avatars.Browse(-1), () => avatars.CanBrowse, gameplay: false, value: () => avatars.SelectedAvatar),
                 Do("Next avatar", () => avatars.Browse(1), () => avatars.CanBrowse, gameplay: false, value: () => avatars.SelectedAvatar),
@@ -67,30 +72,40 @@ internal sealed class HubMenu
                 Option("Avatar height (m)", settings.AvatarHeight),
                 Do("Reset player overrides", resetPlayer)
             }),
-            new Section("Weapons", "Fusion-safe ammo reserves, ballistics and weapon inspector", new[]
+            new Section("Weapons", "Gun tuner, bottomless magazine, muzzle velocity and ammo reserves", new[]
             {
                 Option("Infinite reserve ammo", settings.Reserve, () => weapons.CanReserve),
                 Do("Fill ammo reserves (2000×)", () => weapons.FillReserves(2000), () => weapons.CanFillReserves),
-                Option("Infinite magazine (Solo/Host)", settings.Magazine, () => weapons.CanMagazine),
+                Option("Bottomless magazine (Solo/Host)", settings.Magazine, () => weapons.CanMagazine),
                 Option("Refill empty magazine", settings.Reload, () => weapons.CanReload),
                 Option("No recoil", settings.Recoil, () => weapons.CanRecoil),
-                Option("Damage multiplier", settings.Damage, () => weapons.CanDamage),
+                Option("Full-auto trigger", settings.FullAuto),
                 Option("Fire rate multiplier", settings.FireRate, () => weapons.CanRapid),
+                Option("Muzzle velocity multiplier", settings.MuzzleVelocity),
+                Option("Damage multiplier", settings.Damage, () => weapons.CanDamage),
                 Do("Inspect weapon & ammo", weapons.Describe, () => weapons.CanInspect),
                 Do("Reset weapon overrides", () =>
                 {
                     settings.Reserve.Reset(); settings.Magazine.Reset(); settings.Recoil.Reset();
-                    settings.Damage.Reset(); settings.FireRate.Reset(); settings.Reload.Reset();
+                    settings.Damage.Reset(); settings.FireRate.Reset(); settings.MuzzleVelocity.Reset();
+                    settings.FullAuto.Reset(); settings.Reload.Reset();
                     weapons.Reset();
                     return "Weapon overrides restored.";
                 })
             }),
-            new Section("Spawning", "Solo & Fusion asset spawning, favorites and paced bursts", new[]
+            new Section("Spawning", "Solo & Fusion asset spawning, presets, inspector and delete everything", new[]
             {
                 Do("Next crate category", () => spawn.SetCategory((SpawnTools.Kind)(((int)spawn.Category + 1) % Enum.GetValues<SpawnTools.Kind>().Length)),
                     () => spawn.CanBrowse, gameplay: false, value: () => spawn.Category.ToString()),
                 Do("Pin / unpin favorite crate", spawn.ToggleFavoriteSelected, () => spawn.CanBrowse, gameplay: false, value: () => spawn.SelectedFavoriteState),
                 scan, chooseCrate, prevCrate, nextCrate, spawnSelected,
+                Do("Spawn recent item", () => spawn.SpawnRecent(0), value: () => spawn.RecentList.Count > 0 ? spawn.RecentList[0].Title : "No recent"),
+                Do("Spawn Preset: Assault Squad", () => spawn.SpawnPreset(1)),
+                Do("Spawn Preset: Heavy Defense", () => spawn.SpawnPreset(2)),
+                Do("Spawn Preset: Armory Stash", () => spawn.SpawnPreset(3)),
+                Do("Spawn Preset: Custom Cluster", () => spawn.SpawnPreset(4), value: () => spawn.GetPresetName(4)),
+                Do("Save Tracked as Custom Preset", () => spawn.SaveCurrentClusterPreset(4)),
+                Do("Inspect aimed prop", spawn.InspectAimedObject),
                 Do("Mass spawn (10×)", () => spawn.MassSpawn(10), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
                 Do("Spawn ring (12×)", () => spawn.SpawnRing(12), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
                 Do("Spawn wall (3×3)", () => spawn.SpawnWall(3, 3), () => spawn.CanSpawn, value: () => spawn.SelectedCrate),
@@ -101,15 +116,17 @@ internal sealed class HubMenu
                 Do("Undo last spawn", () => spawn.UndoLast()),
                 Do("Remove selected", () => spawn.RemoveSelected()),
                 Do("Despawn my Fusion spawns", fusion.DespawnMySpawns, () => fusion.IsNetworked() && fusion.CanNetworkDespawn, gameplay: false),
-                Do("Clear tracked spawns", () => spawn.Cleanup())
+                Do("Delete Everything", spawn.DeleteEverything)
             }),
-            new Section("Movement", "Flight, noclip, aim teleport and saved position checkpoints", new[]
+            new Section("Movement", "Flight, noclip, aim teleport, and drop-marker checkpoints", new[]
             {
                 Option("Flight", settings.Flight, () => player.CanFly), Option("Flight speed (m/s)", settings.FlySpeed, () => player.CanFly),
                 Option("Noclip", settings.Noclip, () => player.CanFly), Do("Teleport to aim", player.Teleport, () => player.CanTeleport),
                 Option("Teleport range (m)", settings.Teleport, () => player.CanTeleport),
-                Do("Save position", player.SaveCheckpoint, () => player.CanTeleport, value: () => player.SavedPositionLabel),
-                Do("Return to saved position", player.ReturnToSavedPosition, () => player.CanTeleport && player.HasSavedPosition, value: () => player.SavedPositionLabel),
+                Do("Drop checkpoint marker", () => player.SaveCheckpoint(1, true), () => player.CanTeleport, value: () => player.SavedPositionLabel),
+                Do("Return to checkpoint", () => player.ReturnToCheckpoint(1), () => player.CanTeleport && player.HasSavedPosition, value: () => player.SavedPositionLabel),
+                Do("Clear checkpoint markers", player.ClearCheckpointMarkers, () => player.HasSavedPosition),
+                Option("Climb any surface", settings.ClimbAnySurface),
                 Option("Speed multiplier", settings.Speed, () => player.CanSpeed),
                 Option("Jump multiplier", settings.Jump, () => player.CanJump), Option("Gravity multiplier", settings.Gravity)
             }),
@@ -144,6 +161,7 @@ internal sealed class HubMenu
             new Section("Visuals", "Quest-optimized ESP: chams, boxes, HP, tools & distance", new[]
             {
                 Option("ESP enabled", settings.EspEnabled, gameplay: false),
+                Option("Stats overlay (FPS/Ping/Entities)", settings.StatsOverlay, gameplay: false),
                 Option("Player Chams (unlit glow)", settings.EspChams, gameplay: false),
                 Option("2D Boxes", settings.EspBoxes, gameplay: false),
                 Option("Corner-only boxes", settings.EspCornerBoxes, gameplay: false),

@@ -1,0 +1,193 @@
+using MelonLoader;
+
+namespace AvelisHubBL.Core;
+
+internal sealed class HubSettings
+{
+    private const float Enabled = 1f;
+    private readonly MelonPreferences_Category category = MelonPreferences.CreateCategory("AvelisHubBL", "Avelis Hub BL");
+    private readonly List<Setting> entries = new();
+    private readonly List<Setting> gameplayEntries = new();
+    private readonly MelonPreferences_Entry<string> favoriteBarcodesEntry;
+    private readonly HashSet<string> favoriteBarcodes = new(StringComparer.OrdinalIgnoreCase);
+
+    internal Setting God = null!, Reserve = null!, Magazine = null!, Recoil = null!, Freeze = null!, Jump = null!, Speed = null!,
+        Strength = null!, Vitality = null!, Flight = null!, FlySpeed = null!, Noclip = null!, Teleport = null!, Gravity = null!, TimeScale = null!,
+        Damage = null!, FireRate = null!, Reload = null!, MuzzleVelocity = null!, FullAuto = null!, ClimbAnySurface = null!, DevToolsUnlocked = null!,
+        SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
+        SpawnFloor = null!, ObjectScale = null!, ObjectYaw = null!, CustomHeight = null!, AvatarHeight = null!;
+
+    internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!,
+        EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspNames = null!, EspHealth = null!,
+        EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
+
+    private readonly MelonPreferences_Entry<string>[] loadoutEntries = new MelonPreferences_Entry<string>[5];
+    private readonly MelonPreferences_Entry<string>[] presetEntries = new MelonPreferences_Entry<string>[4];
+    private readonly MelonPreferences_Entry<string> recentSpawnsEntry;
+
+    internal HubSettings()
+    {
+        God = Toggle("GodMode");
+        Reserve = Toggle("InfiniteReserve");
+        Magazine = Toggle("InfiniteMagazine");
+        Recoil = Toggle("NoRecoil");
+        Freeze = Toggle("FreezePlayer");
+        Jump = Number("JumpMultiplier", 1f, 1f, 4f, .25f);
+        Speed = Number("SpeedMultiplier", 1f, .5f, 3f, .25f);
+        Strength = Number("StrengthMultiplier", 1f, .5f, 4f, .25f);
+        Vitality = Number("VitalityMultiplier", 1f, .5f, 4f, .25f);
+        Flight = Toggle("Flight");
+        FlySpeed = Number("FlightSpeed", 4f, 1f, 12f, .5f);
+        Noclip = Toggle("Noclip");
+        Teleport = Number("TeleportDistance", 5f, 1f, 25f, 1f);
+        Gravity = Number("GravityMultiplier", 1f, .25f, 2f, .25f);
+        TimeScale = Number("TimeScale", 1f, .25f, 1.5f, .25f);
+        Damage = Number("DamageMultiplier", 1f, .25f, 4f, .25f);
+        FireRate = Number("FireRateMultiplier", 1f, 1f, 3f, .25f);
+        MuzzleVelocity = Number("MuzzleVelocityMultiplier", 1f, .5f, 5f, .25f);
+        FullAuto = Toggle("FullAuto");
+        Reload = Toggle("AutoRefill");
+        ClimbAnySurface = Toggle("ClimbAnySurface");
+        DevToolsUnlocked = Toggle("DevToolsUnlocked");
+        SpawnDistance = Number("SpawnDistance", 2f, 1f, 10f, .5f);
+        SpawnCount = Number("SpawnCount", 1f, 1f, 20f, 1f);
+        SpawnYaw = Number("SpawnYaw", 0f, -180f, 180f, 15f);
+        SpawnFloor = Toggle("PlaceOnSurface");
+        ObjectScale = Number("ObjectScale", 1f, .5f, 2f, .25f);
+        ObjectYaw = Number("ObjectYaw", 0f, -180f, 180f, 15f);
+        CustomHeight = Toggle("CustomAvatarHeight");
+        AvatarHeight = Number("AvatarHeightMeters", 1.7f, .4f, 3.5f, .1f);
+
+        IntroCompleted = PreferenceToggle("IntroCompleted", 0f);
+        Language = PreferenceNumber("Language", 0f, 0f, 4f, 1f);
+        LeftHanded = PreferenceToggle("LeftHanded", 0f);
+        WristAnchor = PreferenceNumber("WristAnchor", 0f, 0f, 2f, 1f); // 0=Auto (Opposite Hand), 1=Left Wrist, 2=Right Wrist
+        PanelScale = PreferenceNumber("WristPanelScale", 1f, .7f, 1.4f, .1f);
+        UiAudio = PreferenceToggle("UiAudio", 1f);
+
+        EspEnabled = PreferenceToggle("EspEnabled", 0f);
+        EspChams = PreferenceToggle("EspChams", 1f);
+        EspBoxes = PreferenceToggle("EspBoxes", 1f);
+        EspCornerBoxes = PreferenceToggle("EspCornerBoxes", 1f);
+        EspNames = PreferenceToggle("EspNames", 1f);
+        EspHealth = PreferenceToggle("EspHealth", 1f);
+        EspToolsDistance = PreferenceToggle("EspToolsDistance", 1f);
+        EspRange = PreferenceNumber("EspRange", 80f, 15f, 150f, 5f);
+        EspTheme = PreferenceNumber("EspTheme", 0f, 0f, 4f, 1f);
+        StatsOverlay = PreferenceToggle("StatsOverlay", 0f);
+
+        favoriteBarcodesEntry = category.CreateEntry("FavoriteSpawnBarcodes", "");
+        for (var i = 0; i < 5; i++)
+            loadoutEntries[i] = category.CreateEntry($"Loadout_{i + 1}", "");
+        for (var i = 0; i < 4; i++)
+            presetEntries[i] = category.CreateEntry($"SpawnPreset_{i + 1}", "");
+        recentSpawnsEntry = category.CreateEntry("RecentSpawns", "");
+        LoadFavorites();
+    }
+
+    internal string GetLoadout(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 4);
+        return loadoutEntries[idx].Value ?? "";
+    }
+
+    internal void SetLoadout(int slot, string data)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 4);
+        loadoutEntries[idx].Value = data ?? "";
+        Save();
+    }
+
+    internal string GetPreset(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 3);
+        return presetEntries[idx].Value ?? "";
+    }
+
+    internal void SetPreset(int slot, string data)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 3);
+        presetEntries[idx].Value = data ?? "";
+        Save();
+    }
+
+    internal string RecentSpawnsRaw
+    {
+        get => recentSpawnsEntry.Value ?? "";
+        set { recentSpawnsEntry.Value = value ?? ""; Save(); }
+    }
+
+    internal bool IsFavorite(string barcode) => !string.IsNullOrWhiteSpace(barcode) && favoriteBarcodes.Contains(barcode);
+
+    internal int FavoriteCount => favoriteBarcodes.Count;
+
+    internal bool ToggleFavorite(string barcode)
+    {
+        if (string.IsNullOrWhiteSpace(barcode)) return false;
+        var added = favoriteBarcodes.Add(barcode);
+        if (!added) favoriteBarcodes.Remove(barcode);
+        favoriteBarcodesEntry.Value = string.Join("|", favoriteBarcodes.OrderBy(s => s, StringComparer.OrdinalIgnoreCase));
+        Save();
+        return added;
+    }
+
+    private void LoadFavorites()
+    {
+        favoriteBarcodes.Clear();
+        var raw = favoriteBarcodesEntry.Value ?? "";
+        foreach (var part in raw.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            favoriteBarcodes.Add(part);
+    }
+
+    private Setting Toggle(string key) => Number(key, 0f, 0f, Enabled, Enabled, true);
+
+    private Setting Number(string key, float initial, float min, float max, float step, bool toggle = false)
+    {
+        var setting = new Setting(category.CreateEntry(key, initial), initial, min, max, step, toggle);
+        entries.Add(setting);
+        gameplayEntries.Add(setting);
+        return setting;
+    }
+
+    private Setting PreferenceToggle(string key, float initial) => PreferenceNumber(key, initial, 0f, Enabled, Enabled, true);
+
+    private Setting PreferenceNumber(string key, float initial, float min, float max, float step, bool toggle = false)
+    {
+        var setting = new Setting(category.CreateEntry(key, initial), initial, min, max, step, toggle);
+        entries.Add(setting);
+        return setting;
+    }
+
+    internal void Save() => MelonPreferences.Save();
+
+    internal void Load()
+    {
+        MelonPreferences.Load();
+        LoadFavorites();
+    }
+
+    internal void Defaults()
+    {
+        foreach (var setting in gameplayEntries)
+            setting.Reset();
+        PanelScale.Reset();
+        UiAudio.Reset();
+    }
+
+    internal sealed class Setting(MelonPreferences_Entry<float> entry, float initial, float min, float max, float step, bool toggle)
+    {
+        internal float Minimum => min;
+        internal float Maximum => max;
+        internal float Step => step;
+        internal bool Toggle => toggle;
+        internal bool On => Value >= Enabled;
+        internal float Value
+        {
+            get => Normalize(entry.Value);
+            set => entry.Value = Normalize(value);
+        }
+        private float Normalize(float value) => float.IsFinite(value)
+            ? Math.Clamp(min + MathF.Round((Math.Clamp(value, min, max) - min) / step) * step, min, max) : initial;
+        internal void Reset() => Value = initial;
+    }
+}
