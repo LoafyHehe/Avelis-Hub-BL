@@ -17,30 +17,30 @@
 <style>
   :root {
     /* ---- Glass surfaces ------------------------------------------------ */
-    /* Tint + alpha of each frosted layer. Keep alpha below ~0.9 so the
-       world glows through like real liquid glass. */
-    --glass-shell-tint: #10141c;      /* outer shell (rail + main window) */
-    --glass-shell-alpha: 0.80;
-    --glass-rail-tint: #171c26;       /* left navigation rail */
-    --glass-rail-alpha: 0.74;
-    --glass-keyboard-tint: #141821;   /* search keyboard backdrop */
-    --glass-keyboard-alpha: 0.90;
-    --glass-card-tint: #ffffff;       /* control rows, buttons, tiles */
-    --glass-card-alpha: 0.10;
+    /* Tint + alpha of each frosted layer. High alpha = darker, more opaque
+       glass; low alpha lets more of the world glow through. */
+    --glass-shell-tint: #0b0e14;      /* outer shell (rail + main window) */
+    --glass-shell-alpha: 0.92;
+    --glass-rail-tint: #0f131b;       /* left navigation rail */
+    --glass-rail-alpha: 0.88;
+    --glass-keyboard-tint: #10141d;   /* search keyboard backdrop */
+    --glass-keyboard-alpha: 0.94;
+    --glass-card-tint: #dfe6f2;       /* control rows, buttons, tiles */
+    --glass-card-alpha: 0.06;
 
     /* ---- Specular sheen (the diagonal "liquid" highlight) -------------- */
     --specular-angle: 26;             /* degrees, 0 = horizontal sweep */
-    --specular-strength: 0.16;        /* peak brightness of the main band */
+    --specular-strength: 0.10;        /* peak brightness of the main band */
     --specular-width: 0.36;           /* band softness (fraction of panel) */
-    --specular-secondary: 0.10;       /* faint secondary band */
-    --specular-card-strength: 0.09;   /* subtler sheen on small cards */
+    --specular-secondary: 0.06;       /* faint secondary band */
+    --specular-card-strength: 0.05;   /* subtler sheen on small cards */
     --specular-card-width: 0.30;
 
     /* ---- Edge treatment (bright rim from the reference shots) ---------- */
-    --rim-strength: 0.42;             /* inner bright rim peak alpha */
+    --rim-strength: 0.30;             /* inner bright rim peak alpha */
     --rim-width: 0.045;               /* rim thickness, fraction of panel */
-    --rim-glow-alpha: 0.34;           /* outer halo tile behind each shell */
-    --rim-glow-tint: #c8d6f2;
+    --rim-glow-alpha: 0.18;           /* outer halo tile behind each shell */
+    --rim-glow-tint: #6f82ad;
 
     /* ---- Accent + controls --------------------------------------------- */
     --accent: #0a84ff;                /* iOS system blue */
@@ -49,12 +49,12 @@
     --accent-nav-alpha: 0.38;         /* active section tile in the rail */
     --toggle-on: #30d158;             /* Apple green switch */
     --toggle-on-alpha: 0.96;
-    --toggle-off-tint: #ffffff;
-    --toggle-off-alpha: 0.16;
-    --action-pill-alpha: 0.14;
-    --track-alpha: 0.22;              /* slider track */
-    --hover-alpha: 0.26;              /* pointer hover highlight */
-    --divider-alpha: 0.09;
+    --toggle-off-tint: #e6ebf4;
+    --toggle-off-alpha: 0.10;
+    --action-pill-alpha: 0.10;
+    --track-alpha: 0.16;              /* slider track */
+    --hover-alpha: 0.14;              /* pointer hover highlight */
+    --divider-alpha: 0.07;
 
     /* ---- Typography ------------------------------------------------------ */
     --text-primary: rgba(244, 246, 250, 0.96);
