@@ -29,10 +29,15 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     }
 
     private const int MaximumActive = 80;
+    private const int MaxBurstSolo = 3;
+    private const int MaxBurstFusion = 2;
+    private const float PacedIntervalSeconds = .025f;
+    private const float PruneIntervalSeconds = .5f;
     private static SpawnTools? active;
     private readonly List<Crate> catalog = new();
     private readonly List<Crate> matches = new();
     private readonly List<Spawned> tracked = new();
+    private readonly Dictionary<string, Crate> crateByBarcode = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, object> registered = new(StringComparer.Ordinal);
     private readonly ConcurrentQueue<(Crate Crate, Component? Item, int Epoch, int NpcEpoch, ushort? FusionEntityId)> completed = new();
     private Func<object?, object>? warehouse, crateBarcode, cratePallet, getAwaiter;
@@ -42,13 +47,16 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     private Type? crateReferenceType, spawnableDataType;
     private ConstructorInfo? crateReference, spawnable;
     private MethodInfo? list, register, spawnAsync, onCompleted, helperSpawnCrate;
+    private object?[]? spawnAsyncTemplate, helperSpawnTemplate;
+    private int helperCallbackParamIndex = -1;
+    private bool helperCallbackIsManaged, recentDirty;
+    private Crate? cachedFord, cachedCrablet, cachedBarrel, cachedGun, cachedCrate;
     private Action<object, object>? setCrate;
     private Action<object>? despawn;
     private Func<GameObject, object?>? puppet, pooleeLookup, rigLookup, avatarLookup;
-    private const float PacedIntervalSeconds = .06f;
     private readonly Queue<QueuedSpawn> spawnQueue = new();
-    private float nextQueuedSpawnAt;
-    private int matchIndex, trackedIndex, pending, epoch, npcEpoch, spawnCallbackParamIndex = -1;
+    private float nextQueuedSpawnAt, nextPruneAt, nextRecentSaveAt;
+    private int matchIndex, trackedIndex, pending, epoch, npcEpoch, spawnCallbackParamIndex = -1, consecutiveSpawnErrors;
     private bool spawnCallbackIsManaged, autoRefreshed;
 
     internal Kind Category { get; private set; }
@@ -133,20 +141,28 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             if (spawnAsync != null)
             {
                 var ps = spawnAsync.GetParameters();
-                for (var i = 7; i < ps.Length; i++)
+                spawnAsyncTemplate = new object?[ps.Length];
+                for (var i = 3; i < ps.Length; i++)
                 {
-                    if (ps[i].ParameterType == typeof(Il2CppSystem.Action<GameObject>))
+                    var pt = ps[i].ParameterType;
+                    if (i >= 7 && spawnCallbackParamIndex < 0 && pt == typeof(Il2CppSystem.Action<GameObject>))
                     {
                         spawnCallbackParamIndex = i;
                         spawnCallbackIsManaged = false;
-                        break;
                     }
-                    if (ps[i].ParameterType == typeof(Action<GameObject>))
+                    else if (i >= 7 && spawnCallbackParamIndex < 0 && pt == typeof(Action<GameObject>))
                     {
                         spawnCallbackParamIndex = i;
                         spawnCallbackIsManaged = true;
-                        break;
                     }
+                    else if (pt == typeof(Il2CppSystem.Nullable<Vector3>))
+                        spawnAsyncTemplate[i] = new Il2CppSystem.Nullable<Vector3>(Vector3.zero) { hasValue = false };
+                    else if (pt == typeof(Il2CppSystem.Nullable<int>))
+                        spawnAsyncTemplate[i] = new Il2CppSystem.Nullable<int>(0) { hasValue = false };
+                    else if (pt == typeof(bool))
+                        spawnAsyncTemplate[i] = false;
+                    else
+                        spawnAsyncTemplate[i] = ps[i].HasDefaultValue ? ps[i].DefaultValue : null;
                 }
                 var awaiter = GameApi.Method(spawnAsync.ReturnType, "GetAwaiter");
                 getAwaiter = GameApi.Call<object>(awaiter);
@@ -165,6 +181,29 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             })
             .OrderByDescending(m => m.GetParameters().Length)
             .FirstOrDefault();
+        if (helperSpawnCrate != null)
+        {
+            var ps = helperSpawnCrate.GetParameters();
+            helperSpawnTemplate = new object?[ps.Length];
+            for (var i = 3; i < ps.Length; i++)
+            {
+                var pt = ps[i].ParameterType;
+                if (pt == typeof(Vector3)) helperSpawnTemplate[i] = Vector3.one;
+                else if (pt == typeof(bool)) helperSpawnTemplate[i] = false;
+                else if (pt == typeof(Action<GameObject>))
+                {
+                    helperCallbackParamIndex = i;
+                    helperCallbackIsManaged = true;
+                }
+                else if (pt == typeof(Il2CppSystem.Action<GameObject>))
+                {
+                    helperCallbackParamIndex = i;
+                    helperCallbackIsManaged = false;
+                }
+                else
+                    helperSpawnTemplate[i] = ps[i].HasDefaultValue ? ps[i].DefaultValue : null;
+            }
+        }
 
         despawn = poolee != null ? GameApi.Action(GameApi.Method(poolee, "Despawn")) : null;
         var notification = poolee != null ? GameApi.Unique(poolee, "OnDespawnEvent") : null;
@@ -211,6 +250,23 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         updated.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Title, right.Title));
         catalog.Clear();
         catalog.AddRange(updated);
+        crateByBarcode.Clear();
+        cachedFord = null;
+        cachedCrablet = null;
+        cachedBarrel = null;
+        cachedGun = null;
+        cachedCrate = null;
+        for (var i = 0; i < catalog.Count; i++)
+        {
+            var c = catalog[i];
+            crateByBarcode[c.Barcode] = c;
+            if (cachedFord == null && c.Barcode.Contains("Ford", StringComparison.OrdinalIgnoreCase)) cachedFord = c;
+            if (cachedCrablet == null && c.Barcode.Contains("Crablet", StringComparison.OrdinalIgnoreCase)) cachedCrablet = c;
+            if (cachedBarrel == null && c.Barcode.Contains("Barrel", StringComparison.OrdinalIgnoreCase)) cachedBarrel = c;
+            if (cachedGun == null && c.Category == Kind.Firearms) cachedGun = c;
+            else if (cachedGun == null && c.Category == Kind.Weapons) cachedGun = c;
+            if (cachedCrate == null && c.Barcode.Contains("Crate", StringComparison.OrdinalIgnoreCase)) cachedCrate = c;
+        }
         ApplyFilter();
         return $"Indexed {catalog.Count} spawnable crates.";
     }
@@ -574,29 +630,16 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             return false;
         }
 
-        if (spawnAsync != null && entry != null)
+        if (spawnAsync != null && spawnAsyncTemplate != null && entry != null)
         {
-            var parameters = spawnAsync.GetParameters();
-            var arguments = new object?[parameters.Length];
+            var arguments = (object?[])spawnAsyncTemplate.Clone();
             arguments[0] = entry;
             arguments[1] = position;
             arguments[2] = rotation;
-            for (var i = 3; i < parameters.Length; i++)
+            if (spawnCallbackParamIndex >= 0)
             {
-                var pt = parameters[i].ParameterType;
-                if (i == spawnCallbackParamIndex)
-                {
-                    Action<GameObject> onGo = go => CompleteFromObject(crate, go, requestEpoch, requestNpcEpoch);
-                    arguments[i] = spawnCallbackIsManaged ? (object)onGo : (Il2CppSystem.Action<GameObject>)onGo;
-                }
-                else if (pt == typeof(Il2CppSystem.Nullable<Vector3>))
-                    arguments[i] = new Il2CppSystem.Nullable<Vector3>(Vector3.zero) { hasValue = false };
-                else if (pt == typeof(Il2CppSystem.Nullable<int>))
-                    arguments[i] = new Il2CppSystem.Nullable<int>(0) { hasValue = false };
-                else if (pt == typeof(bool))
-                    arguments[i] = false;
-                else
-                    arguments[i] = parameters[i].HasDefaultValue ? parameters[i].DefaultValue : null;
+                Action<GameObject> onGo = go => CompleteFromObject(crate, go, requestEpoch, requestNpcEpoch);
+                arguments[spawnCallbackParamIndex] = spawnCallbackIsManaged ? (object)onGo : (Il2CppSystem.Action<GameObject>)onGo;
             }
 
             try
@@ -621,26 +664,18 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             }
         }
 
-        if (helperSpawnCrate != null)
+        if (helperSpawnCrate != null && helperSpawnTemplate != null)
         {
             try
             {
-                var ps = helperSpawnCrate.GetParameters();
-                var args = new object?[ps.Length];
+                var args = (object?[])helperSpawnTemplate.Clone();
                 args[0] = crate.Barcode;
                 args[1] = position;
                 args[2] = rotation;
-                for (var i = 3; i < ps.Length; i++)
+                if (helperCallbackParamIndex >= 0)
                 {
-                    var pt = ps[i].ParameterType;
-                    if (pt == typeof(Vector3)) args[i] = Vector3.one;
-                    else if (pt == typeof(bool)) args[i] = false;
-                    else if (pt == typeof(Action<GameObject>))
-                        args[i] = (Action<GameObject>)(go => CompleteFromObject(crate, go, requestEpoch, requestNpcEpoch));
-                    else if (pt == typeof(Il2CppSystem.Action<GameObject>))
-                        args[i] = (Il2CppSystem.Action<GameObject>)(Action<GameObject>)(go => CompleteFromObject(crate, go, requestEpoch, requestNpcEpoch));
-                    else
-                        args[i] = ps[i].HasDefaultValue ? ps[i].DefaultValue : null;
+                    Action<GameObject> onGo = go => CompleteFromObject(crate, go, requestEpoch, requestNpcEpoch);
+                    args[helperCallbackParamIndex] = helperCallbackIsManaged ? (object)onGo : (Il2CppSystem.Action<GameObject>)onGo;
                 }
                 helperSpawnCrate.Invoke(null, args);
                 pending++;
@@ -711,20 +746,34 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     internal bool Update(bool allowGameplay)
     {
         var changed = false;
+        var now = Time.unscaledTime;
         if (allowGameplay && !autoRefreshed && catalog.Count == 0 && CanBrowse)
         {
             autoRefreshed = true;
             Refresh();
             changed = true;
         }
-        if (allowGameplay && spawnQueue.Count > 0 && Time.unscaledTime >= nextQueuedSpawnAt)
+        if (allowGameplay && spawnQueue.Count > 0 && now >= nextQueuedSpawnAt)
         {
-            nextQueuedSpawnAt = Time.unscaledTime + PacedIntervalSeconds;
-            var item = spawnQueue.Dequeue();
-            if (item.Epoch == epoch && (item.Crate.Category != Kind.NPCs || item.NpcEpoch == npcEpoch))
+            nextQueuedSpawnAt = now + PacedIntervalSeconds;
+            var budget = fusion.IsNetworked() ? MaxBurstFusion : MaxBurstSolo;
+            var processed = 0;
+            while (spawnQueue.Count > 0 && processed < budget)
             {
-                if (!SpawnOne(item.Crate, item.Entry, item.Position, item.Rotation, item.SnapFloor, item.Epoch, item.NpcEpoch, out _, out _))
+                var item = spawnQueue.Dequeue();
+                if (item.Epoch != epoch || (item.Crate.Category == Kind.NPCs && item.NpcEpoch != npcEpoch))
+                    continue;
+                processed++;
+                if (SpawnOne(item.Crate, item.Entry, item.Position, item.Rotation, item.SnapFloor, item.Epoch, item.NpcEpoch, out _, out _))
+                {
+                    consecutiveSpawnErrors = 0;
+                }
+                else if (++consecutiveSpawnErrors >= 3)
+                {
                     spawnQueue.Clear();
+                    consecutiveSpawnErrors = 0;
+                    break;
+                }
             }
             changed = true;
         }
@@ -742,9 +791,27 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
                 trackedIndex = tracked.Count - 1;
             }
         }
-        var removed = tracked.RemoveAll(item => item.Poolee == null);
-        trackedIndex = Math.Clamp(trackedIndex, 0, Math.Max(0, tracked.Count - 1));
-        return changed || removed != 0;
+        if (recentDirty && now >= nextRecentSaveAt)
+        {
+            recentDirty = false;
+            settings.Save();
+        }
+        var removed = false;
+        if (tracked.Count > 0 && now >= nextPruneAt)
+        {
+            nextPruneAt = now + PruneIntervalSeconds;
+            for (var i = tracked.Count - 1; i >= 0; i--)
+            {
+                if (tracked[i].Poolee == null)
+                {
+                    tracked.RemoveAt(i);
+                    removed = true;
+                }
+            }
+            if (removed)
+                trackedIndex = Math.Clamp(trackedIndex, 0, Math.Max(0, tracked.Count - 1));
+        }
+        return changed || removed;
     }
 
     private static void OnDespawn(object __instance)
@@ -1134,31 +1201,41 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
     private readonly List<(string Barcode, string Title)> recentSpawns = new();
 
+    private void EnsureRecentLoaded()
+    {
+        if (recentSpawns.Count > 0) return;
+        var raw = settings.RecentSpawnsRaw;
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        foreach (var pair in raw.Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = pair.Split('|');
+            if (parts.Length >= 2) recentSpawns.Add((parts[0], parts[1]));
+        }
+    }
+
     private void RecordRecent(string barcode, string title)
     {
         if (string.IsNullOrWhiteSpace(barcode)) return;
-        recentSpawns.RemoveAll(r => string.Equals(r.Barcode, barcode, StringComparison.OrdinalIgnoreCase));
+        EnsureRecentLoaded();
+        if (recentSpawns.Count > 0 && string.Equals(recentSpawns[0].Barcode, barcode, StringComparison.OrdinalIgnoreCase))
+            return;
+        for (var i = recentSpawns.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(recentSpawns[i].Barcode, barcode, StringComparison.OrdinalIgnoreCase))
+                recentSpawns.RemoveAt(i);
+        }
         recentSpawns.Insert(0, (barcode, string.IsNullOrWhiteSpace(title) ? barcode : title));
         if (recentSpawns.Count > 10) recentSpawns.RemoveAt(recentSpawns.Count - 1);
-        settings.RecentSpawnsRaw = string.Join(";", recentSpawns.Select(r => $"{r.Barcode}|{r.Title}"));
+        settings.SetRecentSpawnsBuffered(string.Join(";", recentSpawns.Select(r => $"{r.Barcode}|{r.Title}")));
+        recentDirty = true;
+        nextRecentSaveAt = Time.unscaledTime + 3f;
     }
 
     internal IReadOnlyList<(string Barcode, string Title)> RecentList => recentSpawns;
 
     internal string SpawnRecent(int index)
     {
-        if (recentSpawns.Count == 0)
-        {
-            var raw = settings.RecentSpawnsRaw;
-            if (!string.IsNullOrWhiteSpace(raw))
-            {
-                foreach (var pair in raw.Split(';', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var parts = pair.Split('|');
-                    if (parts.Length >= 2) recentSpawns.Add((parts[0], parts[1]));
-                }
-            }
-        }
+        EnsureRecentLoaded();
         if (recentSpawns.Count == 0) return "No recent spawns recorded.";
         var idx = Math.Clamp(index, 0, recentSpawns.Count - 1);
         var target = recentSpawns[idx];
@@ -1168,8 +1245,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     internal string SpawnBarcode(string barcode)
     {
         EnsureCatalogReady();
-        var crate = catalog.FirstOrDefault(c => string.Equals(c.Barcode, barcode, StringComparison.OrdinalIgnoreCase));
-        if (crate == null) return $"Barcode not found: {barcode}";
+        if (!crateByBarcode.TryGetValue(barcode, out var crate))
+            return $"Barcode not found: {barcode}";
         var head = player.Head;
         if (head == null) return "No local player head.";
         if (!TryAimCenter(head, out var center, out var rotation))
@@ -1218,31 +1295,43 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
             };
         }
 
+        EnsureCatalogReady();
+        if (fusion.IsNetworked() && !fusion.CanNetworkSpawn)
+            fusion.Bind();
         var tokens = raw.Split('|');
         if (tokens.Length < 2) return $"Preset #{clampedSlot} is corrupted.";
         var count = 0;
+        var requestEpoch = epoch;
+        var requestNpcEpoch = npcEpoch;
+        Dictionary<string, object?>? resolvedEntries = null;
         for (var i = 1; i < tokens.Length; i++)
         {
             var sub = tokens[i].Split(':');
             if (sub.Length >= 4 && float.TryParse(sub[1], out var ox) && float.TryParse(sub[2], out var oy) && float.TryParse(sub[3], out var oz))
             {
                 var bc = sub[0];
-                var crate = catalog.FirstOrDefault(c => string.Equals(c.Barcode, bc, StringComparison.OrdinalIgnoreCase));
-                if (crate != null)
+                if (crateByBarcode.TryGetValue(bc, out var crate))
                 {
+                    resolvedEntries ??= new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
+                    if (!resolvedEntries.TryGetValue(bc, out var entry))
+                    {
+                        entry = ResolveSpawnable(crate);
+                        resolvedEntries[bc] = entry;
+                    }
                     var pos = center + rotation * new Vector3(ox, oy, oz);
-                    ExecuteBatch(crate, new[] { pos }, rotation, snapFloor: true);
+                    spawnQueue.Enqueue(new QueuedSpawn(crate, entry, pos, rotation, true, requestEpoch, requestNpcEpoch));
                     count++;
                 }
             }
         }
+        if (count > 0) nextQueuedSpawnAt = 0f;
         return $"Spawned Preset #{clampedSlot} ({count} objects).";
     }
 
     private string SpawnPresetAssault(Vector3 center, Quaternion rotation)
     {
         EnsureCatalogReady();
-        var ford = catalog.FirstOrDefault(c => c.Barcode.Contains("Ford", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
+        var ford = cachedFord ?? matches.FirstOrDefault();
         if (ford == null) return "NPC crate not found.";
         var positions = new[]
         {
@@ -1257,8 +1346,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     private string SpawnPresetDefense(Vector3 center, Quaternion rotation)
     {
         EnsureCatalogReady();
-        var crab = catalog.FirstOrDefault(c => c.Barcode.Contains("Crablet", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
-        var barrel = catalog.FirstOrDefault(c => c.Barcode.Contains("Barrel", StringComparison.OrdinalIgnoreCase)) ?? matches.FirstOrDefault();
+        var crab = cachedCrablet ?? matches.FirstOrDefault();
+        var barrel = cachedBarrel ?? matches.FirstOrDefault();
         if (crab != null)
             ExecuteBatch(crab, new[] { center + rotation * Vector3.left * 1.2f, center + rotation * Vector3.right * 1.2f }, rotation, snapFloor: true);
         if (barrel != null)
@@ -1269,8 +1358,8 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
     private string SpawnPresetArmory(Vector3 center, Quaternion rotation)
     {
         EnsureCatalogReady();
-        var gun = catalog.FirstOrDefault(c => c.Category == Kind.Firearms) ?? catalog.FirstOrDefault(c => c.Category == Kind.Weapons);
-        var crate = catalog.FirstOrDefault(c => c.Barcode.Contains("Crate", StringComparison.OrdinalIgnoreCase));
+        var gun = cachedGun;
+        var crate = cachedCrate;
         if (gun != null)
             ExecuteBatch(gun, new[] { center + rotation * Vector3.up * 0.4f }, rotation, snapFloor: true);
         if (crate != null)
@@ -1335,8 +1424,14 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
     internal void ChangeScene()
     {
+        if (recentDirty)
+        {
+            recentDirty = false;
+            settings.Save();
+        }
         epoch++;
         pending = 0;
+        consecutiveSpawnErrors = 0;
         spawnQueue.Clear();
         autoRefreshed = false;
         foreach (var item in tracked)

@@ -46,7 +46,30 @@ internal sealed class FusionTools
         internal float Health = 100f;
         internal float MaxHealth = 100f;
         internal string HeldTool = "";
+        internal Component? BonesAvatar;
+        internal readonly Transform?[] Bones = new Transform?[17];
     }
+
+    private static readonly int[] SkeletonBoneIds =
+    {
+        0,  // 0: Hips
+        7,  // 1: Spine
+        8,  // 2: Chest
+        9,  // 3: Neck
+        10, // 4: Head
+        13, // 5: LeftUpperArm
+        15, // 6: LeftLowerArm
+        17, // 7: LeftHand
+        14, // 8: RightUpperArm
+        16, // 9: RightLowerArm
+        18, // 10: RightHand
+        1,  // 11: LeftUpperLeg
+        3,  // 12: LeftLowerLeg
+        5,  // 13: LeftFoot
+        2,  // 14: RightUpperLeg
+        4,  // 15: RightLowerLeg
+        6,  // 16: RightFoot
+    };
 
     private Assembly? fusionAssembly;
     private bool loggedBind, muteAllActive;
@@ -79,6 +102,11 @@ internal sealed class FusionTools
     private MethodInfo? preventSpawnGun, modBlacklistCheck, globalBlacklistCheck;
     private Func<object?, object>? getAvatarSetter, getHealthBar, getRigLeftHand, getRigRightHand, getRigHealth;
     private Func<object?, Component>? getRigManager, getRigAvatar;
+    private Func<object?, object>? getAvatarAnimator;
+    private Func<GameObject, object?>? animLookup;
+    private Func<object?, bool>? animIsHuman;
+    private MethodInfo? getBoneTransform;
+    private object?[]? boneArgs;
     private Func<object?, string>? getSetterBarcode;
     private Func<object?, float>? getBarHealth, getBarMaxHealth, getRigCurrHealth, getRigMaxHealth, getAvatarHeight;
     private Func<object?, GameObject>? getHandAttached;
@@ -300,6 +328,22 @@ internal sealed class FusionTools
             var playerHealthType = GameApi.MemberType(rigRefsType, "Health");
             getRigCurrHealth = GameApi.Read<float>(playerHealthType, "curr_Health");
             getRigMaxHealth = GameApi.Read<float>(playerHealthType, "max_Health");
+
+            var animType = GameApi.MemberType(rigAvatarType, "animator") ?? GameApi.Find("UnityEngine.Animator");
+            var bonesEnum = GameApi.Find("UnityEngine.HumanBodyBones");
+            if (animType != null && bonesEnum != null)
+            {
+                getAvatarAnimator = GameApi.Read<object>(rigAvatarType, "animator");
+                animLookup = GameApi.ComponentLookup(animType);
+                animIsHuman = GameApi.Read<bool>(animType, "isHuman");
+                getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
+                if (getBoneTransform != null)
+                {
+                    boneArgs = new object?[SkeletonBoneIds.Length];
+                    for (var i = 0; i < SkeletonBoneIds.Length; i++)
+                        boneArgs[i] = Enum.ToObject(bonesEnum, SkeletonBoneIds[i]);
+                }
+            }
         }
 
         localAvatarType = FindFusionType(assembly, "LabFusion.Player.LocalAvatar", "LocalAvatar");
@@ -1876,6 +1920,8 @@ internal sealed class FusionTools
                     snap.Name = string.IsNullOrWhiteSpace(name) ? $"Player {small}" : name;
                     ReadPlayerHealth(netPlayer, refs, out snap.Health, out snap.MaxHealth);
                     snap.HeldTool = ReadHeldTools(refs);
+                    if (snap.BonesAvatar != snap.Avatar || !GameApi.Alive(snap.Bones[0]))
+                        PopulateBones(snap, refs);
                 }
 
                 if (GameApi.Alive(snap.Head))
@@ -1922,6 +1968,40 @@ internal sealed class FusionTools
             }
         }
         catch { }
+    }
+
+    private void PopulateBones(EspPlayerSnapshot snap, object refs)
+    {
+        if (!GameApi.Alive(snap.Avatar))
+        {
+            snap.BonesAvatar = null;
+            Array.Clear(snap.Bones, 0, snap.Bones.Length);
+            return;
+        }
+        snap.BonesAvatar = snap.Avatar;
+        Array.Clear(snap.Bones, 0, snap.Bones.Length);
+        try
+        {
+            if (getBoneTransform != null && boneArgs != null)
+            {
+                var anim = getAvatarAnimator?.Invoke(snap.Avatar!) ?? animLookup?.Invoke(snap.Avatar!.gameObject);
+                if (GameApi.Alive(anim) && (animIsHuman == null || animIsHuman(anim)))
+                {
+                    var arg = new object?[1];
+                    for (var i = 0; i < boneArgs.Length; i++)
+                    {
+                        arg[0] = boneArgs[i];
+                        snap.Bones[i] = getBoneTransform.Invoke(anim, arg) as Transform;
+                    }
+                }
+            }
+        }
+        catch { }
+        if (!GameApi.Alive(snap.Bones[4])) snap.Bones[4] = snap.Head;
+        if (!GameApi.Alive(snap.Bones[7]) && getRigLeftHand?.Invoke(refs) is Component lh && GameApi.Alive(lh))
+            snap.Bones[7] = lh.transform;
+        if (!GameApi.Alive(snap.Bones[10]) && getRigRightHand?.Invoke(refs) is Component rh && GameApi.Alive(rh))
+            snap.Bones[10] = rh.transform;
     }
 
     private string ReadHeldTools(object refs)

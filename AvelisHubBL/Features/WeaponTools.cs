@@ -1,8 +1,10 @@
 using System.Reflection;
 using AvelisHubBL.Core;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace AvelisHubBL.Features;
 
@@ -16,16 +18,24 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private Func<GameObject, object?>? gunChild, gunParent;
     private Func<object?, object>? inventoryInstance, magState, cartridge, projectile;
     private Func<object?, object>? lightGroup, mediumGroup, heavyGroup;
-    private MethodInfo? addCartridge, getCartridgeCount, fireMethod;
+    private Func<object?, Transform>? firePoint;
+    private MethodInfo? addCartridge, getCartridgeCount, fireMethod, getBoneTransform;
     private Func<object?, int>? ammo, gunAmmo;
     private Func<object?, float>? damage, roundsPerMinute, roundsPerSecond, fireDuration, startSpeed;
     private Action<object, float>? setDamage, setRoundsPerMinute, setRoundsPerSecond, setFireDuration, setStartSpeed;
     private Action<object>? refill;
+    private Func<object?, bool>? puppetIsDead;
+    private Func<object?, object>? puppetTargetAnimator;
+    private Il2CppSystem.Type? puppetNativeType;
+    private object? headBoneArg;
     private GameObject? leftObject, rightObject;
     private Component? leftGun, rightGun;
-    private float nextAutoFire;
+    private float nextAutoFire, nextTargetScan, nextSlowFusionScan;
     private readonly Dictionary<Component, (FireRate Original, FireRate Applied)> modifiedRates = new();
     private readonly List<Component> release = new(2);
+    private readonly List<FusionTools.EspPlayerSnapshot> silentSnapshots = new(24);
+    private readonly List<(Component Puppet, Transform? Head)> npcTargets = new(24);
+    private readonly Dictionary<int, Transform?> npcHeadCache = new();
     private float nextRefill, nextReserveCheck;
     private readonly record struct FireRate(float Rpm, float RoundsPerSecond, float Duration);
 
@@ -34,6 +44,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     internal bool CanMagazine { get; private set; }
     internal bool CanRecoil { get; private set; }
     internal bool CanDamage { get; private set; }
+    internal bool CanSilentAim => fireMethod != null && firePoint != null;
     internal bool CanRapid => gunChild != null && roundsPerMinute != null && roundsPerSecond != null && fireDuration != null &&
         setRoundsPerMinute != null && setRoundsPerSecond != null && setFireDuration != null;
     internal bool CanReload => CanMagazine && ammo != null;
@@ -79,7 +90,23 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         setFireDuration = GameApi.Write<float>(gun, "fireDuration");
         startSpeed = GameApi.Read<float>(projectileType, "startSpeed") ?? GameApi.Read<float>(projectileType, "speed");
         setStartSpeed = GameApi.Write<float>(projectileType, "startSpeed") ?? GameApi.Write<float>(projectileType, "speed");
+        firePoint = GameApi.Read<Transform>(gun, "firePointTransform") ?? GameApi.Read<Transform>(gun, "firePoint") ?? GameApi.Read<Transform>(gun, "muzzleTransform");
         fireMethod = GameApi.Method(gun, "Fire");
+
+        var puppetType = GameApi.Marrow("PuppetMasta.PuppetMaster");
+        if (puppetType != null)
+        {
+            puppetNativeType = Il2CppType.From(puppetType);
+            puppetIsDead = GameApi.Read<bool>(puppetType, "isDead");
+            puppetTargetAnimator = GameApi.Read<object>(puppetType, "targetAnimator");
+            var animType = GameApi.Find("UnityEngine.Animator");
+            var bonesEnum = GameApi.Find("UnityEngine.HumanBodyBones");
+            if (animType != null && bonesEnum != null)
+            {
+                getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
+                headBoneArg = Enum.ToObject(bonesEnum, 10); // HumanBodyBones.Head
+            }
+        }
 
         if (cartridgeType != null && inventoryInstance != null)
             CanReserve = Hook(harmony, GameApi.Method(inventory, "RemoveCartridge", cartridgeType, typeof(int)), prefix: nameof(KeepReserve)) || CanFillReserves;
@@ -150,6 +177,8 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             if (rightGun != leftGun)
                 TryRefill(rightGun, onlyEmpty: true);
         }
+        if (settings.SilentAim.On)
+            RefreshSilentTargets();
         if (settings.FullAuto.On && fireMethod != null && Time.unscaledTime >= nextAutoFire)
         {
             var activeGun = rightGun ?? leftGun;
@@ -160,6 +189,135 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                 nextAutoFire = Time.unscaledTime + (60f / tunedRpm);
                 try { fireMethod.Invoke(activeGun, null); } catch { }
             }
+        }
+    }
+
+    private void RefreshSilentTargets()
+    {
+        var now = Time.unscaledTime;
+        if (fusion.IsNetworked())
+        {
+            var doSlow = now >= nextSlowFusionScan;
+            if (doSlow) nextSlowFusionScan = now + .25f;
+            fusion.FillEspSnapshots(silentSnapshots, doSlow);
+        }
+        else if (silentSnapshots.Count > 0)
+        {
+            silentSnapshots.Clear();
+        }
+
+        if (puppetNativeType != null && now >= nextTargetScan)
+        {
+            nextTargetScan = now + .6f;
+            npcTargets.Clear();
+            try
+            {
+                var found = Object.FindObjectsOfType(puppetNativeType);
+                if (found != null)
+                {
+                    foreach (var obj in found)
+                    {
+                        if (obj == null) continue;
+                        var puppet = obj.TryCast<Component>();
+                        if (puppet == null || !puppet.gameObject.activeInHierarchy) continue;
+                        if (player.PartOfRig(puppet.transform)) continue;
+                        if (puppetIsDead != null && puppetIsDead(puppet)) continue;
+                        var headTr = ResolveNpcHead(puppet);
+                        npcTargets.Add((puppet, headTr));
+                    }
+                }
+            }
+            catch { }
+        }
+    }
+
+    private Transform? ResolveNpcHead(Component puppet)
+    {
+        var id = puppet.GetInstanceID();
+        if (npcHeadCache.TryGetValue(id, out var cached) && GameApi.Alive(cached))
+            return cached;
+
+        Transform? headTr = null;
+        try
+        {
+            if (getBoneTransform != null && headBoneArg != null && puppetTargetAnimator?.Invoke(puppet) is { } anim && GameApi.Alive(anim))
+                headTr = getBoneTransform.Invoke(anim, new[] { headBoneArg }) as Transform;
+            if (!GameApi.Alive(headTr))
+            {
+                foreach (var child in puppet.GetComponentsInChildren<Transform>(false))
+                {
+                    if (child == null) continue;
+                    var n = child.name;
+                    if (n.Equals("Head", StringComparison.OrdinalIgnoreCase)
+                        || n.EndsWith("Head", StringComparison.OrdinalIgnoreCase))
+                    {
+                        headTr = child;
+                        break;
+                    }
+                }
+            }
+        }
+        catch { }
+
+        if (npcHeadCache.Count > 128) npcHeadCache.Clear();
+        npcHeadCache[id] = headTr;
+        return headTr;
+    }
+
+    private bool TryFindSilentTarget(Vector3 origin, Vector3 aimForward, out Vector3 targetPosition)
+    {
+        targetPosition = Vector3.zero;
+        var maxFov = Math.Clamp(settings.SilentAimFov.Value, 5f, 180f);
+        var minDot = maxFov >= 179.5f ? -1.01f : MathF.Cos(maxFov * (MathF.PI / 180f));
+        const float maxRangeSq = 100f * 100f;
+        var forward = aimForward.sqrMagnitude > 1e-6f ? aimForward.normalized : Vector3.forward;
+        var bestScore = float.MaxValue;
+        var found = false;
+
+        for (var i = 0; i < silentSnapshots.Count; i++)
+        {
+            var snap = silentSnapshots[i];
+            if (snap.MaxHealth > .01f && snap.Health <= .01f) continue;
+            var aimNode = GameApi.Alive(snap.Bones[4]) ? snap.Bones[4] : snap.Head;
+            if (!GameApi.Alive(aimNode)) continue;
+            ScoreCandidate(aimNode!.position, origin, forward, minDot, maxRangeSq, ref bestScore, ref targetPosition, ref found);
+        }
+
+        for (var i = 0; i < npcTargets.Count; i++)
+        {
+            var (puppet, headTr) = npcTargets[i];
+            if (!GameApi.Alive(puppet) || !puppet.gameObject.activeInHierarchy) continue;
+            if (puppetIsDead != null && puppetIsDead(puppet)) continue;
+            var pos = GameApi.Alive(headTr) ? headTr!.position : puppet.transform.position + Vector3.up * 1.35f;
+            ScoreCandidate(pos, origin, forward, minDot, maxRangeSq, ref bestScore, ref targetPosition, ref found);
+        }
+
+        return found;
+    }
+
+    private static void ScoreCandidate(
+        Vector3 candidatePos,
+        Vector3 origin,
+        Vector3 forward,
+        float minDot,
+        float maxRangeSq,
+        ref float bestScore,
+        ref Vector3 bestPos,
+        ref bool found)
+    {
+        var delta = candidatePos - origin;
+        var distSq = delta.sqrMagnitude;
+        if (!float.IsFinite(distSq) || distSq < .12f || distSq > maxRangeSq) return;
+        var invDist = 1f / MathF.Sqrt(distSq);
+        var dot = Vector3.Dot(delta * invDist, forward);
+        if (dot < minDot) return;
+        // Prefer targets closest to barrel line, with slight distance tie-breaker.
+        var score = (1f - dot) * 40f + distSq * .0004f;
+        if (score < bestScore)
+        {
+            bestScore = score;
+            bestPos = candidatePos;
+            found = true;
         }
     }
 
@@ -256,11 +414,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             refill?.Invoke(state);
     }
 
-    private record struct ShotState(Transform? Previous, object? Projectile, float Damage, float Velocity);
+    private record struct ShotState(Transform? Previous, object? Projectile, float Damage, float Velocity, Transform? AimPoint, Quaternion SavedRotation);
 
     private static void BeginFire(object __instance, out ShotState __state)
     {
-        __state = new ShotState(recoilScope, null, 0f, 0f);
+        __state = new ShotState(recoilScope, null, 0f, 0f, null, Quaternion.identity);
         recoilScope = null;
         var tools = active;
         if (tools == null || !tools.gameplayAllowed() || !tools.LocalGun(__instance))
@@ -269,6 +427,19 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         {
             var body = gun.GetComponentInParent<Rigidbody>();
             recoilScope = body != null ? body.transform : gun.transform;
+        }
+        if (tools.settings.SilentAim.On && tools.firePoint?.Invoke(__instance) is Transform fp && GameApi.Alive(fp))
+        {
+            if (tools.TryFindSilentTarget(fp.position, fp.forward, out var targetPos))
+            {
+                var dir = targetPos - fp.position;
+                if (dir.sqrMagnitude > .01f)
+                {
+                    __state.AimPoint = fp;
+                    __state.SavedRotation = fp.rotation;
+                    fp.rotation = Quaternion.LookRotation(dir.normalized);
+                }
+            }
         }
         var round = tools.cartridge != null ? tools.cartridge(__instance) : null;
         var shot = GameApi.Alive(round) && tools.projectile != null ? tools.projectile(round) : null;
@@ -297,6 +468,8 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private static Exception? EndFire(Exception? __exception, ShotState __state)
     {
         recoilScope = __state.Previous;
+        if (__state.AimPoint != null)
+            __state.AimPoint.rotation = __state.SavedRotation;
         if (GameApi.Alive(__state.Projectile))
         {
             if (__state.Damage > 0f)
@@ -382,5 +555,8 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         leftGun = rightGun = null;
         leftObject = rightObject = null;
         recoilScope = null;
+        silentSnapshots.Clear();
+        npcTargets.Clear();
+        npcHeadCache.Clear();
     }
 }

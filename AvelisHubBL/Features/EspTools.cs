@@ -10,7 +10,28 @@ namespace AvelisHubBL.Features;
 internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionTools fusion, MelonLogger.Instance log) : IDisposable
 {
     private const int MaxSlots = 24;
+    private const int BoneSegments = 16;
     private const float SlowRefreshInterval = .25f;
+
+    private static readonly (int A, int B, int FallbackA)[] BoneConnections =
+    {
+        (4, 3, -1),  // Head -> Neck
+        (3, 2, 4),   // Neck -> Chest (fallback Head -> Chest)
+        (2, 1, -1),  // Chest -> Spine
+        (1, 0, -1),  // Spine -> Hips
+        (2, 5, -1),  // Chest -> LeftUpperArm
+        (5, 6, -1),  // LeftUpperArm -> LeftLowerArm
+        (6, 7, -1),  // LeftLowerArm -> LeftHand
+        (2, 8, -1),  // Chest -> RightUpperArm
+        (8, 9, -1),  // RightUpperArm -> RightLowerArm
+        (9, 10, -1), // RightLowerArm -> RightHand
+        (0, 11, -1), // Hips -> LeftUpperLeg
+        (11, 12, -1),// LeftUpperLeg -> LeftLowerLeg
+        (12, 13, -1),// LeftLowerLeg -> LeftFoot
+        (0, 14, -1), // Hips -> RightUpperLeg
+        (14, 15, -1),// RightUpperLeg -> RightLowerLeg
+        (15, 16, -1),// RightLowerLeg -> RightFoot
+    };
 
     private sealed class ChamBackup(Component avatar, Material[] original)
     {
@@ -22,6 +43,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     {
         internal GameObject Root = null!;
         internal Transform Tr = null!;
+        internal GameObject SkeletonRoot = null!;
+        internal Transform SkeletonTr = null!;
+        internal readonly MeshRenderer[] BoneLines = new MeshRenderer[BoneSegments];
         internal MeshRenderer Fill = null!;
         internal readonly MeshRenderer[] ShadowLines = new MeshRenderer[8];
         internal readonly MeshRenderer[] AccentLines = new MeshRenderer[8];
@@ -128,6 +152,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
             var showBoxes = settings.EspBoxes.On;
             var cornersOnly = settings.EspCornerBoxes.On;
+            var showSkeleton = settings.EspSkeleton.On;
             var showNames = settings.EspNames.On;
             var showHealth = settings.EspHealth.On;
             var showToolsDist = settings.EspToolsDistance.On;
@@ -147,13 +172,15 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
                 var dist = MathF.Sqrt(distSq);
                 var slot = slots[used++];
-                UpdateSlot(slot, snap, camPos, dist, showBoxes, cornersOnly, showNames, showHealth, showToolsDist, themeIdx);
+                UpdateSlot(slot, snap, camPos, dist, showBoxes, cornersOnly, showSkeleton, showNames, showHealth, showToolsDist, themeIdx);
             }
 
             for (var i = used; i < MaxSlots; i++)
             {
                 if (slots[i].Root.activeSelf)
                     slots[i].Root.SetActive(false);
+                if (slots[i].SkeletonRoot.activeSelf)
+                    slots[i].SkeletonRoot.SetActive(false);
             }
             anyVisible = used > 0;
 
@@ -179,6 +206,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         float dist,
         bool showBoxes,
         bool cornersOnly,
+        bool showSkeleton,
         bool showNames,
         bool showHealth,
         bool showToolsDist,
@@ -296,8 +324,63 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             }
         }
 
+        UpdateSkeleton(slot, snap, camPos, dist, showSkeleton);
+
         slot.LastSmallId = snap.SmallId;
         slot.LastTheme = themeIdx;
+    }
+
+    private void UpdateSkeleton(EspSlot slot, FusionTools.EspPlayerSnapshot snap, Vector3 camPos, float dist, bool showSkeleton)
+    {
+        if (!showSkeleton)
+        {
+            if (slot.SkeletonRoot.activeSelf) slot.SkeletonRoot.SetActive(false);
+            return;
+        }
+        if (!slot.SkeletonRoot.activeSelf) slot.SkeletonRoot.SetActive(true);
+
+        var skelMat = snap.IsHost ? hostAccentMat! : accentMat!;
+        var width = Mathf.Clamp(dist * .0022f, .005f, .034f);
+        var bones = snap.Bones;
+
+        for (var i = 0; i < BoneSegments; i++)
+        {
+            var seg = slot.BoneLines[i];
+            var (idxA, idxB, fallbackA) = BoneConnections[i];
+            var tA = bones[idxA];
+            if (!GameApi.Alive(tA) && fallbackA >= 0) tA = bones[fallbackA];
+            var tB = bones[idxB];
+
+            if (!GameApi.Alive(tA) || !GameApi.Alive(tB))
+            {
+                if (seg.gameObject.activeSelf) seg.gameObject.SetActive(false);
+                continue;
+            }
+
+            var pA = tA!.position;
+            var pB = tB!.position;
+            var delta = pB - pA;
+            var sqrLen = delta.sqrMagnitude;
+            if (!float.IsFinite(sqrLen) || sqrLen < 0.0001f || sqrLen > 16f)
+            {
+                if (seg.gameObject.activeSelf) seg.gameObject.SetActive(false);
+                continue;
+            }
+
+            var len = MathF.Sqrt(sqrLen);
+            var up = delta / len;
+            var mid = (pA + pB) * .5f;
+            var toCam = camPos - mid;
+            var right = Vector3.Cross(up, toCam);
+            if (right.sqrMagnitude < 1e-6f) right = Vector3.Cross(up, Vector3.right);
+            if (right.sqrMagnitude < 1e-6f) right = Vector3.forward;
+            var forward = Vector3.Cross(right.normalized, up);
+
+            if (!seg.gameObject.activeSelf) seg.gameObject.SetActive(true);
+            if (seg.sharedMaterial != skelMat) seg.sharedMaterial = skelMat;
+            seg.transform.SetPositionAndRotation(mid, Quaternion.LookRotation(forward, up));
+            seg.transform.localScale = new Vector3(width, len, 1f);
+        }
     }
 
     private static void SetLine(EspSlot slot, int index, float x, float y, float w, float h, float pad, Material mat)
@@ -419,6 +502,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         {
             if (slots[i]?.Root != null && slots[i].Root.activeSelf)
                 slots[i].Root.SetActive(false);
+            if (slots[i]?.SkeletonRoot != null && slots[i].SkeletonRoot.activeSelf)
+                slots[i].SkeletonRoot.SetActive(false);
         }
     }
 
@@ -490,7 +575,20 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         go.transform.SetParent(poolRoot!.transform, false);
         go.SetActive(false);
 
-        var slot = new EspSlot { Root = go, Tr = go.transform };
+        var skelGo = new GameObject($"EspSkeleton_{idx}");
+        skelGo.transform.SetParent(poolRoot.transform, false);
+        skelGo.SetActive(false);
+
+        var slot = new EspSlot
+        {
+            Root = go,
+            Tr = go.transform,
+            SkeletonRoot = skelGo,
+            SkeletonTr = skelGo.transform
+        };
+        for (var j = 0; j < BoneSegments; j++)
+            slot.BoneLines[j] = MakeQuad(slot.SkeletonTr, $"Bone_{j}", accentMat!);
+
         slot.Fill = MakeQuad(slot.Tr, "Fill", fillMat!);
         for (var j = 0; j < 8; j++)
         {

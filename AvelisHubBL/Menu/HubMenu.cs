@@ -80,6 +80,8 @@ internal sealed class HubMenu
                 Option("Refill empty magazine", settings.Reload, () => weapons.CanReload),
                 Option("No recoil", settings.Recoil, () => weapons.CanRecoil),
                 Option("Full-auto trigger", settings.FullAuto),
+                Option("Silent aim", settings.SilentAim, () => weapons.CanSilentAim),
+                Option("Silent aim FOV (deg)", settings.SilentAimFov, () => weapons.CanSilentAim),
                 Option("Fire rate multiplier", settings.FireRate, () => weapons.CanRapid),
                 Option("Muzzle velocity multiplier", settings.MuzzleVelocity),
                 Option("Damage multiplier", settings.Damage, () => weapons.CanDamage),
@@ -88,7 +90,8 @@ internal sealed class HubMenu
                 {
                     settings.Reserve.Reset(); settings.Magazine.Reset(); settings.Recoil.Reset();
                     settings.Damage.Reset(); settings.FireRate.Reset(); settings.MuzzleVelocity.Reset();
-                    settings.FullAuto.Reset(); settings.Reload.Reset();
+                    settings.FullAuto.Reset(); settings.SilentAim.Reset(); settings.SilentAimFov.Reset();
+                    settings.Reload.Reset();
                     weapons.Reset();
                     return "Weapon overrides restored.";
                 })
@@ -165,6 +168,7 @@ internal sealed class HubMenu
                 Option("Player Chams (unlit glow)", settings.EspChams, gameplay: false),
                 Option("2D Boxes", settings.EspBoxes, gameplay: false),
                 Option("Corner-only boxes", settings.EspCornerBoxes, gameplay: false),
+                Option("Skeleton ESP", settings.EspSkeleton, gameplay: false),
                 Option("Name tags", settings.EspNames, gameplay: false),
                 Option("Health bars", settings.EspHealth, gameplay: false),
                 Option("Tools & distance", settings.EspToolsDistance, gameplay: false),

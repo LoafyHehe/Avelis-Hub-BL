@@ -13,12 +13,13 @@ internal sealed class HubSettings
 
     internal Setting God = null!, Reserve = null!, Magazine = null!, Recoil = null!, Freeze = null!, Jump = null!, Speed = null!,
         Strength = null!, Vitality = null!, Flight = null!, FlySpeed = null!, Noclip = null!, Teleport = null!, Gravity = null!, TimeScale = null!,
-        Damage = null!, FireRate = null!, Reload = null!, MuzzleVelocity = null!, FullAuto = null!, ClimbAnySurface = null!, DevToolsUnlocked = null!,
+        Damage = null!, FireRate = null!, Reload = null!, MuzzleVelocity = null!, FullAuto = null!, SilentAim = null!, SilentAimFov = null!,
+        ClimbAnySurface = null!, DevToolsUnlocked = null!,
         SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
         SpawnFloor = null!, ObjectScale = null!, ObjectYaw = null!, CustomHeight = null!, AvatarHeight = null!;
 
     internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!, LightTheme = null!,
-        EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspNames = null!, EspHealth = null!,
+        EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspSkeleton = null!, EspNames = null!, EspHealth = null!,
         EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
 
     internal string ThemeName => LightTheme.On ? "light" : "dark";
@@ -48,6 +49,8 @@ internal sealed class HubSettings
         FireRate = Number("FireRateMultiplier", 1f, 1f, 3f, .25f);
         MuzzleVelocity = Number("MuzzleVelocityMultiplier", 1f, .5f, 5f, .25f);
         FullAuto = Toggle("FullAuto");
+        SilentAim = Toggle("SilentAim");
+        SilentAimFov = Number("SilentAimFov", 45f, 15f, 180f, 15f);
         Reload = Toggle("AutoRefill");
         ClimbAnySurface = Toggle("ClimbAnySurface");
         DevToolsUnlocked = Toggle("DevToolsUnlocked");
@@ -72,6 +75,7 @@ internal sealed class HubSettings
         EspChams = PreferenceToggle("EspChams", 1f);
         EspBoxes = PreferenceToggle("EspBoxes", 1f);
         EspCornerBoxes = PreferenceToggle("EspCornerBoxes", 1f);
+        EspSkeleton = PreferenceToggle("EspSkeleton", 1f);
         EspNames = PreferenceToggle("EspNames", 1f);
         EspHealth = PreferenceToggle("EspHealth", 1f);
         EspToolsDistance = PreferenceToggle("EspToolsDistance", 1f);
@@ -119,6 +123,8 @@ internal sealed class HubSettings
         get => recentSpawnsEntry.Value ?? "";
         set { recentSpawnsEntry.Value = value ?? ""; Save(); }
     }
+
+    internal void SetRecentSpawnsBuffered(string value) => recentSpawnsEntry.Value = value ?? "";
 
     internal bool IsFavorite(string barcode) => !string.IsNullOrWhiteSpace(barcode) && favoriteBarcodes.Contains(barcode);
 
