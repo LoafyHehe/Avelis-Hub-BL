@@ -6,74 +6,74 @@
   toggle, slider and label from the values below. Change a value here, rebuild,
   and the whole interface re-skins itself — no C# knowledge required.
 
-  TWO THEMES: the first block below is the LIGHT theme (the default). The dark
-  override block further down only lists the values that differ. Players switch
-  between them live with the "Theme: Dark / Light" pill at the bottom of the
-  navigation rail; the choice is remembered across sessions.
+  TWO THEMES: the first block below is the DARK OBSIDIAN theme (the default). The
+  light override block further down only lists the values that differ. Players
+  switch between them live with the "Theme: Dark / Light" pill at the bottom of
+  the navigation rail; the choice is remembered across sessions.
 
   Colors: CSS hex (#rgb, #rrggbb, #rrggbbaa) or rgba(r, g, b, a).
   Layout metrics are in meters in VR space (the panel floats in front of you).
 -->
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8" />
 <title>Avelis Hub BL · Liquid Glass</title>
 <style>
-  /* ==== LIGHT THEME (default) — bright frosted glass, dark text ========== */
+  /* ==== DARK THEME (default) — true obsidian glass, light text ============= */
   :root {
     /* ---- Glass surfaces ------------------------------------------------ */
     /* Tint + alpha of each frosted layer. High alpha = more opaque glass;
        low alpha lets more of the world glow through. */
-    --glass-shell-tint: #eef1f8;      /* outer shell (rail + main window) */
-    --glass-shell-alpha: 0.87;
-    --glass-rail-tint: #e7ebf4;       /* left navigation rail */
-    --glass-rail-alpha: 0.90;
-    --glass-keyboard-tint: #f1f3f9;   /* search keyboard backdrop */
-    --glass-keyboard-alpha: 0.92;
-    --glass-card-tint: #ffffff;       /* control rows, buttons, tiles */
-    --glass-card-alpha: 0.60;
+    --glass-shell-tint: #04060a;      /* near-black obsidian shell */
+    --glass-shell-alpha: 0.97;
+    --glass-rail-tint: #060910;       /* left navigation rail */
+    --glass-rail-alpha: 0.96;
+    --glass-keyboard-tint: #070a12;   /* search keyboard backdrop */
+    --glass-keyboard-alpha: 0.97;
+    --glass-card-tint: #0e1220;       /* dark slate cards */
+    --glass-card-alpha: 0.72;
 
     /* ---- Specular sheen (the diagonal "liquid" highlight) -------------- */
     --specular-angle: 26;             /* degrees, 0 = horizontal sweep */
-    --specular-strength: 0.10;        /* peak brightness of the main band */
+    --specular-strength: 0.05;        /* keep the sheen whisper-quiet */
     --specular-width: 0.36;           /* band softness (fraction of panel) */
-    --specular-secondary: 0.04;       /* faint secondary band */
-    --specular-card-strength: 0.05;   /* subtler sheen on small cards */
+    --specular-secondary: 0.02;       /* faint secondary band */
+    --specular-card-strength: 0.03;   /* subtler sheen on small cards */
     --specular-card-width: 0.30;
 
-    /* ---- Edge treatment (bright rim from the reference shots) ---------- */
-    --rim-strength: 0.22;             /* inner rim peak alpha */
+    /* ---- Edge treatment (subtle cobalt rim) ---------------------------- */
+    --rim-strength: 0.14;             /* inner rim peak alpha */
     --rim-width: 0.045;               /* rim thickness, fraction of panel */
-    --rim-glow-alpha: 0.35;           /* outer halo tile behind each shell */
-    --rim-glow-tint: #ffffff;
+    --rim-glow-alpha: 0.14;           /* outer halo tile behind each shell */
+    --rim-glow-tint: #2c3a5e;
 
     /* ---- Accent + controls --------------------------------------------- */
     --accent: #0a84ff;                /* iOS system blue */
     --accent-alpha: 0.90;
-    --accent-soft-alpha: 0.28;        /* selected cards (language, handed) */
-    --accent-nav-alpha: 0.30;         /* active section tile in the rail */
+    --accent-soft-alpha: 0.34;        /* selected cards (language, handed) */
+    --accent-nav-alpha: 0.42;         /* active section tile in the rail */
     --toggle-on: #30d158;             /* Apple green switch */
     --toggle-on-alpha: 0.96;
-    --toggle-off-tint: #2e3646;
-    --toggle-off-alpha: 0.22;
-    --action-pill-tint: #ffffff;      /* keyboard keys, page pills */
-    --action-pill-alpha: 0.55;
-    --track-tint: #2e3646;            /* slider track */
-    --track-alpha: 0.26;
-    --hover-tint: #d3daea;            /* pointer hover highlight */
-    --hover-alpha: 0.55;
-    --divider-tint: #2e3646;
-    --divider-alpha: 0.10;
-    --thumb-tint: #1d2532;            /* switch/slider thumbs, cursor, icons */
+    --toggle-off-tint: #141b29;
+    --toggle-off-alpha: 0.72;
+    --action-pill-tint: #161d2e;      /* keyboard keys, page pills */
+    --action-pill-alpha: 0.60;
+    --track-tint: #3f4c68;            /* slider track */
+    --track-alpha: 0.45;
+    --hover-tint: #232e4a;            /* pointer hover highlight */
+    --hover-alpha: 0.60;
+    --divider-tint: #8fa0c4;
+    --divider-alpha: 0.13;
+    --thumb-tint: #e8edf6;            /* light thumbs, cursor and icons */
 
-    /* ---- Typography (dark text on light glass) -------------------------- */
-    --text-primary: rgba(18, 22, 30, 0.96);
-    --text-muted: rgba(30, 36, 48, 0.64);
-    --text-quiet: rgba(30, 36, 48, 0.42);
-    --text-accent: #0a63d8;
+    /* ---- Typography (light text on dark glass) ------------------------- */
+    --text-primary: rgba(236, 240, 248, 0.96);
+    --text-muted: rgba(212, 220, 236, 0.62);
+    --text-quiet: rgba(212, 220, 236, 0.40);
+    --text-accent: #6fb6ff;
 
-    /* ---- Layout (meters) ------------------------------------------------- */
+    /* ---- Layout (meters) ----------------------------------------------- */
     --layout-rail-center-x: -0.455;
     --layout-rail-width: 0.275;
     --layout-panel-center-x: 0.155;
@@ -83,46 +83,46 @@
     --layout-row-height: 0.052;
   }
 
-  /* ==== DARK THEME — true obsidian glass, light text ===================== */
-  /* Only the values that differ from the light theme live here; everything
+  /* ==== LIGHT THEME — bright frosted glass, dark text ==================== */
+  /* Only the values that differ from the dark theme live here; everything
      else (layout, sheen angle, toggle green…) is inherited. */
-  [data-theme="dark"] {
-    --glass-shell-tint: #04060a;      /* near-black obsidian shell */
-    --glass-shell-alpha: 0.97;
-    --glass-rail-tint: #060910;
-    --glass-rail-alpha: 0.96;
-    --glass-keyboard-tint: #070a12;
-    --glass-keyboard-alpha: 0.97;
-    --glass-card-tint: #0e1220;       /* dark slate cards */
-    --glass-card-alpha: 0.72;
+  [data-theme="light"] {
+    --glass-shell-tint: #eef1f8;
+    --glass-shell-alpha: 0.87;
+    --glass-rail-tint: #e7ebf4;
+    --glass-rail-alpha: 0.90;
+    --glass-keyboard-tint: #f1f3f9;
+    --glass-keyboard-alpha: 0.92;
+    --glass-card-tint: #ffffff;
+    --glass-card-alpha: 0.60;
 
-    --specular-strength: 0.05;        /* keep the sheen whisper-quiet */
-    --specular-secondary: 0.02;
-    --specular-card-strength: 0.03;
+    --specular-strength: 0.10;
+    --specular-secondary: 0.04;
+    --specular-card-strength: 0.05;
 
-    --rim-strength: 0.14;
-    --rim-glow-alpha: 0.14;
-    --rim-glow-tint: #2c3a5e;
+    --rim-strength: 0.22;
+    --rim-glow-alpha: 0.35;
+    --rim-glow-tint: #ffffff;
 
     --accent-alpha: 0.90;
-    --accent-soft-alpha: 0.34;
-    --accent-nav-alpha: 0.42;
-    --toggle-off-tint: #141b29;
-    --toggle-off-alpha: 0.72;
-    --action-pill-tint: #161d2e;
-    --action-pill-alpha: 0.60;
-    --track-tint: #3f4c68;
-    --track-alpha: 0.45;
-    --hover-tint: #232e4a;
-    --hover-alpha: 0.60;
-    --divider-tint: #8fa0c4;
-    --divider-alpha: 0.13;
-    --thumb-tint: #e8edf6;            /* light thumbs, cursor and icons */
+    --accent-soft-alpha: 0.28;
+    --accent-nav-alpha: 0.30;
+    --toggle-off-tint: #2e3646;
+    --toggle-off-alpha: 0.22;
+    --action-pill-tint: #ffffff;
+    --action-pill-alpha: 0.55;
+    --track-tint: #2e3646;
+    --track-alpha: 0.26;
+    --hover-tint: #d3daea;
+    --hover-alpha: 0.55;
+    --divider-tint: #2e3646;
+    --divider-alpha: 0.10;
+    --thumb-tint: #1d2532;
 
-    --text-primary: rgba(236, 240, 248, 0.96);
-    --text-muted: rgba(212, 220, 236, 0.62);
-    --text-quiet: rgba(212, 220, 236, 0.40);
-    --text-accent: #6fb6ff;
+    --text-primary: rgba(18, 22, 30, 0.96);
+    --text-muted: rgba(30, 36, 48, 0.64);
+    --text-quiet: rgba(30, 36, 48, 0.42);
+    --text-accent: #0a63d8;
   }
 </style>
 </head>

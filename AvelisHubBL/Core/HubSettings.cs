@@ -17,9 +17,11 @@ internal sealed class HubSettings
         SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
         SpawnFloor = null!, ObjectScale = null!, ObjectYaw = null!, CustomHeight = null!, AvatarHeight = null!;
 
-    internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!,
+    internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!, LightTheme = null!,
         EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspNames = null!, EspHealth = null!,
         EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
+
+    internal string ThemeName => LightTheme.On ? "light" : "dark";
 
     private readonly MelonPreferences_Entry<string>[] loadoutEntries = new MelonPreferences_Entry<string>[5];
     private readonly MelonPreferences_Entry<string>[] presetEntries = new MelonPreferences_Entry<string>[4];
@@ -64,6 +66,7 @@ internal sealed class HubSettings
         WristAnchor = PreferenceNumber("WristAnchor", 0f, 0f, 2f, 1f); // 0=Auto (Opposite Hand), 1=Left Wrist, 2=Right Wrist
         PanelScale = PreferenceNumber("WristPanelScale", 1f, .7f, 1.4f, .1f);
         UiAudio = PreferenceToggle("UiAudio", 1f);
+        LightTheme = PreferenceToggle("LightTheme", 0f);
 
         EspEnabled = PreferenceToggle("EspEnabled", 0f);
         EspChams = PreferenceToggle("EspChams", 1f);
@@ -172,6 +175,7 @@ internal sealed class HubSettings
             setting.Reset();
         PanelScale.Reset();
         UiAudio.Reset();
+        LightTheme.Reset();
     }
 
     internal sealed class Setting(MelonPreferences_Entry<float> entry, float initial, float min, float max, float step, bool toggle)

@@ -22,6 +22,7 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
     private const string StateMimeType = "application/json";
 
     private readonly ConcurrentQueue<(int Section, int Row, float? Set, string? Search)> commands = new();
+    private readonly ConcurrentQueue<string> themeCommands = new();
     private string stateJson = "{}";
     private string indexHtml = "";
     private HttpListener? listener;
@@ -54,6 +55,7 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
     internal void Update()
     {
         if (!running) return;
+        var refreshed = false;
         while (commands.TryDequeue(out var command))
         {
             try
@@ -63,13 +65,31 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
                 var rows = sections[command.Section].Rows;
                 if (command.Row < 0 || command.Row >= rows.Length) continue;
                 menu.Activate(rows[command.Row], command.Set, command.Search);
+                refreshed = true;
             }
             catch (Exception exception)
             {
                 log.Warning($"Dashboard command failed: {exception.GetBaseException().Message}");
             }
         }
-        if (Time.unscaledTime >= nextRefresh)
+        while (themeCommands.TryDequeue(out var themeCmd))
+        {
+            try
+            {
+                var next = themeCmd == "toggle"
+                    ? (menu.Settings.LightTheme.On ? "dark" : "light")
+                    : (themeCmd == "light" ? "light" : "dark");
+                menu.Settings.LightTheme.Value = next == "light" ? 1f : 0f;
+                menu.Settings.Save();
+                menu.SetStatus($"Theme: {(next == "dark" ? "Dark" : "Light")}.");
+                refreshed = true;
+            }
+            catch (Exception exception)
+            {
+                log.Warning($"Dashboard theme change failed: {exception.GetBaseException().Message}");
+            }
+        }
+        if (refreshed || Time.unscaledTime >= nextRefresh)
         {
             nextRefresh = Time.unscaledTime + .5f;
             try { stateJson = BuildState(); }
@@ -111,6 +131,9 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
             case "/api/activate":
                 HandleActivate(context, response);
                 break;
+            case "/api/theme":
+                HandleTheme(context, response);
+                break;
             default:
                 response.StatusCode = 404;
                 Write(response, Encoding.UTF8.GetBytes("not found"));
@@ -139,6 +162,18 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
         Write(response, Encoding.UTF8.GetBytes("{\"ok\":true}"));
     }
 
+    private void HandleTheme(HttpListenerContext context, HttpListenerResponse response)
+    {
+        var set = context.Request.QueryString["set"];
+        var cmd = set is "dark" or "light" ? set : "toggle";
+        themeCommands.Enqueue(cmd);
+        var next = cmd == "toggle"
+            ? (menu.Settings.LightTheme.On ? "dark" : "light")
+            : cmd;
+        response.ContentType = StateMimeType;
+        Write(response, Encoding.UTF8.GetBytes($"{{\"ok\":true,\"theme\":\"{next}\"}}"));
+    }
+
     private static void Write(HttpListenerResponse response, byte[] body)
     {
         response.ContentLength64 = body.Length;
@@ -150,6 +185,7 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
     {
         var builder = new StringBuilder(32768);
         builder.Append("{\"version\":\"").Append(Escape(Main.Version))
+            .Append("\",\"theme\":\"").Append(menu.Settings.ThemeName)
             .Append("\",\"revision\":").Append(menu.Revision)
             .Append(",\"status\":\"").Append(Escape(menu.Status))
             .Append("\",\"runtime\":\"").Append(Escape(menu.RuntimeStatus))

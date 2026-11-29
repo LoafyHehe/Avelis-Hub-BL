@@ -18,9 +18,10 @@ internal sealed class GlassUi
 {
     private readonly Dictionary<string, string> baseVars = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> darkVars = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> lightVars = new(StringComparer.Ordinal);
 
-    /// <summary>Currently active theme: "light" or "dark".</summary>
-    internal string Theme { get; private set; } = "light";
+    /// <summary>Currently active theme: "dark" or "light".</summary>
+    internal string Theme { get; private set; } = "dark";
 
     internal int RowsPerPage { get; private set; } = 6;
 
@@ -37,7 +38,7 @@ internal sealed class GlassUi
             }
             using var reader = new StreamReader(stream);
             ui.Parse(reader.ReadToEnd());
-            log.Msg($"Glass theme: loaded {ui.baseVars.Count} base + {ui.darkVars.Count} dark CSS variables (theme: {ui.Theme}).");
+            log.Msg($"Glass theme: loaded {ui.baseVars.Count} base + {ui.darkVars.Count} dark + {ui.lightVars.Count} light CSS variables (theme: {ui.Theme}).");
         }
         catch (Exception exception)
         {
@@ -54,7 +55,7 @@ internal sealed class GlassUi
 
     private void Parse(string html)
     {
-        // Default theme declared on the html tag, e.g. <html data-theme="light">.
+        // Default theme declared on the html tag, e.g. <html data-theme="dark">.
         var tagStart = html.IndexOf("<html", StringComparison.Ordinal);
         if (tagStart >= 0)
         {
@@ -75,6 +76,7 @@ internal sealed class GlassUi
 
         ParseBlock(html, ":root", baseVars);
         ParseBlock(html, "[data-theme=\"dark\"]", darkVars);
+        ParseBlock(html, "[data-theme=\"light\"]", lightVars);
 
         var marker = "data-rows-per-page=\"";
         var rowsAt = html.IndexOf(marker, StringComparison.Ordinal);
@@ -108,6 +110,7 @@ internal sealed class GlassUi
             var commentEnd = block.IndexOf("*/", commentStart + 2, StringComparison.Ordinal);
             block = commentEnd < 0 ? block[..commentStart] : block.Remove(commentStart, commentEnd + 2 - commentStart);
         }
+
         foreach (var rawDeclaration in block.Split(';'))
         {
             var declaration = rawDeclaration.Trim();
@@ -123,7 +126,8 @@ internal sealed class GlassUi
 
     internal string Raw(string name, string fallback)
     {
-        if (Theme == "dark" && darkVars.TryGetValue(name, out var themed)) return themed;
+        if (Theme == "dark" && darkVars.TryGetValue(name, out var darkThemed)) return darkThemed;
+        if (Theme == "light" && lightVars.TryGetValue(name, out var lightThemed)) return lightThemed;
         return baseVars.TryGetValue(name, out var value) ? value : fallback;
     }
 

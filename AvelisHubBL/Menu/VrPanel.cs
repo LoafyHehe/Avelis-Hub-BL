@@ -15,7 +15,6 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private const float IntroWidth = 1.185f;
     private const float ReadyHoldSeconds = .60f;
     private const string Unavailable = "VR panel unavailable this session. Use Bone Menu and check Latest.log.";
-    private const string ThemePref = "AvelisHubBL.Theme";
     private static readonly string[] Icons = { "user-round", "crosshair", "package", "move", "globe", "users-round", "eye", "wrench", "sliders-horizontal" };
     private static readonly string[] Keyboard = { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM-_." };
 
@@ -110,6 +109,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 root!.transform.SetPositionAndRotation(head.position + ahead * .72f - Vector3.up * .12f, Quaternion.LookRotation(ahead));
             }
 
+            if (!firstOpen) SyncThemeFromSettings();
             Draw();
             stage = "activating the layout";
             if (firstOpen) log.Msg("VR panel: activating the wrist-anchored view.");
@@ -149,12 +149,14 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     /// </summary>
     internal string ToggleTheme()
     {
-        var next = ui.Theme == "dark" ? "light" : "dark";
+        menu.Settings.LightTheme.Value = menu.Settings.LightTheme.On ? 0f : 1f;
+        menu.Settings.Save();
+        var next = menu.Settings.ThemeName;
+        var label = next == "dark" ? "Dark" : "Light";
         ui.SetTheme(next);
-        try { PlayerPrefs.SetString(ThemePref, next); PlayerPrefs.Save(); }
-        catch { /* preference persistence is best-effort */ }
+        menu.Invalidate();
         if (root == null)
-            return $"Theme set to {next}. Open the panel to see it.";
+            return $"Theme: {label}. Open the panel to see it.";
         try
         {
             ApplyThemeColors();
@@ -163,13 +165,25 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             dirty = true;
             PlaySound(tapClip, .4f);
             player.PulseHaptic(.02f, .22f);
-            return $"Theme: {next}.";
+            return $"Theme: {label}.";
         }
         catch (Exception exception)
         {
             Fail("switching the theme", exception);
             return Unavailable;
         }
+    }
+
+    private void SyncThemeFromSettings()
+    {
+        var desired = menu.Settings.ThemeName;
+        if (ui.Theme == desired) return;
+        ui.SetTheme(desired);
+        if (root == null) return;
+        ApplyThemeColors();
+        ApplyThemeMaterials();
+        ApplyThemeTexts();
+        dirty = true;
     }
 
     internal void Hide()
@@ -261,6 +275,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
         if (settling) return;
 
+        SyncThemeFromSettings();
         var selectPressed = player.ConsumeSelect();
         if (dirty || seenRevision != menu.Revision) Draw();
 
@@ -365,8 +380,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         // The embedded HTML file drives the whole design: layout metrics,
         // typography colors, glass translucency, sheen angle and rim strength.
         ui = GlassUi.Load(log);
-        try { ui.SetTheme(PlayerPrefs.GetString(ThemePref, ui.Theme)); }
-        catch { /* preference persistence is best-effort */ }
+        ui.SetTheme(menu.Settings.ThemeName);
         RowsPerPage = ui.RowsPerPage;
         RailCenterX = ui.Float("layout-rail-center-x", -.455f);
         RailWidth = ui.Float("layout-rail-width", .275f);
@@ -725,7 +739,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         // Theme switch pill — available in every section and while searching.
         if (themePill != null && themeLabel != null)
         {
-            themeLabel.text = ui.Theme == "dark" ? "Theme: Light" : "Theme: Dark";
+            themeLabel.text = ui.Theme == "dark" ? "Theme: Dark" : "Theme: Light";
             Add(RailCenterX, -.268f, .222f, .034f, () => ToggleTheme(), themePill);
         }
 
@@ -1025,18 +1039,28 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     {
         var tint = ui.Color("thumb-tint", Color.white);
         var pixels = new byte[glyph.Length * 4];
-        var r = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.r) * 255f);
-        var g = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.g) * 255f);
-        var b = (byte)Mathf.RoundToInt(Mathf.Clamp01(tint.b) * 255f);
+        var tr = Mathf.Clamp01(tint.r);
+        var tg = Mathf.Clamp01(tint.g);
+        var tb = Mathf.Clamp01(tint.b);
         for (var index = 0; index < glyph.Length; index++)
         {
-            pixels[index * 4] = r;
-            pixels[index * 4 + 1] = g;
-            pixels[index * 4 + 2] = b;
-            pixels[index * 4 + 3] = glyph[index];
+            var alphaByte = glyph[index];
+            var offset = index * 4;
+            if (alphaByte == 0)
+            {
+                pixels[offset] = 0;
+                pixels[offset + 1] = 0;
+                pixels[offset + 2] = 0;
+                pixels[offset + 3] = 0;
+                continue;
+            }
+            pixels[offset] = (byte)(tr * alphaByte + .5f);
+            pixels[offset + 1] = (byte)(tg * alphaByte + .5f);
+            pixels[offset + 2] = (byte)(tb * alphaByte + .5f);
+            pixels[offset + 3] = alphaByte;
         }
         texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
-        texture.Apply(false, true);
+        texture.Apply(false, false);
     }
 
     private Shader? FindShader(string name)

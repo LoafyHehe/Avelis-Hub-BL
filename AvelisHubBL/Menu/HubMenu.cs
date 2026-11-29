@@ -247,6 +247,12 @@ internal sealed class HubMenu
                 }, gameplay: false, value: () => HubLocale.WristLabel(settings)),
                 Option("Wrist scale", settings.PanelScale, gameplay: false),
                 Option("UI audio", settings.UiAudio, gameplay: false),
+                Do("UI theme", () =>
+                {
+                    settings.LightTheme.Value = settings.LightTheme.On ? 0f : 1f;
+                    settings.Save();
+                    return "UI theme: " + (settings.LightTheme.On ? "Light" : "Dark");
+                }, gameplay: false, value: () => settings.LightTheme.On ? "Light" : "Dark"),
                 Do("Run intro setup", restartIntro, () => player.CanInput, gameplay: false),
                 Do("Save settings", () => { settings.Save(); return "Settings saved."; }, gameplay: false),
                 Do("Load saved settings", () => { settings.Load(); return "Saved settings loaded."; }, gameplay: false),
@@ -290,7 +296,7 @@ internal sealed class HubMenu
         }
     }
 
-    private void SetStatus(string text)
+    internal void SetStatus(string text)
     {
         Status = text;
         Invalidate();
