@@ -71,6 +71,9 @@
       gap: 32px;
     }
     .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
       font-family: var(--font-display);
       font-size: 16px;
       font-weight: 700;
@@ -96,10 +99,18 @@
     }
     .nav-links a:hover { color: var(--text); }
 
+    .ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: block;
+    }
+
     .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       height: 38px;
       padding: 0 18px;
       border-radius: 7px;
@@ -119,6 +130,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 8px;
       height: 38px;
       padding: 0 16px;
       border-radius: 7px;
@@ -177,12 +189,16 @@
       gap: 12px;
     }
     .inline-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-family: var(--font-mono);
       font-size: 12.5px;
       color: var(--muted);
       text-decoration: none;
       padding: 0 6px;
     }
+    .inline-link .ico { width: 14px; height: 14px; }
     .inline-link:hover { color: var(--blue-bright); }
 
     /* Compact Technical Spec Table in Hero */
@@ -263,11 +279,15 @@
     .span-4 { grid-column: span 4; }
     .span-8 { grid-column: span 8; }
     .card-index {
+      display: flex;
+      align-items: center;
+      gap: 8px;
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--blue-bright);
       margin-bottom: 10px;
     }
+    .card-index .ico { width: 15px; height: 15px; }
     .bento-card h3 {
       margin: 0 0 8px;
       font-family: var(--font-display);
@@ -295,6 +315,9 @@
       gap: 6px;
     }
     .cat-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       height: 32px;
       padding: 0 12px;
       border-radius: 6px;
@@ -308,6 +331,7 @@
       white-space: nowrap;
       transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
     }
+    .cat-tab svg { width: 13.5px; height: 13.5px; flex-shrink: 0; }
     .cat-tab:hover { color: var(--text); border-color: var(--border-strong); }
     .cat-tab.is-active {
       background: var(--blue);
@@ -315,10 +339,23 @@
       color: #ffffff;
       font-weight: 600;
     }
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 11px;
+      width: 14px;
+      height: 14px;
+      color: var(--quiet);
+      pointer-events: none;
+    }
     .dir-search {
       height: 34px;
       width: 240px;
-      padding: 0 12px;
+      padding: 0 12px 0 33px;
       border-radius: 6px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
@@ -374,12 +411,18 @@
       border: 1px solid var(--border);
       background: var(--surface);
     }
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--blue-bright);
+      margin-bottom: 6px;
+    }
+    .step-head .ico { width: 15px; height: 15px; }
     .step-num {
       font-family: var(--font-mono);
       font-size: 12px;
       color: var(--blue-bright);
-      margin-bottom: 6px;
-      display: block;
     }
     .step-card h3 {
       margin: 0 0 6px;
@@ -460,21 +503,31 @@
       .nav-links { display: none; }
       .module-row { grid-template-columns: 1fr auto; }
       .mod-cat { display: none; }
-      .dir-search { width: 100%; }
+      .search-wrap, .dir-search { width: 100%; }
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">Avelis V2</a>
+      <a class="brand" href="#top">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color:var(--blue-bright);" aria-hidden="true">
+          <rect x="3" y="4" width="4" height="16" rx="1"/>
+          <rect x="10" y="4" width="4" height="12" rx="1"/>
+          <rect x="17" y="4" width="4" height="8" rx="1"/>
+        </svg>
+        <span>Avelis V2</span>
+      </a>
       <nav class="nav-links" aria-label="Primary">
         <a href="#overview">Architecture</a>
         <a href="#modules">Modules</a>
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download</a>
+      <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">
+        <svg class="ico" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M15 4v16.563L9.72 15.28l-1.44 1.44l7 7l.72.686l.72-.687l7-7l-1.44-1.44L17 20.564V4zM7 27v2h18v-2z"/></svg>
+        <span>Download</span>
+      </a>
     </div>
   </header>
 
@@ -496,9 +549,18 @@
             Avelis V2 pairs a dual-panel wrist ClickGUI and live Quest Browser dashboard with player overrides, warehouse spawning, LabFusion lobby defense, and low-overhead ESP.
           </p>
           <div class="hero-actions">
-            <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download Source (.zip)</a>
-            <a class="btn-secondary" href="/AvelisHubBL.dll" download>Prebuilt DLL</a>
-            <a class="inline-link" href="/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" aria-hidden="true"><path d="M3 15C3 17.8284 3 19.2426 3.87868 20.1213C4.75736 21 6.17157 21 9 21H15C17.8284 21 19.2426 21 20.1213 20.1213C21 19.2426 21 17.8284 21 15"/><path d="M12 3V16M8 11.625L12 16L16 11.625"/></svg>
+              <span>Download Source (.zip)</span>
+            </a>
+            <a class="btn-secondary" href="/AvelisHubBL.dll" download>
+              <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.53 11.78a.75.75 0 0 1-1.06 0l-2.5-2.5a.75.75 0 0 1 1.06-1.06l1.22 1.22V1.75a.75.75 0 0 1 1.5 0v7.69l1.22-1.22a.75.75 0 1 1 1.06 1.06zM1.75 13.5a.75.75 0 0 0 0 1.5h12.5a.75.75 0 0 0 0-1.5z" clip-rule="evenodd"/></svg>
+              <span>Prebuilt DLL</span>
+            </a>
+            <a class="inline-link" href="/SHA256SUMS.txt">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="M21 11.9914C21 11.4234 21 10.8996 21 10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167C3 10.8996 3 11.4234 3 11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914Z"/><path stroke-linejoin="round" d="M9.5 12.4L10.9286 14L14.5 10"/></svg>
+              <span>SHA256SUMS.txt</span>
+            </a>
           </div>
         </div>
 
@@ -513,7 +575,7 @@
           </div>
           <div class="spec-row">
             <span class="spec-key">Module Categories</span>
-            <span class="spec-val">9 Sections · 60+ Controls</span>
+            <span class="spec-val">9 Sections · 90+ Controls</span>
           </div>
           <div class="spec-row">
             <span class="spec-key">Target Runtime</span>
@@ -536,24 +598,36 @@
       </div>
       <div class="bento">
         <article class="bento-card span-7">
-          <div class="card-index">01 · Wrist ClickGUI</div>
-          <h3>Dual-panel wrist anchor</h3>
-          <p>Detached category rail with MISC grouping and a bounded 7-row module column with full-row blue active states, inline sliders, and 2-step calibration.</p>
+          <div class="card-index">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="M6.5 21.5C4.61438 21.5 3.67157 21.5 3.08579 20.9142C2.5 20.3284 2.5 19.3856 2.5 17.5V6.5C2.5 4.61438 2.5 3.67157 3.08579 3.08579C3.67157 2.5 4.61438 2.5 6.5 2.5C8.38562 2.5 9.32843 2.5 9.91421 3.08579C10.5 3.67157 10.5 4.61438 10.5 6.5V17.5C10.5 19.3856 10.5 20.3284 9.91421 20.9142C9.32843 21.5 8.38562 21.5 6.5 21.5Z"/><path d="M17.5 21.5C15.6144 21.5 14.6716 21.5 14.0858 20.9142C13.5 20.3284 13.5 19.3856 13.5 17.5V15.5C13.5 13.6144 13.5 12.6716 14.0858 12.0858C14.6716 11.5 15.6144 11.5 17.5 11.5C19.3856 11.5 20.3284 11.5 20.9142 12.0858C21.5 12.6716 21.5 13.6144 21.5 15.5V17.5C21.5 19.3856 21.5 20.3284 20.9142 20.9142C20.3284 21.5 19.3856 21.5 17.5 21.5Z"/><path d="M16.5 8.5H18.5C19.4319 8.5 19.8978 8.5 20.2654 8.34776C20.7554 8.14477 21.1448 7.75542 21.3478 7.26537C21.5 6.89782 21.5 6.43188 21.5 5.5C21.5 4.56812 21.5 4.10218 21.3478 3.73463C21.1448 3.24458 20.7554 2.85523 20.2654 2.65224C19.8978 2.5 19.4319 2.5 18.5 2.5H16.5C15.5681 2.5 15.1022 2.5 14.7346 2.65224C14.2446 2.85523 13.8552 3.24458 13.6522 3.73463C13.5 4.10218 13.5 4.56812 13.5 5.5C13.5 6.43188 13.5 6.89782 13.6522 7.26537C13.8552 7.75542 14.2446 8.14477 14.7346 8.34776C15.1022 8.5 15.5681 8.5 16.5 8.5Z"/></svg>
+            <span>01 · Wrist ClickGUI</span>
+          </div>
+          <h3>Dual-panel wrist anchor &amp; world-pinning</h3>
+          <p>Detached category rail with sliding tab pill, animated toggles, continuous slider dragging with cursor readouts, click ripples, and world-space pinning.</p>
         </article>
         <article class="bento-card span-5">
-          <div class="card-index">02 · Local HTTP Sync</div>
+          <div class="card-index">
+            <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.28 4.78a.75.75 0 0 0 0-1.06l-2.5-2.5a.75.75 0 1 0-1.06 1.06L6.94 3.5H1.75a.75.75 0 1 0 0 1.5h5.19L5.72 6.22a.75.75 0 1 0 1.06 1.06zm-.06 3.94l-2.5 2.5a.75.75 0 0 0 0 1.06l2.5 2.5a.75.75 0 1 0 1.06-1.06L9.06 12.5h5.19a.75.75 0 0 0 0-1.5H9.06l1.22-1.22a.75.75 0 1 0-1.06-1.06M14 4.25a1.75 1.75 0 1 1-3.5 0a1.75 1.75 0 0 1 3.5 0M3.75 13.5a1.75 1.75 0 1 0 0-3.5a1.75 1.75 0 0 0 0 3.5" clip-rule="evenodd"/></svg>
+            <span>02 · Local HTTP Sync</span>
+          </div>
           <h3>Quest Browser dashboard</h3>
           <p>Mirrors every toggle, slider, crate search, and Dark/Light theme switch in real time over port 6720 while in-headset.</p>
         </article>
         <article class="bento-card span-5">
-          <div class="card-index">03 · LabFusion</div>
-          <h3>Lobby defense &amp; teleports</h3>
-          <p>Includes 10-hook packet/spawn protection, shield profiles, player cycling, waypoints, and tracked spawn cleanup.</p>
+          <div class="card-index">
+            <svg class="ico" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 4c-2.25 0-3.766.887-5.125 1.625C9.515 6.363 8.281 7 6 7H5v1c0 7.719 2.61 12.742 5.25 15.781c2.64 3.04 5.375 4.157 5.375 4.157l.375.125l.375-.125s2.734-1.094 5.375-4.125C24.39 20.78 27 15.745 27 8V7h-1c-2.27 0-3.516-.637-4.875-1.375C19.765 4.887 18.25 4 16 4m0 2c1.75 0 2.754.613 4.156 1.375a12.5 12.5 0 0 0 4.782 1.469c-.192 6.765-2.43 11.066-4.688 13.656c-2.047 2.348-3.766 3.129-4.25 3.344c-.488-.219-2.203-1.02-4.25-3.375c-2.258-2.598-4.496-6.89-4.688-13.625a12.5 12.5 0 0 0 4.782-1.469C13.246 6.613 14.25 6 16 6"/></svg>
+            <span>03 · LabFusion</span>
+          </div>
+          <h3>Lobby defense, host rules &amp; identity</h3>
+          <p>Includes 10-hook packet/spawn protection, host mortality/perm rules, voice &amp; nametag controls, squad waypoints, and player cycling.</p>
         </article>
         <article class="bento-card span-7">
-          <div class="card-index">04 · Quest ESP &amp; Spawning</div>
-          <h3>Pooled overlays &amp; barcode spawning</h3>
-          <p>Renders pooled unlit chams, 2D/corner boxes, health bars, and distance tags alongside batched warehouse crate spawning.</p>
+          <div class="card-index">
+            <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M1.87 8.515L1.641 8l.229-.515a6.708 6.708 0 0 1 12.26 0l.228.515l-.229.515a6.708 6.708 0 0 1-12.259 0M.5 6.876l-.26.585a1.33 1.33 0 0 0 0 1.079l.26.584a8.208 8.208 0 0 0 15 0l.26-.584a1.33 1.33 0 0 0 0-1.08l-.26-.584a8.208 8.208 0 0 0-15 0M9.5 8a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0M11 8a3 3 0 1 1-6 0a3 3 0 0 1 6 0" clip-rule="evenodd"/></svg>
+            <span>04 · Quest ESP &amp; Sandbox</span>
+          </div>
+          <h3>Pooled overlays, physics powers &amp; spawning</h3>
+          <p>Renders pooled unlit chams, skeleton/box ESP, Quicksilver bullet-time, force telekinesis, laser eyes, and 1–150 batched crate spawning.</p>
         </article>
       </div>
     </section>
@@ -569,7 +643,10 @@
 
       <div class="dir-controls">
         <div class="cat-tabs" id="cat-tabs" role="tablist" aria-label="Module categories"></div>
-        <input class="dir-search" id="dir-search" type="search" placeholder="Search modules..." autocomplete="off" aria-label="Search modules">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><circle cx="11.5" cy="11.5" r="9.5"/><path d="M18.2168 18.2178L21.9994 22.0004"/></svg>
+          <input class="dir-search" id="dir-search" type="search" placeholder="Search modules..." autocomplete="off" aria-label="Search modules">
+        </div>
       </div>
 
       <div class="module-table" id="module-table"></div>
@@ -584,24 +661,36 @@
       </div>
       <div class="install-grid">
         <div class="step-card">
-          <span class="step-num">01</span>
+          <div class="step-head">
+            <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 3.5H4A1.5 1.5 0 0 0 2.5 5v6A1.5 1.5 0 0 0 4 12.5h8a1.5 1.5 0 0 0 1.5-1.5V5A1.5 1.5 0 0 0 12 3.5M4 2a3 3 0 0 0-3 3v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V5a3 3 0 0 0-3-3zm.47 8.53a.75.75 0 0 1 0-1.06L5.94 8L4.47 6.53a.75.75 0 0 1 1.06-1.06l2 2a.75.75 0 0 1 0 1.06l-2 2a.75.75 0 0 1-1.06 0M8.75 9.5a.75.75 0 0 0 0 1.5h2.5a.75.75 0 0 0 0-1.5z" clip-rule="evenodd"/></svg>
+            <span class="step-num">01</span>
+          </div>
           <h3>Patch with LemonLoader 0.6.5.1</h3>
           <p>Back up BONELAB OBBs and save data, patch with LemonLoader 0.6.5.1, grant storage access, and complete one clean launch.</p>
         </div>
         <div class="step-card">
-          <span class="step-num">02</span>
+          <div class="step-head">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="M21 11.9914C21 11.4234 21 10.8996 21 10.4167C21 7.21907 21 5.62028 20.6225 5.08241C20.245 4.54454 18.7417 4.02996 15.7351 3.00079L15.1623 2.80472C13.595 2.26824 12.8114 2 12 2C11.1886 2 10.405 2.26824 8.83772 2.80472L8.26491 3.00079C5.25832 4.02996 3.75503 4.54454 3.37752 5.08241C3 5.62028 3 7.21907 3 10.4167C3 10.8996 3 11.4234 3 11.9914C3 17.6294 7.23896 20.3655 9.89856 21.5273C10.62 21.8424 10.9807 22 12 22C13.0193 22 13.38 21.8424 14.1014 21.5273C16.761 20.3655 21 17.6294 21 11.9914Z"/><path stroke-linejoin="round" d="M9.5 12.4L10.9286 14L14.5 10"/></svg>
+            <span class="step-num">02</span>
+          </div>
           <h3>Verify BoneLib 3.2.2</h3>
           <p>Confirm BoneLib loads in BONELAB and Bone Menu opens before installing additional mods.</p>
         </div>
         <div class="step-card">
-          <span class="step-num">03</span>
+          <div class="step-head">
+            <svg class="ico" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="m8.5 5l-.313.406L5 9.656V27h22V9.656l-3.188-4.25L23.5 5zm1 2H15v2H8zM17 7h5.5L24 9h-7zM7 11h18v14H7zm5.813 2c-.551.05-.958.543-.907 1.094c.051.55.543.957 1.094.906h6c.36.004.695-.184.879-.496a1.01 1.01 0 0 0 0-1.008c-.184-.312-.52-.5-.879-.496z"/></svg>
+            <span class="step-num">03</span>
+          </div>
           <h3>Copy AvelisHubBL.dll</h3>
           <p>Place <code>AvelisHubBL.dll</code> inside <code>/sdcard/MelonLoader/&lt;package&gt;/Mods/</code>.</p>
         </div>
         <div class="step-card">
-          <span class="step-num">04</span>
+          <div class="step-head">
+            <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10.5 2.255v-.01c.003-.03.013-.157-.361-.35C9.703 1.668 8.967 1.5 8 1.5s-1.703.169-2.138.394c-.375.194-.365.32-.362.351v.01c-.003.03-.013.157.362.35C6.297 2.832 7.033 3 8 3s1.703-.169 2.139-.394c.374-.194.364-.32.361-.351M8 4.5c.506 0 .99-.04 1.436-.118l.84 2.352l.253.707l.717.221c.648.2 1.055.44 1.277.65c.192.18.227.31.227.438c0 .14-.055.488-.937.878c-.869.384-2.2.622-3.813.622s-2.944-.238-3.813-.622c-.882-.39-.937-.738-.937-.878c0-.128.035-.259.227-.439c.222-.209.629-.448 1.277-.649l.717-.221l.253-.707l.84-2.352c.445.079.93.118 1.436.118m4-2.25c0 .738-.433 1.294-1.136 1.669l.825 2.31c1.553.48 2.561 1.32 2.561 2.52c0 1.854-2.402 2.848-5.5 2.985V15a.75.75 0 0 1-1.5 0v-3.266c-3.098-.136-5.5-1.131-5.5-2.984c0-1.2 1.008-2.04 2.561-2.52l.825-2.311C4.433 3.544 4 2.988 4 2.25C4 .75 5.79 0 8 0s4 .75 4 2.25" clip-rule="evenodd"/></svg>
+            <span class="step-num">04</span>
+          </div>
           <h3>Open Avelis V2 on wrist</h3>
-          <p>Press <code>Left X + Y</code> in-game or open <code>http://127.0.0.1:6720/</code> inside Quest Browser.</p>
+          <p>Press <code>Left X + Y</code> in-game, pin the panel in world space, or open <code>http://127.0.0.1:6720/</code> inside Quest Browser.</p>
         </div>
       </div>
     </section>
@@ -617,15 +706,21 @@
       <div class="build-box">
         <div class="build-cmd" id="build-cmd">dotnet publish AvelisHubBL/AvelisHubBL.csproj -c Release</div>
         <div class="build-actions">
-          <button type="button" class="btn-secondary" id="copy-cmd-btn">Copy Command</button>
-          <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download Source</a>
+          <button type="button" class="btn-secondary" id="copy-cmd-btn">
+            <svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5H8A1.5 1.5 0 0 0 6.5 4v1H8a3 3 0 0 1 3 3v1.5h1A1.5 1.5 0 0 0 13.5 8V4A1.5 1.5 0 0 0 12 2.5M11 11h1a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v1H4a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3zM4 6.5h4A1.5 1.5 0 0 1 9.5 8v4A1.5 1.5 0 0 1 8 13.5H4A1.5 1.5 0 0 1 2.5 12V8A1.5 1.5 0 0 1 4 6.5" clip-rule="evenodd"/></svg>
+            <span>Copy Command</span>
+          </button>
+          <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M12 15V3m9 12v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10l5 5l5-5"/></svg>
+            <span>Download Source</span>
+          </a>
         </div>
       </div>
     </section>
 
     <footer>
       <div class="footer-inner">
-        <span>Avelis Hub BL · Avelis V2 · MIT License</span>
+        <span>Avelis Hub BL · Avelis V2 · MIT License · Icons: Lucide, Icons8, Solar, Gravity UI</span>
         <div class="footer-links">
           <a href="/README.txt">README.txt</a>
           <a href="/SHA256SUMS.txt">SHA256SUMS.txt</a>
@@ -636,17 +731,47 @@
   </main>
 
   <script>
+    const TAB_ICONS = {
+      /* Solar layers-linear */
+      "All": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="M16.2127 10.8085L19.0212 9.68509C21.0071 8.89073 22 8.49356 22 8C22 7.50644 21.0071 7.10927 19.0212 6.31491L16.2127 5.19152C14.2268 4.39717 13.2339 4 12 4C10.7661 4 9.77318 4.39717 7.7873 5.19152L4.97883 6.31491C2.99294 7.10927 2 7.50644 2 8C2 8.49356 2.99294 8.89073 4.97883 9.68509L7.7873 10.8085C9.77318 11.6028 10.7661 12 12 12C13.2339 12 14.2268 11.6028 16.2127 10.8085Z"/><path d="M5.76613 10L4.97883 10.3149C2.99294 11.1093 2 11.5065 2 12C2 12.4935 2.99294 12.8907 4.97883 13.6851L7.7873 14.8085C9.77318 15.6028 10.7661 16 12 16C13.2339 16 14.2268 15.6028 16.2127 14.8085L19.0212 13.6851C21.0071 12.8907 22 12.4935 22 12C22 11.5065 21.0071 11.1093 19.0212 10.3149L18.2339 10"/><path d="M5.76613 14L4.97883 14.3149C2.99294 15.1093 2 15.5065 2 16C2 16.4935 2.99294 16.8907 4.97883 17.6851L7.7873 18.8085C9.77318 19.6028 10.7661 20 12 20C13.2339 20 14.2268 19.6028 16.2127 18.8085L19.0212 17.6851C21.0071 16.8907 22 16.4935 22 16C22 15.5065 21.0071 15.1093 19.0212 14.3149L18.2339 14"/></svg>',
+      /* Solar user-rounded-linear */
+      "Player": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="6" r="4"/><ellipse cx="12" cy="17" rx="7" ry="4"/></svg>',
+      /* Icons8 la:crosshairs */
+      "Weapons": '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M15 3v2.063C9.734 5.538 5.54 9.733 5.062 15H3v2h2.063c.476 5.266 4.671 9.46 9.937 9.938V29h2v-2.063c5.266-.476 9.46-4.671 9.938-9.937H29v-2h-2.063c-.475-5.266-4.67-9.46-9.937-9.938V3zm0 4.031V9h2V7.031A9 9 0 0 1 24.969 15H23v2h1.969A9 9 0 0 1 17 24.969V23h-2v1.969A9 9 0 0 1 7.031 17H9v-2H7.031A9 9 0 0 1 15 7.031"/></svg>',
+      /* Lucide package */
+      "Spawning": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73zm1 .27V12"/><path d="M3.29 7L12 12l8.71-5M7.5 4.27l9 5.15"/></svg>',
+      /* Lucide move */
+      "Movement": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M12 2v20m3-3l-3 3l-3-3M19 9l3 3l-3 3M2 12h20M5 9l-3 3l3 3M9 5l3-3l3 3"/></svg>',
+      /* Solar global-linear */
+      "World": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M22 12C22 13.3132 21.7413 14.6136 21.2388 15.8268C20.7362 17.0401 19.9997 18.1425 19.0711 19.0711C18.1425 19.9997 17.0401 20.7362 15.8268 21.2388C14.6136 21.7413 13.3132 22 12 22C10.6868 22 9.38642 21.7413 8.17317 21.2388C6.95991 20.7362 5.85752 19.9997 4.92893 19.0711C4.00035 18.1425 3.26375 17.0401 2.7612 15.8268C2.25866 14.6136 2 13.3132 2 12C2 10.6868 2.25866 9.38642 2.76121 8.17316C3.26375 6.95991 4.00035 5.85752 4.92893 4.92893C5.85752 4.00035 6.95991 3.26375 8.17317 2.7612C9.38642 2.25866 10.6868 2 12 2C13.3132 2 14.6136 2.25866 15.8268 2.76121C17.0401 3.26375 18.1425 4.00035 19.0711 4.92893C19.9997 5.85752 20.7362 6.95991 21.2388 8.17317C21.7413 9.38642 22 10.6868 22 12Z"/><path d="M16 12C16 13.3132 15.8965 14.6136 15.6955 15.8268C15.4945 17.0401 15.1999 18.1425 14.8284 19.0711C14.457 19.9997 14.016 20.7362 13.5307 21.2388C13.0454 21.7413 12.5253 22 12 22C11.4747 22 10.9546 21.7413 10.4693 21.2388C9.98396 20.7362 9.54301 19.9997 9.17157 19.0711C8.80014 18.1425 8.5055 17.0401 8.30448 15.8268C8.10346 14.6136 8 13.3132 8 12C8 10.6868 8.10346 9.38642 8.30448 8.17316C8.5055 6.95991 8.80014 5.85752 9.17157 4.92893C9.54301 4.00035 9.98396 3.26375 10.4693 2.7612C10.9546 2.25866 11.4747 2 12 2C12.5253 2 13.0454 2.25866 13.5307 2.76121C14.016 3.26375 14.457 4.00035 14.8284 4.92893C15.1999 5.85752 15.4945 6.95991 15.6955 8.17317C15.8965 9.38642 16 10.6868 16 12Z"/><path d="M2 12H22"/></svg>',
+      /* Gravity UI persons */
+      "NPCs": '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.5 6a1.5 1.5 0 1 0 0-3a1.5 1.5 0 0 0 0 3m0 1.5a3 3 0 1 0 0-6a3 3 0 0 0 0 6m-3.029 2.886c-.777.54-.971 1.063-.971 1.306c0 .446.362.808.808.808h6.384a.81.81 0 0 0 .808-.808c0-.244-.194-.767-.971-1.306C7.792 9.875 6.719 9.5 5.5 9.5s-2.292.375-3.029.886M0 11.692C0 9.846 2.475 8 5.5 8c1.18 0 2.278.281 3.177.734A5.67 5.67 0 0 1 11.5 8c2.475 0 4.5 1.538 4.5 3.077A1.923 1.923 0 0 1 14.077 13h-3.483c-.416.604-1.113 1-1.902 1H2.308A2.31 2.31 0 0 1 0 11.692m10.991-.192h3.086c.234 0 .423-.19.423-.423c0-.103-.096-.472-.688-.89c-.554-.393-1.375-.687-2.312-.687c-.517 0-.999.09-1.42.236c.526.534.854 1.146.911 1.764M12.5 5a1 1 0 1 1-2 0a1 1 0 0 1 2 0M14 5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0" clip-rule="evenodd"/></svg>',
+      /* Solar eye-linear */
+      "Visuals": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="M12 4C7.81811 4 4.97196 6.49956 3.27489 8.70433C2.42496 9.80853 2 10.3606 2 12C2 13.6394 2.42496 14.1915 3.27489 15.2957C4.97196 17.5004 7.81811 20 12 20C16.1819 20 19.028 17.5004 20.7251 15.2957C21.575 14.1915 22 13.6394 22 12C22 10.3606 21.575 9.80853 20.7251 8.70433C19.028 6.49956 16.1819 4 12 4Z"/><path d="M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z"/></svg>',
+      /* Icons8 la:wrench */
+      "Fusion Ops": '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M21 4c-3.855 0-7 3.145-7 7c0 .715.215 1.363.414 2.016l-9.469 9.468a3.244 3.244 0 0 0 0 4.575a3.247 3.247 0 0 0 4.57 0l9.47-9.47c.648.2 1.3.411 2.015.411c3.855 0 7-3.145 7-7c0-1.027-.227-2-.625-2.875l-.594-1.32l-1.02 1.023L22.587 11H21V9.414l4.195-4.195l-1.32-.594A6.9 6.9 0 0 0 21 4m0 2c.172 0 .316.086.484.102L19 8.586V13h4.414l2.48-2.484c.02.168.106.312.106.484c0 2.773-2.227 5-5 5a5 5 0 0 1-1.969-.402l-.62-.266L8.1 25.641a1.226 1.226 0 0 1-1.742 0a1.23 1.23 0 0 1 0-1.746l10.31-10.305l-.266-.625A5 5 0 0 1 16 11c0-2.773 2.227-5 5-5"/></svg>',
+      /* Gravity UI sliders */
+      "Settings": '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.5 5a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0m1.405.75a3.001 3.001 0 0 1-5.81 0H1.747a.75.75 0 0 1 0-1.5h1.348a3.001 3.001 0 0 1 5.81 0h5.345a.75.75 0 0 1 0 1.5zm-7.158 4.5h5.345a3.001 3.001 0 0 1 5.811 0h1.347a.75.75 0 1 1 0 1.5h-1.347a3.001 3.001 0 0 1-5.81 0H1.746a.75.75 0 0 1 0-1.5m8.25-.75a1.5 1.5 0 1 0 0 3a1.5 1.5 0 0 0 0-3" clip-rule="evenodd"/></svg>'
+    };
+
+    const COPY_ICON = '<svg class="ico" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.5H8A1.5 1.5 0 0 0 6.5 4v1H8a3 3 0 0 1 3 3v1.5h1A1.5 1.5 0 0 0 13.5 8V4A1.5 1.5 0 0 0 12 2.5M11 11h1a3 3 0 0 0 3-3V4a3 3 0 0 0-3-3H8a3 3 0 0 0-3 3v1H4a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3zM4 6.5h4A1.5 1.5 0 0 1 9.5 8v4A1.5 1.5 0 0 1 8 13.5H4A1.5 1.5 0 0 1 2.5 12V8A1.5 1.5 0 0 1 4 6.5" clip-rule="evenodd"/></svg>';
+    const CHECK_ICON = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+
     const CATEGORIES = [
       {
         name: "Player",
         items: [
           ["God mode (Solo & Fusion)", "Toggle"],
+          ["Health regen override", "Action"],
           ["Restore health", "Action"],
-          ["Ragdoll / Unragdoll", "Action"],
+          ["Ragdoll / Unragdoll & Arm-control ragdoll", "Action + Toggle"],
+          ["Quicksilver bullet-time (world slow, player real-time)", "Toggle"],
+          ["Telekinesis force grab (6m – 40m)", "Toggle + Slider"],
+          ["Laser eyes & beam damage / width", "Toggle + Slider"],
           ["Unstuck hands & posture", "Action"],
           ["Climb any surface", "Toggle"],
           ["Strength / Vitality / Jump / Speed", "Slider"],
-          ["Freeze player", "Toggle"],
+          ["Freeze player & Avatar loadouts (1–2)", "Toggle + Action"],
           ["Search & swap avatar crate (no BodyLog)", "Search"],
           ["Custom avatar height (0.4m – 3.5m)", "Toggle + Slider"]
         ]
@@ -658,10 +783,9 @@
           ["Fill ammo reserves (2000x)", "Action"],
           ["Bottomless magazine", "Toggle"],
           ["Refill empty magazine", "Toggle"],
-          ["No recoil", "Toggle"],
-          ["Full-auto trigger", "Toggle"],
+          ["No recoil & Full-auto trigger", "Toggle"],
           ["Silent aim & FOV (15° – 180°)", "Toggle + Slider"],
-          ["Fire rate & damage multipliers", "Slider"]
+          ["Fire rate, muzzle velocity & damage multipliers", "Slider"]
         ]
       },
       {
@@ -670,27 +794,27 @@
           ["Crate category browser (All / Favorites / Props / Weapons / NPCs)", "Action"],
           ["Search crate by name or barcode", "Search"],
           ["Mass spawn count (1 – 150)", "Slider"],
-          ["Spawn selected crate", "Action"],
-          ["Distance & surface snap", "Slider + Toggle"],
-          ["Undo last spawn", "Action"]
+          ["Spawn selected & Inspect aimed prop", "Action"],
+          ["Distance, yaw & surface snap", "Slider + Toggle"],
+          ["Undo last spawn & Delete Everything", "Action"]
         ]
       },
       {
         name: "Movement",
         items: [
-          ["Flight & speed multiplier", "Toggle + Slider"],
+          ["4-mode Flight (3D Look / Hand-Aimed / Flat XZ / Flap Thruster)", "Toggle + Action"],
+          ["Flight speed & boost multiplier", "Slider"],
           ["Noclip", "Toggle"],
           ["Teleport to aim & max range", "Action + Slider"],
-          ["Drop & return to checkpoint", "Action"]
+          ["Drop & return to checkpoint markers", "Action"]
         ]
       },
       {
         name: "World",
         items: [
-          ["Search level crate", "Search"],
-          ["Load / switch level", "Action"],
-          ["Gravity multiplier", "Slider"],
-          ["Time scale", "Slider"],
+          ["Search & switch level crate", "Search + Action"],
+          ["Gravity & time scale multipliers", "Slider"],
+          ["Scale, rotate, launch, bring & scatter props", "Action + Slider"],
           ["Clear nearby loose props", "Action"],
           ["Reset world overrides", "Action"]
         ]
@@ -699,16 +823,16 @@
         name: "NPCs",
         items: [
           ["Browse NPC crates", "Action"],
-          ["Spawn selected NPC", "Action"],
-          ["Freeze selected NPC", "Action"],
+          ["Spawn & inspect selected NPC", "Action"],
+          ["Freeze / unfreeze selected NPC", "Action"],
           ["Remove tracked NPCs", "Action"]
         ]
       },
       {
         name: "Visuals",
         items: [
-          ["ESP master switch", "Toggle"],
-          ["Player Chams (unlit glow)", "Toggle"],
+          ["ESP master switch & Stats overlay (FPS / Ping / Entities)", "Toggle"],
+          ["Player Chams (unlit glow) & Skeleton ESP", "Toggle"],
           ["2D Boxes & Corner-only boxes", "Toggle"],
           ["Name tags, health bars, tools & distance", "Toggle"],
           ["ESP accent theme & max range (15m – 150m)", "Action + Slider"]
@@ -717,22 +841,22 @@
       {
         name: "Fusion Ops",
         items: [
-          ["Fusion lobby status & session mode", "Action"],
-          ["10-hook packet & spawn defense shield", "Action"],
-          ["Cycle remote Fusion players", "Action"],
-          ["Teleport to Fusion player", "Action"],
-          ["Despawn local Fusion props", "Action"]
+          ["Fusion lobby status & Threat Alert shield", "Action"],
+          ["Anti-Teleport / Anti-Blind / Anti-Forced-Ragdoll shields", "Toggle + Action"],
+          ["Edit Fusion nickname, bio & nametag color preset", "Search + Action"],
+          ["Local mic mute, deafen, muted indicator & global voice volume", "Action"],
+          ["Local movement / inventory / interaction / SlowMo locks", "Action"],
+          ["Host rules (Mortality, Friendly Fire, Knockout, Constraining, Max Height)", "Action"],
+          ["Squad waypoints, player cycling, avatar steal & spawn cleanup", "Action"]
         ]
       },
       {
         name: "Settings",
         items: [
           ["Language (EN / ES / FR / DE / PT)", "Action"],
-          ["Left-handed mode", "Toggle"],
-          ["Wrist anchor (Auto / Left / Right)", "Action"],
-          ["Wrist panel scale", "Slider"],
-          ["UI audio", "Toggle"],
-          ["Dark / Light UI theme", "Toggle"],
+          ["Left-handed mode & Wrist anchor (Auto / Left / Right)", "Toggle + Action"],
+          ["Wrist panel scale & World-space pin toggle", "Slider"],
+          ["UI audio & Dark / Light UI theme", "Toggle"],
           ["Replay onboarding setup", "Action"]
         ]
       }
@@ -752,7 +876,7 @@
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "cat-tab" + (activeCat === name ? " is-active" : "");
-        btn.textContent = name;
+        btn.innerHTML = (TAB_ICONS[name] || "") + `<span>${name}</span>`;
         btn.addEventListener("click", () => {
           activeCat = name;
           renderDirectory();
@@ -801,8 +925,8 @@
       const cmd = document.getElementById("build-cmd").textContent;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(cmd).then(() => {
-          copyBtn.textContent = "Copied";
-          setTimeout(() => { copyBtn.textContent = "Copy Command"; }, 1600);
+          copyBtn.innerHTML = `${CHECK_ICON}<span>Copied</span>`;
+          setTimeout(() => { copyBtn.innerHTML = `${COPY_ICON}<span>Copy Command</span>`; }, 1600);
         }).catch(() => {});
       }
     });
