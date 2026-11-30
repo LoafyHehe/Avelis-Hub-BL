@@ -492,35 +492,35 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         log.Msg("VR panel: building Avelis Hub BL interface.");
 
         // Detached left navigation rail
-        Tile(panel, -SidebarWidth / 2f, 0f, SidebarWidth + .004f, PanelHeight + .004f, .005f, rim, ShellRadius + .002f);
-        Tile(panel, -SidebarWidth / 2f, 0f, SidebarWidth, PanelHeight, .003f, rail, ShellRadius);
+        Tile(panel, -.550f, 0f, SidebarWidth + .004f, PanelHeight + .004f, .005f, rim, ShellRadius + .002f);
+        Tile(panel, -.550f, 0f, SidebarWidth, PanelHeight, .003f, rail, ShellRadius);
 
         // Avelis Hub brand header
         Themed(panel, -.570f, .284f, "AHBL", .022f, TextRole.Primary);
         Tile(panel, -.476f, .284f, .044f, .020f, -.006f, accentSoft, .004f);
         Themed(panel, -.476f, .284f, "BL", .0115f, TextRole.Accent, TextAnchor.MiddleCenter);
         railSubtitle = Themed(panel, -.570f, .256f, "QUEST // MOD MENU", .011f, TextRole.Quiet);
-        Tile(panel, -SidebarWidth / 2f, .238f, SidebarWidth - .020f, .0012f, -.004f, divider);
+        Tile(panel, -.550f, .238f, SidebarWidth - .020f, .0012f, -.004f, divider);
 
         // Sidebar category tabs with right chevrons
         for (var index = 0; index < Icons.Length; index++)
         {
             var ordinate = .202f - index * .044f;
-            navTiles[index] = Tile(panel, -SidebarWidth / 2f, ordinate, SidebarWidth - .020f, .038f, -.006f, rail, .006f);
+            navTiles[index] = Tile(panel, -.550f, ordinate, SidebarWidth - .020f, .038f, -.006f, rail, .006f);
             navLabels[index] = Themed(panel, -.520f, ordinate, menu.Sections[index].Title, .0145f, TextRole.Muted);
             navChevrons[index] = Themed(panel, -.350f, ordinate, "›", .015f, TextRole.Quiet, TextAnchor.MiddleCenter);
         }
 
         // Bottom settings shortcut
-        Tile(panel, -SidebarWidth / 2f, -.205f, SidebarWidth - .020f, .0012f, -.004f, divider);
-        themePill = Tile(panel, -SidebarWidth / 2f, -.256f, SidebarWidth - .020f, .056f, -.006f, card, .006f);
+        Tile(panel, -.550f, -.205f, SidebarWidth - .020f, .0012f, -.004f, divider);
+        themePill = Tile(panel, -.550f, -.256f, SidebarWidth - .020f, .056f, -.006f, card, .006f);
         Tile(panel, -.550f, -.256f, .034f, .034f, -.009f, activeNav, .008f);
         Themed(panel, -.550f, -.256f, "⚙️", .015f, TextRole.Primary, TextAnchor.MiddleCenter);
         Themed(panel, -.518f, -.247f, "Settings", .0135f, TextRole.Primary);
         themeLabel = Themed(panel, -.518f, -.266f, "● Theme: Dark", .0105f, TextRole.Accent);
 
         // Main glass window
-        var mainX = (MainWidth / 2f) - (SidebarWidth / 2f);
+        var mainX = MainCenterX;
         Tile(panel, mainX, 0f, MainWidth + .004f, PanelHeight + .004f, .005f, rim, ShellRadius + .002f);
         Tile(panel, mainX, 0f, MainWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
@@ -788,14 +788,14 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             navLabels[index].text = HubLocale.SectionTitle(lang, index, menu.Sections[index].Title);
             navLabels[index].color = isActive ? AccentText : Muted;
             if (navChevrons[index] != null) navChevrons[index].color = isActive ? AccentText : Quiet;
-            Add(-SidebarWidth / 2f, .202f - tab * .044f, SidebarWidth - .020f, .038f, () => { sectionIndex = tab; pageIndex = 0; editing = null; }, navTiles[index]);
+            Add(-.550f, .202f - tab * .044f, SidebarWidth - .020f, .038f, () => { sectionIndex = tab; pageIndex = 0; editing = null; }, navTiles[index]);
         }
 
         // Theme switch / settings pill
         if (themePill != null && themeLabel != null)
         {
             themeLabel.text = ui.Theme == "dark" ? "● Theme: Dark" : "● Theme: Light";
-            Add(-SidebarWidth / 2f, -.256f, SidebarWidth - .020f, .056f, () => ToggleTheme(), themePill);
+            Add(-.550f, -.256f, SidebarWidth - .020f, .056f, () => ToggleTheme(), themePill);
         }
 
         var showKeyboard = editing != null;
@@ -864,7 +864,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                     view.Switch.sharedMaterial = setting.On && available ? pillOn : pillOff;
                     view.SwitchThumb.transform.localPosition = new Vector3(setting.On && available ? .522f : .494f, 0f, -.012f);
                     view.SwitchThumb.transform.localScale = new Vector3(.018f, .018f, 1f);
-                    Add((MainWidth / 2f) - (SidebarWidth / 2f), ordinate, MainWidth - .010f, .048f, () => menu.Activate(row, setting.On ? 0f : 1f), surface);
+                    Add(MainCenterX, ordinate, MainWidth - .010f, .048f, () => menu.Activate(row, setting.On ? 0f : 1f), surface);
                 }
                 else
                 {
@@ -891,7 +891,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 view.Value.alignment = TextAlignment.Center;
                 view.Value.transform.localPosition = new Vector3(.508f, 0f, -.018f);
                 view.Value.text = !available ? "Locked" : row.Search != null ? "Search ›" : "Execute";
-                Add((MainWidth / 2f) - (SidebarWidth / 2f), ordinate, MainWidth - .010f, .048f, () =>
+                Add(MainCenterX, ordinate, MainWidth - .010f, .048f, () =>
                 {
                     if (row.Search != null)
                     {
@@ -1057,8 +1057,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private bool ActiveShellContains(Vector3 point) => introMode
         ? InRoundedRect(point.x, point.y, IntroWidth, PanelHeight, ShellRadius)
-        : InRoundedRect(point.x - (-SidebarWidth / 2f), point.y, SidebarWidth, PanelHeight, ShellRadius) ||
-          InRoundedRect(point.x - ((MainWidth / 2f) - (SidebarWidth / 2f)), point.y, MainWidth, PanelHeight, ShellRadius);
+        : InRoundedRect(point.x - (-.550f), point.y, SidebarWidth, PanelHeight, ShellRadius) ||
+          InRoundedRect(point.x - MainCenterX, point.y, MainWidth, PanelHeight, ShellRadius);
 
     private static bool InRoundedRect(float dx, float dy, float width, float height, float radius)
     {
