@@ -12,7 +12,10 @@ internal sealed class HubSettings
     private readonly HashSet<string> favoriteBarcodes = new(StringComparer.OrdinalIgnoreCase);
 
     internal Setting God = null!, Reserve = null!, Magazine = null!, Recoil = null!, Freeze = null!, Jump = null!, Speed = null!,
-        Strength = null!, Vitality = null!, Flight = null!, FlySpeed = null!, Noclip = null!, Teleport = null!, Gravity = null!, TimeScale = null!,
+        Strength = null!, Vitality = null!, Flight = null!, FlySpeed = null!, FlightMode = null!, FlightBoostMult = null!, Noclip = null!,
+        Teleport = null!, Gravity = null!, TimeScale = null!, Quicksilver = null!,
+        Telekinesis = null!, TelekinesisRange = null!, LaserEyes = null!, LaserEyesDamage = null!, LaserEyesWidth = null!,
+        ArmControlRagdoll = null!, HealthRegenOverride = null!,
         Damage = null!, FireRate = null!, Reload = null!, MuzzleVelocity = null!, FullAuto = null!, SilentAim = null!, SilentAimFov = null!,
         ClimbAnySurface = null!, DevToolsUnlocked = null!,
         SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
@@ -44,11 +47,21 @@ internal sealed class HubSettings
         Strength = Number("StrengthMultiplier", 1f, .5f, 4f, .25f);
         Vitality = Number("VitalityMultiplier", 1f, .5f, 4f, .25f);
         Flight = Toggle("Flight");
-        FlySpeed = Number("FlightSpeed", 4f, 1f, 12f, .5f);
+        FlySpeed = Number("FlightSpeed", 6f, 1f, 16f, .5f);
+        FlightMode = Number("FlightMode", 0f, 0f, 3f, 1f); // 0=3D Look, 1=Hand-Aimed, 2=Flat XZ, 3=Flap/Thruster
+        FlightBoostMult = Number("FlightBoostMultiplier", 2f, 1f, 4f, .25f);
         Noclip = Toggle("Noclip");
         Teleport = Number("TeleportDistance", 5f, 1f, 25f, 1f);
         Gravity = Number("GravityMultiplier", 1f, .25f, 2f, .25f);
         TimeScale = Number("TimeScale", 1f, .25f, 1.5f, .25f);
+        Quicksilver = Toggle("QuicksilverMode");
+        Telekinesis = Toggle("Telekinesis");
+        TelekinesisRange = Number("TelekinesisRange", 18f, 6f, 40f, 2f);
+        LaserEyes = Toggle("LaserEyes");
+        LaserEyesDamage = Number("LaserEyesDamage", 12f, 2f, 50f, 2f);
+        LaserEyesWidth = Number("LaserEyesWidth", .025f, .01f, .08f, .005f);
+        ArmControlRagdoll = Toggle("ArmControlRagdoll");
+        HealthRegenOverride = Number("HealthRegenOverride", 0f, 0f, 2f, 1f); // 0=Default, 1=Force ON, 2=Force OFF
         Damage = Number("DamageMultiplier", 1f, .25f, 4f, .25f);
         FireRate = Number("FireRateMultiplier", 1f, 1f, 3f, .25f);
         MuzzleVelocity = Number("MuzzleVelocityMultiplier", 1f, .5f, 5f, .25f);

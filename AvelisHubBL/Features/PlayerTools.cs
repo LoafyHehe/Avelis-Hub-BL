@@ -21,24 +21,33 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private readonly List<Collider> disabledColliders = new();
     private readonly List<Rigidbody> frozenBodies = new();
     private readonly List<Rigidbody> gravityDisabledBodies = new();
+    private readonly Dictionary<Rigidbody, (float Drag, float AngularDrag)> qsRigidbodies = new();
 
-    private Func<object?, object>? getHealth, getAvatar, getAttached, getGrounder, getTorso;
-    private Func<object?, Rigidbody>? getPelvis;
+    private Func<object?, object>? getHealth, getAvatar, getAttached, getGrounder, getTorso, getPhysG;
+    private Func<object?, Rigidbody>? getPelvis, getFeetRb, getKneeRb;
     private Func<object?, Component>? getFeet, getKnee;
+    private Func<object?, Collider>? getGroundedCollider;
+    private Func<object?, object>? getLegLf, getLegRt, getLeftPhysHand, getRightPhysHand, getHandPhysHand;
     private Func<object?, bool>? buttonA, buttonB, triggerDown, triggerHeld, grounded, alive, readTorsoShutdown, readBallLoco, readDeathImminent;
     private Func<object?, float>? indexCurl;
     private Func<object?, Vector2>? stick;
+    private Func<object?, Vector3>? readLocalVelocity;
     private Func<object?, object>? readHealthMode;
     private Action<object, object>? writeHealthMode;
     private Action<object, bool>? writeDeathImminent, writeInstaDying;
     private object? invincible;
     private Func<object?, float>? currHealth, maxHealth, readSpeed, readStrengthUpper, readStrengthLower, readVitality;
-    private Action<object, float>? writeHealth, writeSpeed, writeStrengthUpper, writeStrengthLower, writeVitality;
+    private Action<object, float>? writeSpeed, writeHealth, writeStrengthUpper, writeStrengthLower, writeVitality;
+    private Func<object?, float>? readPelvisForceMult;
+    private Action<object, float>? writePelvisForceMult, writeArmMult;
     private MethodInfo? teleport, createTransform, resetPose, resetHands, hapticAction;
     private MethodInfo? shutdownRig, ragdollRig, turnOnRig, unRagdollRig, tryDetachHand, rigSwapAvatar, healthSetAvatar;
-    private Func<object?, object>? remapRigs;
+    private MethodInfo? disableBallLoco, physicalLegs, kinematicLegs, shutdownLimb, receiveAttack;
+    private Func<object?, object>? remapRigs, getSubRigManager;
     private Func<object?, object>? marrowEntity;
     private Func<object?, Transform>? pressure;
+    private Func<GameObject, object?>? lookupDamageReceiver;
+    private Type? attackTypeClass, attackDamageEnum;
     private Component? physicsRig;
     private Component? rig;
     private object? protectedHealth, previousMode, modifiedAvatar, collisionAvatar, bothHands;
@@ -46,7 +55,17 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private float previousStrengthUp, previousStrengthLow, previousVitality;
     private float appliedStrengthMult = 1f, appliedVitalityMult = 1f;
     private float nextStatsRefreshAt;
-    private bool strengthDirty, jumped, flightApplied, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden;
+    private bool strengthDirty, jumped, flightApplied, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden, regenOverridden;
+    private Vector3 smoothedFlightVel;
+    private float qsLastCheckedScale = 1f;
+    private bool qsPreviousEnabled, qsHasHooks;
+    private static bool qsReturnScaled, qsForceDefaultTime;
+    private Rigidbody? teleBody;
+    private bool teleSavedGravity, teleWasHeld;
+    private float teleDistance = 3f;
+    private LineRenderer? teleLine, laserLineLeft, laserLineRight;
+    private Material? fxLineMat;
+    private float nextLaserDamageAt;
     private Vector3? savedPosition;
     private float savedHeight = 1.65f;
     private Vector3? leftClimbAnchor, rightClimbAnchor;
@@ -65,7 +84,21 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     internal bool CanStrength => readStrengthUpper != null && writeStrengthUpper != null && getAvatar != null;
     internal bool CanVitality => (readVitality != null && writeVitality != null && getAvatar != null) || fusion.CanVitalityOverride;
     internal bool CanRagdoll => shutdownRig != null && ragdollRig != null && turnOnRig != null && unRagdollRig != null;
+    internal bool CanQuicksilver => getPelvis != null && writePelvisForceMult != null;
     internal bool HasSavedPosition => savedPosition.HasValue;
+    internal string FlightModeLabel => ((int)MathF.Round(settings.FlightMode.Value)) switch
+    {
+        1 => "Hand-Aimed",
+        2 => "Flat XZ",
+        3 => "Flap / Thruster",
+        _ => "3D Look"
+    };
+    internal string HealthRegenLabel => ((int)MathF.Round(settings.HealthRegenOverride.Value)) switch
+    {
+        1 => "Force ON",
+        2 => "Force OFF",
+        _ => "Server Default"
+    };
     internal bool IsRagdolled
     {
         get
@@ -123,19 +156,40 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         getAvatar = GameApi.Read<object>(rigType, "avatar");
         getAttached = GameApi.Read<object>(hand, "m_CurrentAttachedGO");
         getGrounder = GameApi.Read<object>(physicsType, "physG");
+        getPhysG = getGrounder;
         grounded = GameApi.Read<bool>(grounder, "isGrounded");
+        getGroundedCollider = GameApi.Read<Collider>(grounder, "_groundedCollider");
         getTorso = GameApi.Read<object>(physicsType, "torso");
         getPelvis = GameApi.Read<Rigidbody>(torso, "rbPelvis");
+        getFeetRb = GameApi.Read<Rigidbody>(physicsType, "_feetRb");
+        getKneeRb = GameApi.Read<Rigidbody>(physicsType, "_kneeRb");
         readTorsoShutdown = GameApi.Read<bool>(torso, "shutdown");
         readBallLoco = GameApi.Read<bool>(physicsType, "ballLocoEnabled");
         getFeet = GameApi.Read<Component>(physicsType, "feet");
         getKnee = GameApi.Read<Component>(physicsType, "knee");
+
+        readPelvisForceMult = GameApi.Read<float>(physicsType, "_pelvisForceInternalMult");
+        writePelvisForceMult = GameApi.Write<float>(physicsType, "_pelvisForceInternalMult");
+        getLeftPhysHand = GameApi.Read<object>(physicsType, "leftHand");
+        getRightPhysHand = GameApi.Read<object>(physicsType, "rightHand");
+        getHandPhysHand = GameApi.Read<object>(hand, "physHand");
+        var physHandType = GameApi.MemberType(hand, "physHand");
+        writeArmMult = GameApi.Write<float>(physHandType, "armInternalMult");
+
+        getLegLf = GameApi.Read<object>(physicsType, "legLf");
+        getLegRt = GameApi.Read<object>(physicsType, "legRt");
+        var legType = GameApi.MemberType(physicsType, "legLf");
+        shutdownLimb = GameApi.Method(legType, "ShutdownLimb");
+        disableBallLoco = GameApi.Method(physicsType, "DisableBallLoco");
+        physicalLegs = GameApi.Method(physicsType, "PhysicalLegs");
+        kinematicLegs = GameApi.Method(physicsType, "KinematicLegs");
 
         buttonA = GameApi.Call<bool>(GameApi.Method(controller, "GetAButton"));
         buttonB = GameApi.Call<bool>(GameApi.Method(controller, "GetBButton"));
         triggerDown = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButtonDown"));
         triggerHeld = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButton"));
         indexCurl = GameApi.Call<float>(GameApi.Method(controller, "GetIndexCurl"));
+        readLocalVelocity = GameApi.Read<Vector3>(controller, "_localVelocity");
         stick = GameApi.Call<Vector2>(GameApi.Method(controller, "GetThumbStickAxis"))
             ?? GameApi.Call<Vector2>(GameApi.Method(controller, "GetThumbStick"))
             ?? GameApi.Read<Vector2>(controller, "ThumbStickAxis")
@@ -170,6 +224,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         }
 
         remapRigs = GameApi.Read<object>(rigType, "remapRigs");
+        getSubRigManager = GameApi.Read<object>(locomotion, "manager");
         pressure = GameApi.Read<Transform>(locomotion, "centerOfPressure");
         marrowEntity = GameApi.Read<object>(physicsType, "marrowEntity");
         resetPose = GameApi.Method(GameApi.MemberType(physicsType, "marrowEntity"), "ResetPose", typeof(bool));
@@ -178,6 +233,15 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         turnOnRig = GameApi.Method(physicsType, "TurnOnRig");
         unRagdollRig = GameApi.Method(physicsType, "UnRagdollRig");
         tryDetachHand = GameApi.Method(hand, "TryDetach");
+
+        attackTypeClass = GameApi.Marrow("Combat.Attack");
+        attackDamageEnum = GameApi.Marrow("Data.AttackType");
+        var dmgRecvType = GameApi.Marrow("Combat.DamageReceiver") ?? GameApi.Marrow("DamageReceiver");
+        if (dmgRecvType != null && attackTypeClass != null)
+        {
+            lookupDamageReceiver = GameApi.ComponentLookup(dmgRecvType, parents: true);
+            receiveAttack = GameApi.Method(dmgRecvType, "ReceiveAttack", attackTypeClass);
+        }
 
         var handedness = GameApi.Marrow("Interaction.Handedness");
         if (handedness?.IsEnum == true && Enum.IsDefined(handedness, "BOTH"))
@@ -206,6 +270,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         }
 
         PatchHealthGuards(harmony, healthType);
+        PatchQuicksilverHooks(harmony);
     }
 
     private void PatchHealthGuards(global::HarmonyLib.Harmony harmony, Type? healthType)
@@ -287,7 +352,30 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         }
         return triggerDown?.Invoke(pointer) == true;
     }
+
+    internal bool IsSelectHeld()
+    {
+        var pointer = (settings.LeftHanded.On ? getLeft : getRight)?.Invoke(null);
+        if (!GameApi.Alive(pointer)) return false;
+        if (triggerHeld?.Invoke(pointer) == true) return true;
+        return indexCurl != null && indexCurl(pointer) >= .62f;
+    }
+
     internal void ResetSelect() => triggerLatched = false;
+
+    internal string CycleFlightMode()
+    {
+        settings.FlightMode.Value = ((int)MathF.Round(settings.FlightMode.Value) + 1) % 4;
+        settings.Save();
+        return $"Flight mode: {FlightModeLabel}";
+    }
+
+    internal string CycleHealthRegenOverride()
+    {
+        settings.HealthRegenOverride.Value = ((int)MathF.Round(settings.HealthRegenOverride.Value) + 1) % 3;
+        settings.Save();
+        return $"Health regen: {HealthRegenLabel}";
+    }
 
     internal void PulseHaptic(float duration = .025f, float amplitude = .22f)
     {
@@ -335,6 +423,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         UpdateHealth();
         UpdateAvatarStats();
         UpdatePhysicsModes();
+        UpdateQuicksilver();
         var jump = jumped;
         jumped = false;
 
@@ -342,49 +431,128 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             return;
         if (settings.Flight.On || settings.Noclip.On)
         {
-            var head = Head;
-            var pelvis = Pelvis();
-            if (head == null || pelvis == null || pelvis.isKinematic)
-                return;
-            var horizontal = ReadStick(getLeft);
-            var vertical = ReadStick(getRight).y;
-            if (Mathf.Abs(vertical) < .15f) vertical = 0f;
-            if (horizontal.sqrMagnitude < .03f) horizontal = Vector2.zero;
-
-            var forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
-            if (forward.sqrMagnitude < .001f)
-                forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            if (forward.sqrMagnitude < .001f)
-                forward = Vector3.forward;
-            forward.Normalize();
-
-            var side = Vector3.Cross(Vector3.up, forward).normalized;
-            var desired = Vector3.ClampMagnitude(forward * horizontal.y + side * horizontal.x + Vector3.up * vertical, 1f) * settings.FlySpeed.Value;
-            var delta = desired - pelvis.velocity;
-
-            pelvis.WakeUp();
-            pelvis.velocity = desired;
-            pelvis.angularVelocity = Vector3.zero;
-
-            for (var i = 0; i < gravityDisabledBodies.Count; i++)
-            {
-                var rb = gravityDisabledBodies[i];
-                if (rb == null || rb.isKinematic || ReferenceEquals(rb, pelvis)) continue;
-                rb.velocity = desired;
-                rb.angularVelocity = Vector3.zero;
-            }
+            UpdateFlight();
         }
-        else if (jump && settings.Jump.Value > 1f)
+        else
         {
-            var pelvis = Pelvis();
-            if (pelvis != null && !pelvis.isKinematic)
-                pelvis.AddForce(Vector3.up * (settings.Jump.Value - 1f) * 2.5f, ForceMode.VelocityChange);
+            smoothedFlightVel = Vector3.zero;
+            if (jump && settings.Jump.Value > 1f)
+            {
+                var pelvis = Pelvis();
+                if (pelvis != null && !pelvis.isKinematic)
+                    pelvis.AddForce(Vector3.up * (settings.Jump.Value - 1f) * 2.5f, ForceMode.VelocityChange);
+            }
         }
 
         if (settings.ClimbAnySurface.On && !settings.Flight.On && !settings.Noclip.On)
-        {
             UpdateClimbAnySurface();
+
+        UpdateTelekinesis(menuOpen);
+        UpdateLaserEyes(menuOpen);
+    }
+
+    private void UpdateFlight()
+    {
+        var head = Head;
+        var pelvis = Pelvis();
+        if (head == null || pelvis == null || pelvis.isKinematic)
+            return;
+
+        // Boost via non-pointer hand trigger/index curl so clicking the VR menu never boosts accidentally
+        var boostController = (settings.LeftHanded.On ? getRight : getLeft)?.Invoke(null);
+        var boosting = GameApi.Alive(boostController)
+            && (triggerHeld?.Invoke(boostController) == true || (indexCurl != null && indexCurl(boostController) >= .70f));
+        var boostMult = boosting ? MathF.Max(1f, settings.FlightBoostMult.Value) : 1f;
+        var mode = (int)MathF.Round(settings.FlightMode.Value);
+
+        if (mode == 3)
+        {
+            // Flap / Thruster mode (FlappyLab-inspired arm velocity + gentle stick steering)
+            pelvis.WakeUp();
+            var strength = settings.FlySpeed.Value * boostMult * 11f;
+            ApplyFlapForce(getLeft, LeftWrist, pelvis, strength);
+            ApplyFlapForce(getRight, RightWrist, pelvis, strength);
+
+            var steer = ReadStick(getLeft);
+            if (steer.sqrMagnitude >= .04f)
+            {
+                var fwdXZ = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+                if (fwdXZ.sqrMagnitude < .001f) fwdXZ = Vector3.forward;
+                fwdXZ.Normalize();
+                var sideXZ = Vector3.Cross(Vector3.up, fwdXZ).normalized;
+                pelvis.AddForce((fwdXZ * steer.y + sideXZ * steer.x) * (settings.FlySpeed.Value * boostMult * 1.4f), ForceMode.Acceleration);
+            }
+            return;
         }
+
+        var horizontal = ReadStick(getLeft);
+        var vertical = ReadStick(getRight).y;
+        if (Mathf.Abs(vertical) < .15f) vertical = 0f;
+        if (horizontal.sqrMagnitude < .03f) horizontal = Vector2.zero;
+
+        Vector3 forward;
+        Vector3 side;
+        if (mode == 1 && Aim != null)
+        {
+            // Hand-Aimed 3D steering
+            forward = Aim.forward.sqrMagnitude > .001f ? Aim.forward.normalized : head.forward.normalized;
+            side = Vector3.Cross(Vector3.up, forward);
+            if (side.sqrMagnitude < .001f) side = Aim.right;
+            side.Normalize();
+        }
+        else if (mode == 2)
+        {
+            // Flat XZ
+            forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < .001f) forward = Vector3.ProjectOnPlane(head.up, Vector3.up);
+            if (forward.sqrMagnitude < .001f) forward = Vector3.forward;
+            forward.Normalize();
+            side = Vector3.Cross(Vector3.up, forward).normalized;
+        }
+        else
+        {
+            // 0: 3D Look (default upgraded smooth flight)
+            forward = head.forward.sqrMagnitude > .001f ? head.forward.normalized : Vector3.forward;
+            side = head.right.sqrMagnitude > .001f ? head.right.normalized : Vector3.right;
+        }
+
+        var desiredInput = forward * horizontal.y + side * horizontal.x + Vector3.up * vertical;
+        var hasInput = desiredInput.sqrMagnitude > .002f;
+        var desired = Vector3.ClampMagnitude(desiredInput, 1f) * (settings.FlySpeed.Value * boostMult);
+
+        var response = hasInput ? 12f : 9f;
+        var blend = 1f - Mathf.Exp(-response * Time.fixedDeltaTime);
+        smoothedFlightVel = Vector3.Lerp(smoothedFlightVel, desired, blend);
+        if (!hasInput && smoothedFlightVel.sqrMagnitude < .001f)
+            smoothedFlightVel = Vector3.zero;
+
+        pelvis.WakeUp();
+        pelvis.velocity = smoothedFlightVel;
+        pelvis.angularVelocity = Vector3.zero;
+
+        for (var i = 0; i < gravityDisabledBodies.Count; i++)
+        {
+            var rb = gravityDisabledBodies[i];
+            if (rb == null || rb.isKinematic || ReferenceEquals(rb, pelvis)) continue;
+            rb.velocity = smoothedFlightVel;
+            rb.angularVelocity = Vector3.zero;
+        }
+    }
+
+    private void ApplyFlapForce(Func<object?, object>? controllerGetter, Transform? handTr, Rigidbody pelvis, float strength)
+    {
+        var controller = controllerGetter?.Invoke(null);
+        if (!GameApi.Alive(controller) || handTr == null || readLocalVelocity == null) return;
+        try
+        {
+            var vel = readLocalVelocity(controller);
+            if (vel.y >= -.35f) return;
+            var flap = new Vector3(vel.x, Mathf.Min(vel.y, 0f), vel.z) * (pelvis.mass * strength);
+            var upward = Vector3.up * MathF.Abs(flap.y);
+            var thrust = Vector3.Project(-flap, handTr.forward) * .35f;
+            pelvis.AddForce(upward + thrust, ForceMode.Force);
+        }
+        catch { }
     }
 
     private static void OnJump(object __instance)
@@ -399,6 +567,21 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
     private void UpdateHealth()
     {
+        var regenMode = (int)MathF.Round(settings.HealthRegenOverride.Value);
+        if (fusion.CanRegenerationOverride && (fusion.IsNetworked() || fusion.Detected))
+        {
+            if (regenMode == 0 && regenOverridden)
+            {
+                fusion.TrySetRegenerationOverride(null);
+                regenOverridden = false;
+            }
+            else if (regenMode != 0)
+            {
+                if (fusion.TrySetRegenerationOverride(regenMode == 1))
+                    regenOverridden = true;
+            }
+        }
+
         if (!settings.God.On || !CanGod)
         {
             RestoreHealth();
@@ -471,20 +654,34 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             return "Ragdoll controls unavailable on this rig.";
 
         var targetState = !IsRagdolled;
-        if (fusion.IsNetworked() && fusion.TrySetRagdoll(targetState))
-            return targetState ? "Ragdolled (Fusion)." : "Unragdolled (Fusion).";
-
         try
         {
             if (targetState)
             {
+                if (settings.ArmControlRagdoll.On)
+                {
+                    ragdollRig!.Invoke(physicsRig, null);
+                    disableBallLoco?.Invoke(physicsRig, null);
+                    physicalLegs?.Invoke(physicsRig, null);
+                    if (getLegLf?.Invoke(physicsRig) is { } ll && GameApi.Alive(ll)) shutdownLimb?.Invoke(ll, null);
+                    if (getLegRt?.Invoke(physicsRig) is { } lr && GameApi.Alive(lr)) shutdownLimb?.Invoke(lr, null);
+                    return "Arm-Control Ragdoll ON (legs limp, arms free).";
+                }
+
+                if (fusion.IsNetworked() && fusion.TrySetRagdoll(true))
+                    return "Ragdolled (Fusion).";
                 shutdownRig!.Invoke(physicsRig, null);
                 ragdollRig!.Invoke(physicsRig, null);
                 return "Ragdolled local player.";
             }
 
+            if (fusion.IsNetworked())
+                fusion.TrySetRagdoll(false);
             turnOnRig!.Invoke(physicsRig, null);
             unRagdollRig!.Invoke(physicsRig, null);
+            kinematicLegs?.Invoke(physicsRig, null);
+
+            // Anti-launch fix: sync feet/knee transforms to pelvis and damp residual impulse spikes
             var pelvis = Pelvis();
             if (pelvis != null)
             {
@@ -494,8 +691,11 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
                     knee.transform.SetPositionAndRotation(pos, rot);
                 if (getFeet?.Invoke(physicsRig) is Component feet && feet != null)
                     feet.transform.SetPositionAndRotation(pos, rot);
+                pelvis.velocity = Vector3.ClampMagnitude(pelvis.velocity, 1.5f);
+                if (getFeetRb?.Invoke(physicsRig) is { } frb && frb != null) frb.velocity = Vector3.zero;
+                if (getKneeRb?.Invoke(physicsRig) is { } krb && krb != null) krb.velocity = Vector3.zero;
             }
-            return "Unragdolled local player.";
+            return "Unragdolled cleanly.";
         }
         catch (Exception ex)
         {
@@ -906,6 +1106,11 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             fusion.TrySetMortalityOverride(null);
             mortalityOverridden = false;
         }
+        if (regenOverridden)
+        {
+            fusion.TrySetRegenerationOverride(null);
+            regenOverridden = false;
+        }
         if (GameApi.Alive(protectedHealth) && previousMode != null && Equals(readHealthMode?.Invoke(protectedHealth), invincible))
             writeHealthMode?.Invoke(protectedHealth!, previousMode);
         protectedHealth = null;
@@ -973,6 +1178,452 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         freezeApplied = false;
     }
 
+    // ─── Quicksilver Bullet-Time (Lakatrazz/Quicksilver) ───
+
+    private void PatchQuicksilverHooks(global::HarmonyLib.Harmony harmony)
+    {
+        var patched = 0;
+        void TryPatch(MethodInfo? target, string? prefixName = null, string? postfixName = null)
+        {
+            if (target == null) return;
+            try
+            {
+                var pre = prefixName != null ? new HarmonyMethod(typeof(PlayerTools), prefixName) : null;
+                var post = postfixName != null ? new HarmonyMethod(typeof(PlayerTools), postfixName) : null;
+                harmony.Patch(target, prefix: pre, postfix: post);
+                patched++;
+            }
+            catch (Exception ex)
+            {
+                MelonLoader.MelonLogger.Warning($"Avelis: Quicksilver hook {target.DeclaringType?.Name}.{target.Name} skipped: {ex.GetBaseException().Message}");
+            }
+        }
+
+        var openCtrl = GameApi.Marrow("OpenControllerRig");
+        var remapType = GameApi.Marrow("RemapRig");
+        var hgSolve = GameApi.Marrow("HandgunVirtualController");
+        var rfSolve = GameApi.Marrow("RifleVirtualController");
+
+        if (openCtrl != null)
+        {
+            TryPatch(GameApi.Method(openCtrl, "UpdateHeptaBody", typeof(float)), nameof(QsUpdateHeptaPrefix));
+            TryPatch(GameApi.Method(openCtrl, "OnEarlyUpdate"), nameof(QsOpenEarlyPrefix), nameof(QsClearTimeFlagsPostfix));
+        }
+        if (remapType != null)
+            TryPatch(GameApi.Method(remapType, "OnEarlyUpdate"), nameof(QsRemapEarlyPrefix), nameof(QsClearTimeFlagsPostfix));
+
+        if (hgSolve != null)
+        {
+            foreach (var m in hgSolve.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                if (m.Name == "OnVirtualControllerSolve")
+                    TryPatch(m, nameof(QsScaledTimePrefix), nameof(QsClearTimeFlagsPostfix));
+        }
+        if (rfSolve != null)
+        {
+            foreach (var m in rfSolve.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+                if (m.Name == "OnVirtualControllerSolve")
+                    TryPatch(m, nameof(QsScaledTimePrefix), nameof(QsClearTimeFlagsPostfix));
+        }
+
+        TryPatch(typeof(Time).GetProperty("deltaTime", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod(), postfixName: nameof(QsGetDeltaTimePostfix));
+        TryPatch(typeof(Time).GetProperty("fixedDeltaTime", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod(), postfixName: nameof(QsGetFixedDeltaTimePostfix));
+        TryPatch(typeof(Time).GetProperty("timeScale", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod(), postfixName: nameof(QsGetTimeScalePostfix));
+        qsHasHooks = patched > 0;
+    }
+
+    private static bool IsQuicksilverRunning => active != null && active.settings.Quicksilver.On && active.gameplayAllowed() && active.rig != null;
+
+    private bool IsMainSubRig(object instance)
+    {
+        if (rig == null || getSubRigManager == null || !GameApi.Alive(instance)) return false;
+        try { return SameObject(getSubRigManager(instance), rig); }
+        catch { return false; }
+    }
+
+    private static void QsUpdateHeptaPrefix(object __instance, ref float __0)
+    {
+        if (!IsQuicksilverRunning || !active!.IsMainSubRig(__instance)) return;
+        var ts = ReadRealTimeScale();
+        if (ts > .01f && ts < .999f)
+            __0 /= ts;
+    }
+
+    private static void QsOpenEarlyPrefix(object __instance)
+    {
+        if (!IsQuicksilverRunning || !active!.IsMainSubRig(__instance)) return;
+        qsReturnScaled = true;
+        qsForceDefaultTime = true;
+    }
+
+    private static void QsRemapEarlyPrefix(object __instance)
+    {
+        if (!IsQuicksilverRunning || !active!.IsMainSubRig(__instance)) return;
+        qsReturnScaled = true;
+    }
+
+    private static void QsScaledTimePrefix()
+    {
+        if (!IsQuicksilverRunning) return;
+        qsReturnScaled = true;
+    }
+
+    private static void QsClearTimeFlagsPostfix()
+    {
+        qsReturnScaled = false;
+        qsForceDefaultTime = false;
+    }
+
+    private static float ReadRealTimeScale()
+    {
+        var saved = qsForceDefaultTime;
+        qsForceDefaultTime = false;
+        var ts = Time.timeScale;
+        qsForceDefaultTime = saved;
+        return ts;
+    }
+
+    private static void QsGetDeltaTimePostfix(ref float __result)
+    {
+        if (!qsReturnScaled || !IsQuicksilverRunning) return;
+        var ts = ReadRealTimeScale();
+        if (ts > .01f && ts < .999f) __result /= ts;
+    }
+
+    private static void QsGetFixedDeltaTimePostfix(ref float __result)
+    {
+        if (!qsReturnScaled || !IsQuicksilverRunning) return;
+        var ts = ReadRealTimeScale();
+        if (ts > .01f && ts < .999f) __result /= ts;
+    }
+
+    private static void QsGetTimeScalePostfix(ref float __result)
+    {
+        if (qsForceDefaultTime && IsQuicksilverRunning)
+            __result = 1f;
+    }
+
+    private void UpdateQuicksilver()
+    {
+        var enabled = settings.Quicksilver.On && physicsRig != null;
+        if (!enabled)
+        {
+            if (qsPreviousEnabled) RestoreQuicksilver();
+            qsPreviousEnabled = false;
+            return;
+        }
+
+        if (readBallLoco != null && !readBallLoco(physicsRig))
+            return;
+
+        var timeScale = ReadRealTimeScale();
+        if (timeScale <= .01f) return;
+
+        if (!qsPreviousEnabled || qsRigidbodies.Count == 0)
+        {
+            qsRigidbodies.Clear();
+            foreach (var rb in physicsRig!.GetComponentsInChildren<Rigidbody>(true))
+                if (rb != null) qsRigidbodies[rb] = (rb.drag, rb.angularDrag);
+            qsLastCheckedScale = timeScale;
+        }
+
+        if (Mathf.Round(timeScale * 1000f) != Mathf.Round(qsLastCheckedScale * 1000f))
+        {
+            if (qsLastCheckedScale > .01f)
+            {
+                var mlp = qsLastCheckedScale / timeScale;
+                foreach (var kv in qsRigidbodies)
+                {
+                    var rb = kv.Key;
+                    if (rb == null) continue;
+                    rb.velocity *= mlp;
+                    rb.angularVelocity *= mlp;
+                    rb.drag = kv.Value.Drag * timeScale;
+                    rb.angularDrag = kv.Value.AngularDrag * timeScale;
+                }
+            }
+            qsLastCheckedScale = timeScale;
+        }
+        else if (!qsPreviousEnabled)
+        {
+            foreach (var kv in qsRigidbodies)
+            {
+                var rb = kv.Key;
+                if (rb == null) continue;
+                rb.drag = kv.Value.Drag * timeScale;
+                rb.angularDrag = kv.Value.AngularDrag * timeScale;
+            }
+        }
+
+        // Extra gravity & force mult compensation so player jumps & arms stay normal in slow-mo
+        if (timeScale < .995f)
+        {
+            var gravMult = 1f / (timeScale * timeScale);
+            var extraGrav = Physics.gravity * gravMult - Physics.gravity;
+            var feetRb = getFeetRb?.Invoke(physicsRig);
+            var kneeRb = getKneeRb?.Invoke(physicsRig);
+            var totalMass = 0f;
+            if (feetRb != null && feetRb.useGravity)
+            {
+                feetRb.AddForce(extraGrav, ForceMode.Acceleration);
+                totalMass += feetRb.mass;
+            }
+            if (kneeRb != null && kneeRb.useGravity)
+            {
+                kneeRb.AddForce(extraGrav, ForceMode.Acceleration);
+                totalMass += kneeRb.mass;
+            }
+            var physG = getPhysG?.Invoke(physicsRig);
+            var groundedCol = GameApi.Alive(physG) ? getGroundedCollider?.Invoke(physG) : null;
+            if (groundedCol != null && groundedCol.attachedRigidbody != null && feetRb != null)
+                groundedCol.attachedRigidbody.AddForceAtPosition(-extraGrav * Mathf.Min(groundedCol.attachedRigidbody.mass, totalMass), feetRb.worldCenterOfMass, ForceMode.Force);
+        }
+
+        if (writePelvisForceMult != null)
+            writePelvisForceMult(physicsRig!, timeScale < .995f ? 1f / MathF.Pow(timeScale, 3f) : 1f);
+        ApplyArmInternalMult(timeScale < .995f ? 1f / timeScale : 1f);
+        qsPreviousEnabled = true;
+    }
+
+    private void ApplyArmInternalMult(float value)
+    {
+        if (physicsRig == null || getHandPhysHand == null || writeArmMult == null) return;
+        try
+        {
+            if (getLeftPhysHand?.Invoke(physicsRig) is { } lh && GameApi.Alive(lh) && getHandPhysHand(lh) is { } lph && GameApi.Alive(lph))
+                writeArmMult(lph, value);
+            if (getRightPhysHand?.Invoke(physicsRig) is { } rh && GameApi.Alive(rh) && getHandPhysHand(rh) is { } rph && GameApi.Alive(rph))
+                writeArmMult(rph, value);
+        }
+        catch { }
+    }
+
+    private void RestoreQuicksilver()
+    {
+        qsReturnScaled = false;
+        qsForceDefaultTime = false;
+        if (physicsRig != null && writePelvisForceMult != null)
+            writePelvisForceMult(physicsRig, 1f);
+        ApplyArmInternalMult(1f);
+        foreach (var kv in qsRigidbodies)
+        {
+            var rb = kv.Key;
+            if (rb == null) continue;
+            rb.drag = kv.Value.Drag;
+            rb.angularDrag = kv.Value.AngularDrag;
+        }
+        qsRigidbodies.Clear();
+        qsPreviousEnabled = false;
+        qsLastCheckedScale = 1f;
+    }
+
+    // ─── Telekinesis (Force Grab / Hold / Throw) ───
+
+    private void UpdateTelekinesis(bool menuOpen)
+    {
+        if (!settings.Telekinesis.On || menuOpen || Aim == null)
+        {
+            ReleaseTelekinesis(fling: false);
+            return;
+        }
+
+        var pointerController = (settings.LeftHanded.On ? getLeft : getRight)?.Invoke(null);
+        var heldInAimHand = settings.LeftHanded.On ? HeldLeft : HeldRight;
+        var wantHold = GameApi.Alive(pointerController)
+            && !GameApi.Alive(heldInAimHand)
+            && (triggerHeld?.Invoke(pointerController) == true || (indexCurl != null && indexCurl(pointerController) >= .72f));
+
+        if (!wantHold)
+        {
+            if (teleWasHeld) ReleaseTelekinesis(fling: true, controller: pointerController);
+            teleWasHeld = false;
+            return;
+        }
+
+        var aim = Aim!;
+        if (teleBody == null)
+        {
+            if (!teleWasHeld && TryRay(aim.position, aim.forward, settings.TelekinesisRange.Value, out var hit))
+            {
+                var rb = hit.collider != null ? hit.collider.attachedRigidbody : null;
+                if (rb != null && !rb.isKinematic && !PartOfRig(rb.transform))
+                {
+                    teleBody = rb;
+                    teleSavedGravity = rb.useGravity;
+                    rb.useGravity = false;
+                    teleDistance = Mathf.Clamp(hit.distance, 1.1f, settings.TelekinesisRange.Value);
+                    PulseHaptic(.025f, .28f);
+                }
+            }
+            teleWasHeld = true;
+            if (teleBody == null)
+            {
+                if (teleLine != null) teleLine.enabled = false;
+                return;
+            }
+        }
+
+        if (teleBody == null || teleBody.isKinematic)
+        {
+            ReleaseTelekinesis(fling: false);
+            return;
+        }
+
+        // Pressing B button blasts held object forward
+        if (ReadButton(settings.LeftHanded.On ? getLeft : getRight, buttonB))
+        {
+            var body = teleBody;
+            ReleaseTelekinesis(fling: false);
+            body.WakeUp();
+            body.AddForce(aim.forward * 28f, ForceMode.VelocityChange);
+            PulseHaptic(.05f, .5f);
+            teleWasHeld = true;
+            return;
+        }
+
+        var stickY = stick != null ? stick(pointerController!).y : 0f;
+        if (MathF.Abs(stickY) > .18f)
+            teleDistance = Mathf.Clamp(teleDistance + stickY * 7f * Time.fixedDeltaTime, 1.0f, settings.TelekinesisRange.Value);
+
+        var targetPos = aim.position + aim.forward * teleDistance;
+        teleBody.WakeUp();
+        teleBody.velocity = Vector3.ClampMagnitude((targetPos - teleBody.worldCenterOfMass) * 14f, 26f);
+        teleBody.angularVelocity *= .85f;
+        UpdateLine(ref teleLine, "Avelis_TelekinesisBeam", aim.position, teleBody.worldCenterOfMass, .009f, new Color(.22f, .78f, 1f, .92f));
+        teleWasHeld = true;
+    }
+
+    private void ReleaseTelekinesis(bool fling, object? controller = null)
+    {
+        if (teleLine != null) teleLine.enabled = false;
+        if (teleBody != null)
+        {
+            teleBody.useGravity = teleSavedGravity;
+            if (fling && GameApi.Alive(controller) && readLocalVelocity != null && Aim != null)
+            {
+                try
+                {
+                    var vel = Aim.parent != null ? Aim.parent.TransformDirection(readLocalVelocity(controller)) : readLocalVelocity(controller);
+                    if (vel.sqrMagnitude > 2.25f)
+                        teleBody.AddForce(Vector3.ClampMagnitude(vel * 2.2f, 24f), ForceMode.VelocityChange);
+                }
+                catch { }
+            }
+            teleBody = null;
+        }
+    }
+
+    // ─── Laser Eyes ───
+
+    private void UpdateLaserEyes(bool menuOpen)
+    {
+        var head = Head;
+        if (!settings.LaserEyes.On || menuOpen || head == null)
+        {
+            if (laserLineLeft != null) laserLineLeft.enabled = false;
+            if (laserLineRight != null) laserLineRight.enabled = false;
+            return;
+        }
+
+        var dir = head.forward;
+        var hasHit = TryRay(head.position, dir, 65f, out var hit);
+        var targetPoint = hasHit ? hit.point : head.position + dir * 65f;
+        var width = settings.LaserEyesWidth.Value;
+        var eyeUp = head.up * .014f;
+        var eyeSide = head.right * .031f;
+        var beamColor = new Color(.22f, .62f, 1f, .96f);
+
+        UpdateLine(ref laserLineLeft, "Avelis_LaserEyeL", head.position - eyeSide + eyeUp, targetPoint, width, beamColor);
+        UpdateLine(ref laserLineRight, "Avelis_LaserEyeR", head.position + eyeSide + eyeUp, targetPoint, width, beamColor);
+
+        if (!hasHit || hit.collider == null || PartOfRig(hit.collider.transform))
+            return;
+
+        var dmg = settings.LaserEyesDamage.Value;
+        if (hit.collider.attachedRigidbody is { } rb && !rb.isKinematic)
+            rb.AddForceAtPosition(dir * (dmg * 16f), hit.point, ForceMode.Force);
+
+        if (Time.unscaledTime < nextLaserDamageAt) return;
+        nextLaserDamageAt = Time.unscaledTime + .14f;
+
+        if (fusion.IsNetworked() && fusion.TryFindHitPlayer(hit.collider.transform, out var smallId, out var bodyPart))
+        {
+            fusion.TrySendPlayerDamage(smallId, dmg, head.position, dir, hit.normal, bodyPart);
+            return;
+        }
+
+        if (lookupDamageReceiver != null && receiveAttack != null && attackTypeClass != null)
+        {
+            var receiver = lookupDamageReceiver(hit.collider.gameObject);
+            if (GameApi.Alive(receiver))
+            {
+                try
+                {
+                    var attack = Activator.CreateInstance(attackTypeClass);
+                    if (attack != null)
+                    {
+                        SetStructOrProp(attack, "damage", dmg);
+                        SetStructOrProp(attack, "origin", head.position);
+                        SetStructOrProp(attack, "direction", dir);
+                        SetStructOrProp(attack, "normal", hit.normal);
+                        SetStructOrProp(attack, "backFacing", false);
+                        SetStructOrProp(attack, "collider", hit.collider);
+                        if (attackDamageEnum?.IsEnum == true)
+                        {
+                            var kind = Enum.IsDefined(attackDamageEnum, "Fire")
+                                ? Enum.Parse(attackDamageEnum, "Fire")
+                                : Enum.ToObject(attackDamageEnum, 1);
+                            SetStructOrProp(attack, "attackType", kind);
+                        }
+                        receiveAttack.Invoke(receiver!, new[] { attack });
+                    }
+                }
+                catch { }
+            }
+        }
+    }
+
+    private static void SetStructOrProp(object obj, string name, object? value)
+    {
+        var t = obj.GetType();
+        const BindingFlags f = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        if (t.GetProperty(name, f) is { CanWrite: true } p) p.SetValue(obj, value);
+        else t.GetField(name, f)?.SetValue(obj, value);
+    }
+
+    private void UpdateLine(ref LineRenderer? line, string objName, Vector3 start, Vector3 end, float width, Color color)
+    {
+        if (line == null)
+        {
+            var go = new GameObject(objName);
+            UnityEngine.Object.DontDestroyOnLoad(go);
+            line = go.AddComponent<LineRenderer>();
+            if (fxLineMat == null)
+            {
+                var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                if (shader != null) fxLineMat = new Material(shader);
+            }
+            if (fxLineMat != null) line.sharedMaterial = fxLineMat;
+            line.useWorldSpace = true;
+            line.positionCount = 2;
+        }
+        line.startWidth = width;
+        line.endWidth = width * .65f;
+        line.startColor = color;
+        line.endColor = new Color(.72f, .94f, 1f, color.a);
+        line.SetPosition(0, start);
+        line.SetPosition(1, end);
+        line.enabled = true;
+    }
+
+    private void DestroyFxVisuals()
+    {
+        ReleaseTelekinesis(fling: false);
+        if (teleLine != null) { UnityEngine.Object.Destroy(teleLine.gameObject); teleLine = null; }
+        if (laserLineLeft != null) { UnityEngine.Object.Destroy(laserLineLeft.gameObject); laserLineLeft = null; }
+        if (laserLineRight != null) { UnityEngine.Object.Destroy(laserLineRight.gameObject); laserLineRight = null; }
+        if (fxLineMat != null) { UnityEngine.Object.Destroy(fxLineMat); fxLineMat = null; }
+    }
+
     internal void Restore()
     {
         RestoreHealth();
@@ -980,6 +1631,9 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         RestoreGravity();
         RestoreColliders();
         RestoreBodies();
+        RestoreQuicksilver();
+        DestroyFxVisuals();
+        smoothedFlightVel = Vector3.zero;
         collisionAvatar = null;
         jumped = false;
     }

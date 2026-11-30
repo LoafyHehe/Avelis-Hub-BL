@@ -134,6 +134,14 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         catch (Exception exception) { Fault(exception); }
     }
 
+    internal void LateUpdate()
+    {
+        if (!ready || disabled)
+            return;
+        try { panel.LateUpdate(); }
+        catch (Exception exception) { Fault(exception); }
+    }
+
     internal void FixedUpdate()
     {
         if (!allowed || disabled)
@@ -159,6 +167,8 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     {
         settings.Noclip.Reset();
         settings.Flight.Reset();
+        settings.FlightMode.Reset();
+        settings.FlightBoostMult.Reset();
         settings.Freeze.Reset();
         settings.Speed.Reset();
         settings.Strength.Reset();
@@ -167,12 +177,18 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         settings.FlySpeed.Reset();
         settings.God.Reset();
         settings.Gravity.Reset();
+        settings.Quicksilver.Reset();
+        settings.Telekinesis.Reset();
+        settings.LaserEyes.Reset();
+        settings.ArmControlRagdoll.Reset();
+        settings.HealthRegenOverride.Reset();
         settings.CustomHeight.Reset();
         settings.AvatarHeight.Reset();
         player.Restore();
+        fusion.ClearLocalControlLocks();
         avatars.Restore();
         world.Update();
-        return "Player stats, movement, avatar height and gravity restored.";
+        return "Player stats, movement, powers, avatar height and locks restored.";
     }
 
     private string ResetWorld()
@@ -188,6 +204,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     {
         allowed = false;
         Bind("player restore", () => player?.Restore());
+        Bind("fusion control unlock", () => fusion?.ClearLocalControlLocks());
         Bind("weapon restore", () => weapons?.Reset());
         Bind("world restore", () => world?.Restore());
         Bind("esp restore", () => esp?.RestoreAllChams());

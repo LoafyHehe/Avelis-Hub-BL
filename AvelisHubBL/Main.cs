@@ -22,6 +22,7 @@ public sealed class Main : MelonMod
     }
 
     public override void OnUpdate() => runtime?.Update();
+    public override void OnLateUpdate() => runtime?.LateUpdate();
     public override void OnFixedUpdate() => runtime?.FixedUpdate();
     public override void OnSceneWasLoaded(int buildIndex, string sceneName) => runtime?.ChangeScene();
     public override void OnDeinitializeMelon() => runtime?.Dispose();

@@ -100,7 +100,8 @@ internal sealed class FusionTools
     private Func<object?, object>? getEntityNetworkPlayer;
 
     // New v0.5.0+ bindings: Avatar, Health/Tools ESP, Levels, DevTools Lock, LocalHealth/Vision/Ragdoll/Permissions
-    private PropertyInfo? propAvatarOverride, propHeightOverride, propMortalityOverride, propVitalityOverride, propVisionBlind;
+    private PropertyInfo? propAvatarOverride, propHeightOverride, propMortalityOverride, propVitalityOverride, propRegenerationOverride, propVisionBlind;
+    private PropertyInfo? propLockedMovement, propDisableInteraction, propDisableSlowMo, propDisableAmmoPouch, propDisableInventory;
     private MethodInfo? localHealthFull, localRagdollToggle, clearConstraintsMethod, localInventorySetAmmo;
     private MethodInfo? preventSpawnGun, modBlacklistCheck, globalBlacklistCheck;
     private Func<object?, object>? getAvatarSetter, getHealthBar, getRigLeftHand, getRigRightHand, getRigHealth;
@@ -116,14 +117,24 @@ internal sealed class FusionTools
     private Func<object?, object>? getPrefDevTools, getPrefConstrainer, getLobbyDevTools, getLobbyConstrainer;
     private Func<object?, object>? getPrefKicking, getPrefBanning, getPrefTeleportation;
     private Func<object?, object>? getLobbyKicking, getLobbyBanning, getLobbyTeleportation, getLobbyCustomAvatars, getLobbySlowMoMode;
-    private Func<object?, bool>? getLobbyMortality, getLobbyKnockout, getEntityIsOwner;
+    private Func<object?, bool>? getLobbyMortality, getLobbyKnockout, getLobbyFriendlyFire, getLobbyConstraining, getLobbyNameTags, getLobbyVoiceChat, getEntityIsOwner;
+    private Func<object?, int>? getLobbyKnockoutLength;
+    private Func<object?, float>? getLobbyMaxAvatarHeight;
     private Action<object, object>? setLobbyDevTools, setLobbyConstrainer, setPrefValueDevTools, setPrefValueConstrainer;
     private Action<object, object>? setLobbyKicking, setLobbyBanning, setLobbyTeleportation;
+    private Action<object, object>? setLobbyMortality, setLobbyFriendlyFire, setLobbyKnockout, setLobbyKnockoutLength, setLobbyConstraining, setLobbyMaxAvatarHeight, setLobbyMaxPlayers, setLobbySlowMoMode, setLobbyNameTags, setLobbyVoiceChat;
     private Action<object, object>? setPrefValueKicking, setPrefValueBanning, setPrefValueTeleportation;
-    private Type? permLevelEnum, permCmdEnum;
+    private Type? permLevelEnum, permCmdEnum, slowMoModeEnum, nicknameVisEnum, bodyPartEnum, attackTypeClass, attackDamageEnum;
     private MethodInfo? fetchPermLevel, hasSufficientPerms, hasHigherPerms, trySetPermission, sendPermissionRequest;
+    private MethodInfo? sendPlayerDamage, sendPlayerAction, sendClientSettings;
+    private Func<object?, object>? getPrefSrvMortality, getPrefSrvFriendlyFire, getPrefSrvKnockout, getPrefSrvKnockoutLength,
+        getPrefSrvConstraining, getPrefSrvMaxHeight, getPrefSrvMaxPlayers, getPrefSrvSlowMoMode, getPrefSrvNameTags, getPrefSrvVoiceChat;
+    private Func<object?, object>? getClientNameTags, getClientHue, getClientSat, getClientVal, getClientNickname, getClientNicknameVis, getClientDesc, getClientVoiceChat;
+    private Func<object?, object>? getVoiceMuted, getVoiceDeafened, getVoiceMutedInd, getVoiceGlobalVol;
     private object? permGuest, permDefault, permOperator, permOwner;
     private object? permCmdKick, permCmdBan, permCmdTeleportToThem, permCmdTeleportToMe;
+    private object? actionDealtDamage;
+    private int nametagColorIndex;
     private bool loggedEspError;
 
     private MemberInfo? memberSpawnable, memberPosition, memberRotation, memberSpawnEffect, memberSpawnSource, memberSpawnCallback, memberBarcode;
@@ -161,6 +172,12 @@ internal sealed class FusionTools
     internal bool CanHeightOverride => propHeightOverride != null;
     internal bool CanMortalityOverride => propMortalityOverride != null;
     internal bool CanVitalityOverride => propVitalityOverride != null;
+    internal bool CanRegenerationOverride => propRegenerationOverride != null;
+    internal bool CanLocalControls => propLockedMovement != null || propDisableInventory != null || propDisableInteraction != null;
+    internal bool CanPlayerDamage => sendPlayerDamage != null && attackTypeClass != null && bodyPartEnum != null;
+    internal bool CanClientIdentity => getClientNickname != null || getClientDesc != null || getClientNameTags != null;
+    internal bool CanVoicePrefs => getClientVoiceChat != null && (getVoiceMuted != null || getVoiceDeafened != null);
+    internal bool CanServerRules => getPrefSrvMortality != null || getPrefSrvFriendlyFire != null || getPrefSrvSlowMoMode != null;
     internal bool CanLevelControl => sendLevelRequest != null || sendLevelLoad != null;
     internal bool CanDevToolsLock => permOwner != null && permDefault != null && ((getPrefDevTools != null && setPrefValueDevTools != null) || (setLobbyDevTools != null));
     internal bool CanManagePermissions => permOperator != null && permDefault != null &&
@@ -411,7 +428,18 @@ internal sealed class FusionTools
         {
             propMortalityOverride = localHealthType.GetProperty("MortalityOverride", fusionStaticFlags);
             propVitalityOverride = localHealthType.GetProperty("VitalityOverride", fusionStaticFlags);
+            propRegenerationOverride = localHealthType.GetProperty("RegenerationOverride", fusionStaticFlags);
             localHealthFull = GameApi.Method(localHealthType, "SetFullHealth");
+        }
+
+        var localControlsType = FindFusionType(assembly, "LabFusion.Player.LocalControls", "LocalControls");
+        if (localControlsType != null)
+        {
+            propLockedMovement = localControlsType.GetProperty("LockedMovement", fusionStaticFlags);
+            propDisableInteraction = localControlsType.GetProperty("DisableInteraction", fusionStaticFlags);
+            propDisableSlowMo = localControlsType.GetProperty("DisableSlowMo", fusionStaticFlags);
+            propDisableAmmoPouch = localControlsType.GetProperty("DisableAmmoPouch", fusionStaticFlags);
+            propDisableInventory = localControlsType.GetProperty("DisableInventory", fusionStaticFlags);
         }
 
         var localVisionType = FindFusionType(assembly, "LabFusion.Player.LocalVision", "LocalVision");
@@ -450,6 +478,19 @@ internal sealed class FusionTools
 
         var playerSender = FindFusionType(assembly, "LabFusion.Senders.PlayerSender", "PlayerSender");
         sendPlayerTeleport = GameApi.Method(playerSender, "SendPlayerTeleport", typeof(byte), typeof(Vector3));
+        attackTypeClass = GameApi.Marrow("Combat.Attack");
+        attackDamageEnum = GameApi.Marrow("Data.AttackType");
+        var pdrType = GameApi.Marrow("PlayerDamageReceiver");
+        bodyPartEnum = pdrType?.GetNestedType("BodyPart", BindingFlags.Public | BindingFlags.NonPublic);
+        if (playerSender != null && attackTypeClass != null && bodyPartEnum != null)
+            sendPlayerDamage = GameApi.Method(playerSender, "SendPlayerDamage", typeof(byte), attackTypeClass, bodyPartEnum);
+        var playerActionTypeEnum = FindFusionType(assembly, "LabFusion.Senders.PlayerActionType", "PlayerActionType");
+        if (playerSender != null && playerActionTypeEnum != null)
+        {
+            sendPlayerAction = GameApi.Method(playerSender, "SendPlayerAction", playerActionTypeEnum, typeof(byte?));
+            if (playerActionTypeEnum.IsEnum && Enum.IsDefined(playerActionTypeEnum, "DEALT_DAMAGE_TO_OTHER_PLAYER"))
+                actionDealtDamage = Enum.Parse(playerActionTypeEnum, "DEALT_DAMAGE_TO_OTHER_PLAYER");
+        }
 
         var loadSender = FindFusionType(assembly, "LabFusion.Senders.LoadSender", "LoadSender");
         if (loadSender != null)
@@ -491,11 +532,28 @@ internal sealed class FusionTools
             getLobbySlowMoMode = GameApi.Read<object>(lobbyInfoType, "SlowMoMode");
             getLobbyMortality = GameApi.Read<bool>(lobbyInfoType, "Mortality");
             getLobbyKnockout = GameApi.Read<bool>(lobbyInfoType, "Knockout");
+            getLobbyFriendlyFire = GameApi.Read<bool>(lobbyInfoType, "FriendlyFire");
+            getLobbyKnockoutLength = GameApi.Read<int>(lobbyInfoType, "KnockoutLength");
+            getLobbyConstraining = GameApi.Read<bool>(lobbyInfoType, "PlayerConstraining");
+            getLobbyMaxAvatarHeight = GameApi.Read<float>(lobbyInfoType, "MaxAvatarHeight");
+            getLobbyNameTags = GameApi.Read<bool>(lobbyInfoType, "NameTags");
+            getLobbyVoiceChat = GameApi.Read<bool>(lobbyInfoType, "VoiceChat");
+
             setLobbyDevTools = GameApi.WriteBoxed(lobbyInfoType, "DevTools");
             setLobbyConstrainer = GameApi.WriteBoxed(lobbyInfoType, "Constrainer");
             setLobbyKicking = GameApi.WriteBoxed(lobbyInfoType, "Kicking");
             setLobbyBanning = GameApi.WriteBoxed(lobbyInfoType, "Banning");
             setLobbyTeleportation = GameApi.WriteBoxed(lobbyInfoType, "Teleportation");
+            setLobbyMortality = GameApi.WriteBoxed(lobbyInfoType, "Mortality");
+            setLobbyFriendlyFire = GameApi.WriteBoxed(lobbyInfoType, "FriendlyFire");
+            setLobbyKnockout = GameApi.WriteBoxed(lobbyInfoType, "Knockout");
+            setLobbyKnockoutLength = GameApi.WriteBoxed(lobbyInfoType, "KnockoutLength");
+            setLobbyConstraining = GameApi.WriteBoxed(lobbyInfoType, "PlayerConstraining");
+            setLobbyMaxAvatarHeight = GameApi.WriteBoxed(lobbyInfoType, "MaxAvatarHeight");
+            setLobbyMaxPlayers = GameApi.WriteBoxed(lobbyInfoType, "MaxPlayers");
+            setLobbySlowMoMode = GameApi.WriteBoxed(lobbyInfoType, "SlowMoMode");
+            setLobbyNameTags = GameApi.WriteBoxed(lobbyInfoType, "NameTags");
+            setLobbyVoiceChat = GameApi.WriteBoxed(lobbyInfoType, "VoiceChat");
         }
 
         permLevelEnum = FindFusionType(assembly, "LabFusion.Representation.PermissionLevel", "PermissionLevel");
@@ -535,6 +593,19 @@ internal sealed class FusionTools
             getPrefKicking = GameApi.Read<object>(serverSettings, "Kicking");
             getPrefBanning = GameApi.Read<object>(serverSettings, "Banning");
             getPrefTeleportation = GameApi.Read<object>(serverSettings, "Teleportation");
+            getPrefSrvMortality = GameApi.Read<object>(serverSettings, "Mortality");
+            getPrefSrvFriendlyFire = GameApi.Read<object>(serverSettings, "FriendlyFire");
+            getPrefSrvKnockout = GameApi.Read<object>(serverSettings, "Knockout");
+            getPrefSrvKnockoutLength = GameApi.Read<object>(serverSettings, "KnockoutLength");
+            getPrefSrvConstraining = GameApi.Read<object>(serverSettings, "PlayerConstraining");
+            getPrefSrvMaxHeight = GameApi.Read<object>(serverSettings, "MaxAvatarHeight");
+            getPrefSrvMaxPlayers = GameApi.Read<object>(serverSettings, "MaxPlayers");
+            getPrefSrvSlowMoMode = GameApi.Read<object>(serverSettings, "SlowMoMode");
+            getPrefSrvNameTags = GameApi.Read<object>(serverSettings, "NameTags");
+            getPrefSrvVoiceChat = GameApi.Read<object>(serverSettings, "VoiceChat");
+            slowMoModeEnum = FindFusionType(assembly, "LabFusion.Data.TimeScaleMode", "TimeScaleMode")
+                ?? FindFusionType(assembly, "LabFusion.Senders.TimeScaleMode", "TimeScaleMode")
+                ?? GameApi.MemberType(lobbyInfoType, "SlowMoMode");
             var prefType = GameApi.MemberType(serverSettings, "DevTools");
             if (prefType != null)
             {
@@ -545,6 +616,33 @@ internal sealed class FusionTools
                 setPrefValueTeleportation = GameApi.WriteBoxed(prefType, "Value");
             }
             pushServerSettings = GameApi.Method(serverSettings, "PushSettingsUpdate");
+        }
+
+        var fusionPrefs = FindFusionType(assembly, "LabFusion.Preferences.FusionPreferences", "FusionPreferences");
+        if (fusionPrefs != null)
+            sendClientSettings = GameApi.Method(fusionPrefs, "SendClientSettings");
+
+        var clientSettings = FindFusionType(assembly, "LabFusion.Preferences.Client.ClientSettings", "ClientSettings");
+        if (clientSettings != null)
+        {
+            getClientNameTags = GameApi.Read<object>(clientSettings, "NameTags");
+            getClientHue = GameApi.Read<object>(clientSettings, "NameTagHue");
+            getClientSat = GameApi.Read<object>(clientSettings, "NameTagSaturation");
+            getClientVal = GameApi.Read<object>(clientSettings, "NameTagValue");
+            getClientNickname = GameApi.Read<object>(clientSettings, "Nickname");
+            getClientNicknameVis = GameApi.Read<object>(clientSettings, "NicknameVisibility");
+            getClientDesc = GameApi.Read<object>(clientSettings, "Description");
+            getClientVoiceChat = GameApi.Read<object>(clientSettings, "VoiceChat");
+            nicknameVisEnum = FindFusionType(assembly, "LabFusion.Senders.NicknameVisibility", "NicknameVisibility");
+
+            var vcType = GameApi.MemberType(clientSettings, "VoiceChat");
+            if (vcType != null)
+            {
+                getVoiceMuted = GameApi.Read<object>(vcType, "Muted");
+                getVoiceDeafened = GameApi.Read<object>(vcType, "Deafened");
+                getVoiceMutedInd = GameApi.Read<object>(vcType, "MutedIndicator");
+                getVoiceGlobalVol = GameApi.Read<object>(vcType, "GlobalVolume");
+            }
         }
 
         BindNetworkSpawner(assembly);
@@ -2319,6 +2417,462 @@ internal sealed class FusionTools
             return info != null && getLobbySlowMoMode != null ? (getLobbySlowMoMode(info)?.ToString() ?? "UNKNOWN") : "UNKNOWN";
         }
         catch { return "UNKNOWN"; }
+    }
+
+    // ─── Fusion Client / Voice / Host Lobby / Combat / LocalControls / Regen Helpers ───
+
+    private static T ReadPref<T>(Func<object?, object>? getter, object? target, T fallback)
+    {
+        try
+        {
+            var pref = getter?.Invoke(target);
+            if (pref == null) return fallback;
+            var prop = pref.GetType().GetProperty("Value", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (prop?.GetValue(pref) is T val) return val;
+        }
+        catch { }
+        return fallback;
+    }
+
+    private static bool WritePref(Func<object?, object>? getter, object? target, object value)
+    {
+        try
+        {
+            var pref = getter?.Invoke(target);
+            if (pref == null) return false;
+            var prop = pref.GetType().GetProperty("Value", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            if (prop == null) return false;
+            prop.SetValue(pref, value);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // #8 LocalHealth RegenerationOverride
+    internal bool TrySetRegenerationOverride(bool? regen)
+    {
+        if (propRegenerationOverride == null) return false;
+        try
+        {
+            var current = propRegenerationOverride.GetValue(null) as bool?;
+            if (current != regen)
+                propRegenerationOverride.SetValue(null, regen);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // #4 Live Nickname, Bio & Nametag Editor
+    internal string GetLocalNickname() => ReadPref(getClientNickname, null, "");
+
+    internal string SetLocalNickname(string text)
+    {
+        if (!Detected || getClientNickname == null) return "Fusion ClientSettings unavailable.";
+        var clean = (text ?? "").Trim();
+        WritePref(getClientNickname, null, clean);
+        try { sendClientSettings?.Invoke(null, null); } catch { }
+        return string.IsNullOrEmpty(clean) ? "Fusion nickname cleared." : $"Fusion nickname set to '{clean}'.";
+    }
+
+    internal string GetLocalDescription() => ReadPref(getClientDesc, null, "");
+
+    internal string SetLocalDescription(string text)
+    {
+        if (!Detected || getClientDesc == null) return "Fusion ClientSettings unavailable.";
+        var clean = (text ?? "").Trim();
+        WritePref(getClientDesc, null, clean);
+        try { sendClientSettings?.Invoke(null, null); } catch { }
+        return string.IsNullOrEmpty(clean) ? "Fusion bio cleared." : $"Fusion bio updated ({clean.Length} chars).";
+    }
+
+    internal string NicknameVisibilityLabel()
+    {
+        var cur = ReadPref<object?>(getClientNicknameVis, null, null);
+        return cur?.ToString() switch
+        {
+            "SHOW_WITH_PREFIX" => "Prefix",
+            "HIDE" => "Hidden",
+            _ => "Show"
+        };
+    }
+
+    internal string CycleNicknameVisibility()
+    {
+        if (!Detected || getClientNicknameVis == null || nicknameVisEnum == null) return "Fusion ClientSettings unavailable.";
+        var vals = Enum.GetValues(nicknameVisEnum);
+        var cur = ReadPref<object?>(getClientNicknameVis, null, null);
+        var idx = 0;
+        for (var i = 0; i < vals.Length; i++)
+            if (Equals(vals.GetValue(i), cur)) { idx = (i + 1) % vals.Length; break; }
+        var next = vals.GetValue(idx)!;
+        WritePref(getClientNicknameVis, null, next);
+        return $"Nickname visibility: {NicknameVisibilityLabel()}.";
+    }
+
+    internal string ClientNameTagsLabel() => ReadPref(getClientNameTags, null, true) ? "Visible" : "Hidden";
+
+    internal string ToggleClientNameTags()
+    {
+        if (!Detected || getClientNameTags == null) return "Fusion ClientSettings unavailable.";
+        var next = !ReadPref(getClientNameTags, null, true);
+        WritePref(getClientNameTags, null, next);
+        return next ? "Client nametags enabled." : "Client nametags hidden.";
+    }
+
+    private static readonly (string Name, float H, float S, float V)[] NametagPresets =
+    {
+        ("White",  0f,    0f,   1f),
+        ("Cyan",   0.52f, 0.85f, 1f),
+        ("Blue",   0.61f, 0.90f, 1f),
+        ("Crimson",0.98f, 0.88f, 1f),
+        ("Gold",   0.12f, 0.85f, 1f),
+        ("Emerald",0.38f, 0.85f, 0.95f),
+        ("Violet", 0.76f, 0.80f, 1f),
+    };
+
+    internal string NametagColorLabel()
+    {
+        if (getClientSat == null || getClientHue == null) return "Default";
+        var sat = ReadPref(getClientSat, null, 0f);
+        if (sat < .15f) return "White";
+        var hue = ReadPref(getClientHue, null, 0f);
+        var best = "Custom";
+        var bestDist = 999f;
+        foreach (var p in NametagPresets)
+        {
+            if (p.S < .1f) continue;
+            var d = MathF.Abs(hue - p.H);
+            if (d < bestDist) { bestDist = d; best = p.Name; }
+        }
+        return bestDist < .09f ? best : "Custom";
+    }
+
+    internal string CycleNametagColorPreset()
+    {
+        if (!Detected || getClientHue == null || getClientSat == null || getClientVal == null)
+            return "Fusion ClientSettings unavailable.";
+        nametagColorIndex = (nametagColorIndex + 1) % NametagPresets.Length;
+        var p = NametagPresets[nametagColorIndex];
+        WritePref(getClientHue, null, p.H);
+        WritePref(getClientSat, null, p.S);
+        WritePref(getClientVal, null, p.V);
+        try { sendClientSettings?.Invoke(null, null); } catch { }
+        return $"Nametag color set to {p.Name} (synced).";
+    }
+
+    // #5 Voice Chat & Mic Tools
+    internal string MicMutedLabel() => ReadPref(getVoiceMuted, getClientVoiceChat?.Invoke(null), false) ? "MUTED" : "Live";
+    internal string ToggleMicMuted()
+    {
+        var vc = getClientVoiceChat?.Invoke(null);
+        if (vc == null || getVoiceMuted == null) return "Fusion VoiceChat settings unavailable.";
+        var next = !ReadPref(getVoiceMuted, vc, false);
+        WritePref(getVoiceMuted, vc, next);
+        return next ? "Fusion microphone MUTED." : "Fusion microphone LIVE.";
+    }
+
+    internal string DeafenedLabel() => ReadPref(getVoiceDeafened, getClientVoiceChat?.Invoke(null), false) ? "DEAFENED" : "Hearing";
+    internal string ToggleDeafened()
+    {
+        var vc = getClientVoiceChat?.Invoke(null);
+        if (vc == null || getVoiceDeafened == null) return "Fusion VoiceChat settings unavailable.";
+        var next = !ReadPref(getVoiceDeafened, vc, false);
+        WritePref(getVoiceDeafened, vc, next);
+        return next ? "Fusion voice audio DEAFENED." : "Fusion voice audio enabled.";
+    }
+
+    internal string MutedIndicatorLabel() => ReadPref(getVoiceMutedInd, getClientVoiceChat?.Invoke(null), true) ? "Shown" : "Hidden";
+    internal string ToggleMutedIndicator()
+    {
+        var vc = getClientVoiceChat?.Invoke(null);
+        if (vc == null || getVoiceMutedInd == null) return "Fusion VoiceChat settings unavailable.";
+        var next = !ReadPref(getVoiceMutedInd, vc, true);
+        WritePref(getVoiceMutedInd, vc, next);
+        return next ? "Muted mic HUD indicator shown." : "Muted mic HUD indicator hidden.";
+    }
+
+    internal string MicVolumeLabel() => $"{ReadPref(getVoiceGlobalVol, getClientVoiceChat?.Invoke(null), 1f):0.0}x";
+    internal string CycleMicVolume()
+    {
+        var vc = getClientVoiceChat?.Invoke(null);
+        if (vc == null || getVoiceGlobalVol == null) return "Fusion VoiceChat settings unavailable.";
+        var cur = ReadPref(getVoiceGlobalVol, vc, 1f);
+        var next = cur switch { < .75f => 1f, < 1.35f => 1.5f, < 1.85f => 2f, < 2.6f => 3f, _ => 0.5f };
+        WritePref(getVoiceGlobalVol, vc, next);
+        return $"Fusion global voice volume: {next:0.0}x.";
+    }
+
+    // #6 Host Lobby Rules Suite
+    private string ApplyHostRule(Func<object?, object>? prefGetter, Action<object, object>? lobbySetter, object nextVal, string label, string valueLabel)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!IsLocalHost()) return $"Host only: only the host can change {label}.";
+        try
+        {
+            WritePref(prefGetter, null, nextVal);
+            if (getLobbyInfo?.Invoke(null) is { } info && lobbySetter != null)
+                lobbySetter(info, nextVal);
+            pushServerSettings?.Invoke(null, null);
+            return $"{label} set to {valueLabel}.";
+        }
+        catch (Exception ex) { return $"{label} failed: {ex.GetBaseException().Message}"; }
+    }
+
+    internal string ServerMortalityLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyMortality != null ? getLobbyMortality(info) : ReadPref(getPrefSrvMortality, null, true);
+        return val ? "ON" : "Immortal";
+    }
+    internal string ToggleServerMortality()
+    {
+        var next = !ReadPref(getPrefSrvMortality, null, true);
+        return ApplyHostRule(getPrefSrvMortality, setLobbyMortality, next, "Lobby Mortality", next ? "ON" : "OFF");
+    }
+
+    internal string ServerFriendlyFireLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyFriendlyFire != null ? getLobbyFriendlyFire(info) : ReadPref(getPrefSrvFriendlyFire, null, true);
+        return val ? "ON" : "OFF";
+    }
+    internal string ToggleServerFriendlyFire()
+    {
+        var next = !ReadPref(getPrefSrvFriendlyFire, null, true);
+        return ApplyHostRule(getPrefSrvFriendlyFire, setLobbyFriendlyFire, next, "Friendly Fire", next ? "ON" : "OFF");
+    }
+
+    internal string ServerKnockoutLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyKnockout != null ? getLobbyKnockout(info) : ReadPref(getPrefSrvKnockout, null, false);
+        return val ? "ON" : "OFF";
+    }
+    internal string ToggleServerKnockout()
+    {
+        var next = !ReadPref(getPrefSrvKnockout, null, false);
+        return ApplyHostRule(getPrefSrvKnockout, setLobbyKnockout, next, "Knockout Mode", next ? "ON" : "OFF");
+    }
+
+    internal string ServerKnockoutLengthLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyKnockoutLength != null ? getLobbyKnockoutLength(info) : ReadPref(getPrefSrvKnockoutLength, null, 10);
+        return $"{val}s";
+    }
+    internal string CycleServerKnockoutLength()
+    {
+        var cur = ReadPref(getPrefSrvKnockoutLength, null, 10);
+        var next = cur switch { < 7 => 10, < 13 => 15, < 18 => 20, < 25 => 30, _ => 5 };
+        return ApplyHostRule(getPrefSrvKnockoutLength, setLobbyKnockoutLength, next, "Knockout Length", $"{next}s");
+    }
+
+    internal string ServerConstrainingLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyConstraining != null ? getLobbyConstraining(info) : ReadPref(getPrefSrvConstraining, null, false);
+        return val ? "ON" : "OFF";
+    }
+    internal string ToggleServerConstraining()
+    {
+        var next = !ReadPref(getPrefSrvConstraining, null, false);
+        return ApplyHostRule(getPrefSrvConstraining, setLobbyConstraining, next, "Player Constraining", next ? "ON" : "OFF");
+    }
+
+    internal string ServerSlowMoModeLabel() => GetSlowMoModeName();
+    internal string CycleServerSlowMoMode()
+    {
+        if (slowMoModeEnum == null) return "SlowMoMode enum unavailable.";
+        var vals = Enum.GetValues(slowMoModeEnum);
+        var cur = ReadPref<object?>(getPrefSrvSlowMoMode, null, null);
+        var idx = 0;
+        for (var i = 0; i < vals.Length; i++)
+            if (Equals(vals.GetValue(i), cur)) { idx = (i + 1) % vals.Length; break; }
+        var next = vals.GetValue(idx)!;
+        return ApplyHostRule(getPrefSrvSlowMoMode, setLobbySlowMoMode, next, "Lobby SlowMo", next.ToString() ?? "?");
+    }
+
+    internal string ServerMaxPlayersLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyMaxPlayers != null ? getLobbyMaxPlayers(info) : ReadPref(getPrefSrvMaxPlayers, null, 10);
+        return $"{val}";
+    }
+    internal string CycleServerMaxPlayers()
+    {
+        var cur = ReadPref(getPrefSrvMaxPlayers, null, 10);
+        var next = cur switch { < 6 => 8, < 9 => 10, < 14 => 16, < 22 => 24, < 30 => 32, _ => 4 };
+        return ApplyHostRule(getPrefSrvMaxPlayers, setLobbyMaxPlayers, next, "Max Players", $"{next}");
+    }
+
+    internal string ServerMaxHeightLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyMaxAvatarHeight != null ? getLobbyMaxAvatarHeight(info) : ReadPref(getPrefSrvMaxHeight, null, 20f);
+        return $"{val:0.#}m";
+    }
+    internal string CycleServerMaxAvatarHeight()
+    {
+        var cur = ReadPref(getPrefSrvMaxHeight, null, 20f);
+        var next = cur switch { < 2.5f => 3f, < 4.5f => 5f, < 9f => 10f, < 18f => 20f, _ => 2f };
+        return ApplyHostRule(getPrefSrvMaxHeight, setLobbyMaxAvatarHeight, next, "Max Avatar Height", $"{next:0.#}m");
+    }
+
+    internal string ServerVoiceChatLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyVoiceChat != null ? getLobbyVoiceChat(info) : ReadPref(getPrefSrvVoiceChat, null, true);
+        return val ? "Allowed" : "Muted";
+    }
+    internal string ToggleServerVoiceChat()
+    {
+        var next = !ReadPref(getPrefSrvVoiceChat, null, true);
+        return ApplyHostRule(getPrefSrvVoiceChat, setLobbyVoiceChat, next, "Server Voice Chat", next ? "Allowed" : "Disabled");
+    }
+
+    internal string ServerNameTagsLabel()
+    {
+        var info = getLobbyInfo?.Invoke(null);
+        var val = info != null && getLobbyNameTags != null ? getLobbyNameTags(info) : ReadPref(getPrefSrvNameTags, null, true);
+        return val ? "Shown" : "Hidden";
+    }
+    internal string ToggleServerNameTags()
+    {
+        var next = !ReadPref(getPrefSrvNameTags, null, true);
+        return ApplyHostRule(getPrefSrvNameTags, setLobbyNameTags, next, "Server Nametags", next ? "Shown" : "Hidden");
+    }
+
+    // #7 LocalControls & Synced Player Combat
+    internal string LocalMovementLockLabel() => ReadBoolProp(propLockedMovement) ? "Locked" : "Free";
+    internal string ToggleLocalMovementLock() => ToggleBoolProp(propLockedMovement, "Local movement lock");
+
+    internal string LocalInventoryLockLabel() => ReadBoolProp(propDisableInventory) ? "Disabled" : "Enabled";
+    internal string ToggleLocalInventoryLock() => ToggleBoolProp(propDisableInventory, "Local inventory disable");
+
+    internal string LocalInteractionLockLabel() => ReadBoolProp(propDisableInteraction) ? "Disabled" : "Enabled";
+    internal string ToggleLocalInteractionLock() => ToggleBoolProp(propDisableInteraction, "Local interaction disable");
+
+    internal string LocalSlowMoLockLabel() => ReadBoolProp(propDisableSlowMo) ? "Disabled" : "Enabled";
+    internal string ToggleLocalSlowMoLock() => ToggleBoolProp(propDisableSlowMo, "Local SlowMo disable");
+
+    internal void ClearLocalControlLocks()
+    {
+        SetBoolProp(propLockedMovement, false);
+        SetBoolProp(propDisableInventory, false);
+        SetBoolProp(propDisableAmmoPouch, false);
+        SetBoolProp(propDisableInteraction, false);
+        SetBoolProp(propDisableSlowMo, false);
+    }
+
+    private static bool ReadBoolProp(PropertyInfo? prop)
+    {
+        try { return prop?.GetValue(null) is true; }
+        catch { return false; }
+    }
+
+    private static void SetBoolProp(PropertyInfo? prop, bool val)
+    {
+        try { prop?.SetValue(null, val); }
+        catch { }
+    }
+
+    private static string ToggleBoolProp(PropertyInfo? prop, string label)
+    {
+        if (prop == null) return $"{label} unavailable.";
+        var next = !ReadBoolProp(prop);
+        SetBoolProp(prop, next);
+        return $"{label}: {(next ? "ON" : "OFF")}.";
+    }
+
+    internal bool TryFindHitPlayer(Transform hitTransform, out byte smallId, out int bodyPartValue)
+    {
+        smallId = 0;
+        bodyPartValue = 1; // PlayerDamageReceiver.BodyPart.Chest
+        if (!IsNetworked() || hitTransform == null) return false;
+        try
+        {
+            var n = hitTransform.name;
+            if (n.Contains("Head", StringComparison.OrdinalIgnoreCase) || n.Contains("Neck", StringComparison.OrdinalIgnoreCase))
+                bodyPartValue = 0; // Head
+            else if (n.Contains("Leg", StringComparison.OrdinalIgnoreCase) || n.Contains("Foot", StringComparison.OrdinalIgnoreCase) || n.Contains("Knee", StringComparison.OrdinalIgnoreCase))
+                bodyPartValue = 2; // Pelvis/Legs
+
+            foreach (var kv in espCache)
+            {
+                var snap = kv.Value;
+                if (!GameApi.Alive(snap.RigManager)) continue;
+                if (hitTransform == snap.RigManager!.transform || hitTransform.IsChildOf(snap.RigManager.transform))
+                {
+                    smallId = snap.SmallId;
+                    return true;
+                }
+            }
+
+            if (getPlayerIds != null && getRigRefs != null && getRigManager != null)
+            {
+                foreach (var pid in GameApi.Items(getPlayerIds(null)))
+                {
+                    if (pid == null || getPlayerIsMe?.Invoke(pid) == true) continue;
+                    var small = getSmallId != null ? getSmallId(pid) : (byte)255;
+                    var netPlayer = GetNetworkPlayerByByte(small);
+                    if (netPlayer == null) continue;
+                    var refs = getRigRefs(netPlayer);
+                    if (refs == null) continue;
+                    var rm = getRigManager(refs);
+                    if (GameApi.Alive(rm) && (hitTransform == rm!.transform || hitTransform.IsChildOf(rm.transform)))
+                    {
+                        smallId = small;
+                        return true;
+                    }
+                }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    internal bool TrySendPlayerDamage(byte targetSmallId, float damage, Vector3 origin, Vector3 direction, Vector3 normal, int bodyPartValue = 1)
+    {
+        if (!IsNetworked() || !CanPlayerDamage) return false;
+        try
+        {
+            var attack = Activator.CreateInstance(attackTypeClass!);
+            if (attack == null) return false;
+            var dir = direction.sqrMagnitude > 1e-4f ? direction.normalized : Vector3.forward;
+            var norm = normal.sqrMagnitude > 1e-4f ? normal.normalized : -dir;
+            SetMember(attack, FindMember(attackTypeClass!, "damage"), damage);
+            SetMember(attack, FindMember(attackTypeClass!, "origin"), origin);
+            SetMember(attack, FindMember(attackTypeClass!, "direction"), dir);
+            SetMember(attack, FindMember(attackTypeClass!, "normal"), norm);
+            SetMember(attack, FindMember(attackTypeClass!, "backFacing"), false);
+            if (attackDamageEnum != null && attackDamageEnum.IsEnum)
+            {
+                var kind = Enum.IsDefined(attackDamageEnum, "Piercing")
+                    ? Enum.Parse(attackDamageEnum, "Piercing")
+                    : Enum.ToObject(attackDamageEnum, 1);
+                SetMember(attack, FindMember(attackTypeClass!, "attackType"), kind);
+            }
+            var part = Enum.ToObject(bodyPartEnum!, bodyPartValue);
+            sendPlayerDamage!.Invoke(null, new object[] { targetSmallId, attack, part });
+            if (sendPlayerAction != null && actionDealtDamage != null)
+                sendPlayerAction.Invoke(null, new object?[] { actionDealtDamage, (byte?)targetSmallId });
+            return true;
+        }
+        catch { return false; }
+    }
+
+    internal string DamageSelectedPlayer(float damage = 25f)
+    {
+        if (!IsNetworked()) return "Join a Fusion session first.";
+        if (!CanPlayerDamage) return "Fusion PlayerSender.SendPlayerDamage unavailable.";
+        var target = CurrentTarget();
+        if (target == null) return "No remote Fusion player found.";
+        var info = getLobbyInfo?.Invoke(null);
+        if (info != null && getLobbyFriendlyFire != null && !getLobbyFriendlyFire(info))
+            return "Friendly Fire is disabled in this lobby (host can enable it).";
+        return TrySendPlayerDamage(target.SmallId, damage, target.Position + Vector3.back * .3f, Vector3.forward, Vector3.back, 1)
+            ? $"Sent {damage:0} synced damage to {target.Name}."
+            : $"Failed to send damage to {target.Name}.";
     }
 
     internal object? GetLocalPermissionLevel()

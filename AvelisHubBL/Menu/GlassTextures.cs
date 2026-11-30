@@ -138,6 +138,55 @@ internal static class GlassTextures
     }
 
     /// <summary>
+    /// Builds a white radial ring mask (non-premultiplied RGB=255, smooth alpha ring)
+    /// so Sprites/Default material.color tints and fades ripple waves smoothly.
+    /// </summary>
+    internal static Texture2D Ring()
+    {
+        const string key = "ripple-ring-64";
+        if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
+
+        const int size = 64;
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+        var pixels = new byte[size * size * 4];
+        const float half = (size - 1) * .5f;
+        const float outerRadius = .92f;
+        const float innerRadius = .54f;
+
+        var offset = 0;
+        for (var y = 0; y < size; y++)
+        {
+            var dy = (y - half) / half;
+            for (var x = 0; x < size; x++)
+            {
+                var dx = (x - half) / half;
+                var r = MathF.Sqrt(dx * dx + dy * dy);
+                float alpha = 0f;
+                if (r >= innerRadius && r <= outerRadius)
+                {
+                    var mid = (innerRadius + outerRadius) * .5f;
+                    var span = (outerRadius - innerRadius) * .5f;
+                    var dist = MathF.Abs(r - mid) / span;
+                    var edge = 1f - dist * dist;
+                    alpha = edge * edge;
+                }
+                pixels[offset] = 255;
+                pixels[offset + 1] = 255;
+                pixels[offset + 2] = 255;
+                pixels[offset + 3] = (byte)Math.Clamp(MathF.Round(alpha * 255f), 0f, 255f);
+                offset += 4;
+            }
+        }
+
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
+        texture.Apply(false, true);
+        Cache[key] = texture;
+        return texture;
+    }
+
+    /// <summary>
     /// Rasterizes an alpha glyph mask into a premultiplied linear-space RGBA
     /// texture so icons match theme colors accurately under Sprites/Default.
     /// </summary>
