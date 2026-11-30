@@ -97,63 +97,63 @@ internal static class HubLocale
     {
         new[]
         {
-            "God mode, rig recovery, stats, avatar swapper and height",
-            "Fusion-safe ammo reserves, ballistics and weapon inspector",
-            "Solo & Fusion asset spawning, favorites and paced bursts",
-            "Flight, noclip, aim teleport and saved position checkpoints",
-            "Level switcher, prop physics and nearby cleanup",
-            "Browse tagged NPC crates; manage this hub's spawns",
-            "Quest-optimized ESP: chams, boxes, HP, tools & distance",
-            "Lobby status, compatibility checks, attribution and moderation",
-            "Language, wrist anchor, handedness and saved defaults"
+            "God mode, rig recovery, stats & avatar swapper",
+            "Fusion-safe ammo, ballistics & weapon inspector",
+            "Solo & Fusion asset spawning, favorites & bursts",
+            "Flight, noclip, aim teleport & checkpoints",
+            "Level switcher, prop physics & cleanup",
+            "Browse NPC crates & manage tracked spawns",
+            "Quest ESP: chams, boxes, HP, tools & distance",
+            "Lobby defense, alerts, waypoints & moderation",
+            "Language, wrist anchor, handedness & theme"
         },
         new[]
         {
-            "Modo Dios, ragdoll, desatasco, fuerza, vitalidad y avatar",
-            "Reservas seguras para Fusion, daño, cadencia e inspector",
-            "Generación Solo y Fusion, favoritos y ráfagas pausadas",
-            "Vuelo, noclip, teletransporte y punto de guardado",
+            "Modo Dios, ragdoll, fuerza, vitalidad y avatar",
+            "Munición Fusion, daño, cadencia e inspector",
+            "Generación Solo y Fusion, favoritos y ráfagas",
+            "Vuelo, noclip, teletransporte y marcadores",
             "Selector de nivel, objetos y limpieza cercana",
-            "Explora NPCs y gestiona las apariciones del hub",
-            "ESP optimizado: chams, cajas, vida, armas y distancia",
-            "Estado del lobby, reglas de spawn, atribución y moderación",
-            "Idioma, anclaje de muñeca, mano y guardado"
+            "Explora NPCs y gestiona apariciones del hub",
+            "ESP: chams, cajas, vida, armas y distancia",
+            "Defensa, alertas, puntos y moderación Fusion",
+            "Idioma, muñeca, mano dominante y guardado"
         },
         new[]
         {
-            "Mode Dieu, ragdoll, mains débloquées, force et avatar",
-            "Réserves sûres pour Fusion, dégâts, cadence et inspecteur",
-            "Création Solo & Fusion, favoris et salves espacées",
-            "Vol, noclip, téléportation et position enregistrée",
-            "Changement de niveau, objets et nettoyage proche",
+            "Mode Dieu, ragdoll, force, vitalité & avatar",
+            "Munitions Fusion, dégâts, cadence & inspecteur",
+            "Création Solo & Fusion, favoris et salves",
+            "Vol, noclip, téléportation et points de repère",
+            "Niveaux, physique d'objets et nettoyage",
             "Parcourir les PNJ et gérer les apparitions",
-            "ESP optimisé : chams, boîtes, vie, outils et distance",
-            "État du salon, règles de spawn, attribution et modération",
-            "Langue, poignet, main dominante et sauvegarde"
+            "ESP : chams, boîtes, vie, outils et distance",
+            "Défense, alertes, balises et modération",
+            "Langue, poignet, main dominante et thème"
         },
         new[]
         {
-            "God-Mode, Ragdoll, Hände lösen, Stärke, Vitalität & Avatar",
-            "Fusion-sichere Munition, Schaden, Feuerrate & Inspektor",
-            "Solo- & Fusion-Spawning, Favoriten & getaktete Bursts",
-            "Flug, Noclip, Ziel-Teleport und gespeicherte Position",
-            "Level-Wechsler, Prop-Kontrolle & Aufräumen",
-            "NPC-Crates durchsuchen und Spawns verwalten",
-            "Quest-optimiertes ESP: Chams, Boxen, HP, Tools & Distanz",
-            "Lobby-Status, Spawn-Regeln, Zuordnung & Moderation",
-            "Sprache, Handgelenk, Händigkeit und Speicherstand"
+            "God-Mode, Ragdoll, Stärke, Vitalität & Avatar",
+            "Fusion-Munition, Schaden, Feuerrate & Inspektor",
+            "Solo- & Fusion-Spawning, Favoriten & Bursts",
+            "Flug, Noclip, Ziel-Teleport & Checkpoints",
+            "Level-Wechsler, Props & Aufräumen",
+            "NPC-Crates durchsuchen & Spawns verwalten",
+            "ESP: Chams, Boxen, HP, Tools & Distanz",
+            "Lobby-Schutz, Alarme, Wegpunkte & Moderation",
+            "Sprache, Handgelenk, Händigkeit & Design"
         },
         new[]
         {
-            "Modo Deus, ragdoll, soltar mãos, força, vitalidade e avatar",
-            "Munição segura no Fusion, dano, cadência e inspetor",
-            "Spawn Solo e Fusion, favoritos e rajadas espaçadas",
-            "Voo, noclip, teleporte e posição salva",
+            "Modo Deus, ragdoll, força, vitalidade & avatar",
+            "Munição Fusion, dano, cadência e inspetor",
+            "Spawn Solo e Fusion, favoritos e rajadas",
+            "Voo, noclip, teleporte e marcadores salvos",
             "Troca de mapa, objetos e limpeza próxima",
             "Explorar crates de NPCs e gerenciar spawns",
-            "ESP otimizado: chams, caixas, vida, itens e distância",
-            "Status do lobby, regras de spawn, atribuição e moderação",
-            "Idioma, âncora no pulso, mão e preferências"
+            "ESP: chams, caixas, vida, itens e distância",
+            "Defesa, alertas, pontos e moderação Fusion",
+            "Idioma, pulso, mão dominante e tema"
         }
     };
 
@@ -216,11 +216,11 @@ internal static class HubLocale
         var trigger = settings.LeftHanded.On ? "L-Trigger" : "R-Trigger";
         return lang switch
         {
-            1 => $"X + Y cerrar · {wrist} · {trigger} elegir",
-            2 => $"X + Y fermer · {wrist} · {trigger} choisir",
-            3 => $"X + Y schließen · {wrist} · {trigger} wählen",
-            4 => $"X + Y fechar · {wrist} · {trigger} selecionar",
-            _ => $"X + Y to close · {wrist} · {trigger} to select"
+            1 => $"X+Y cerrar · {wrist} · {trigger} elegir",
+            2 => $"X+Y fermer · {wrist} · {trigger} choisir",
+            3 => $"X+Y zu · {wrist} · {trigger} wählen",
+            4 => $"X+Y fechar · {wrist} · {trigger} escolher",
+            _ => $"X+Y close · {wrist} · {trigger} select"
         };
     }
 

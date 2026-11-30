@@ -158,7 +158,8 @@ internal sealed class HubMenu
             }),
             new Section("NPCs", "Browse tagged NPC crates; manage this hub's spawns", new[]
             {
-                Do("Browse NPC crates", () => spawn.SetCategory(SpawnTools.Kind.NPCs), () => spawn.CanBrowse, gameplay: false, value: () => spawn.SelectedCrate),
+                Do("Browse NPC crates", () => spawn.SetCategory(SpawnTools.Kind.NPCs), () => spawn.CanBrowse, gameplay: false,
+                    value: () => spawn.Category == SpawnTools.Kind.NPCs ? spawn.SelectedCrate : $"{spawn.NpcCrateCount} NPC crates · Run to browse"),
                 chooseCrate, prevCrate, nextCrate,
                 Do("Spawn selected NPC", () => spawn.Category == SpawnTools.Kind.NPCs ? spawn.SpawnSelected() : "Choose Browse NPC crates first.",
                     () => spawn.CanSpawn, value: () => spawn.Category == SpawnTools.Kind.NPCs ? spawn.SelectedCrate : "Select NPC crates"),

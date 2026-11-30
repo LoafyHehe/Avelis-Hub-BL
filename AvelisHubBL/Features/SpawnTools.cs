@@ -61,6 +61,7 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
 
     internal Kind Category { get; private set; }
     internal string Query { get; private set; } = "";
+    internal int NpcCrateCount { get; private set; }
     internal bool CanBrowse => list != null && warehouse != null && crateBarcode != null && barcodeValue != null && title != null;
     internal bool CanSpawn { get; private set; }
     internal string SelectedCrate
@@ -231,6 +232,7 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
         var crates = list!.Invoke(source, list.GetParameters().Select(parameter => parameter.DefaultValue).ToArray());
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var updated = new List<Crate>();
+        var npcCount = 0;
         foreach (var crate in GameApi.Items(crates))
         {
             if (crateBarcode!(crate) is not { } identity) continue;
@@ -245,9 +247,11 @@ internal sealed class SpawnTools(HubSettings settings, PlayerTools player, Fusio
                 catch { }
             }
             var kind = Classify(tags?.Invoke(crate), out var singleplayerOnly);
+            if (kind == Kind.NPCs) npcCount++;
             updated.Add(new Crate(code, string.IsNullOrWhiteSpace(name) ? code : name, modName, kind, singleplayerOnly));
         }
         updated.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Title, right.Title));
+        NpcCrateCount = npcCount;
         catalog.Clear();
         catalog.AddRange(updated);
         crateByBarcode.Clear();

@@ -107,11 +107,11 @@ internal static class IconGlyphs
             Line(16f, 7.5f, 16f, 20.5f, 3.6f),
             Line(23.5f, 7.5f, 23.5f, 16.5f, 3.6f)),
         "pin" => Draw(
-            Line(10.5f, 5.5f, 21.5f, 5.5f, 2.8f),
-            Line(12.2f, 5.5f, 11.2f, 15.5f, 2.2f),
-            Line(19.8f, 5.5f, 20.8f, 15.5f, 2.2f),
-            Line(8.0f, 16.5f, 24.0f, 16.5f, 2.8f),
-            Line(16f, 16.5f, 16f, 27.5f, 2.2f)),
+            Line(9.5f, 5.5f, 22.5f, 5.5f, 3.2f),
+            Line(12.0f, 6.2f, 11.2f, 15.8f, 2.8f),
+            Line(20.0f, 6.2f, 20.8f, 15.8f, 2.8f),
+            Line(7.0f, 16.5f, 25.0f, 16.5f, 3.4f),
+            Line(16.0f, 17.5f, 16.0f, 27.5f, 3.0f)),
         _ => null,
     };
 

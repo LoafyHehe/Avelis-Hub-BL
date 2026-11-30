@@ -112,7 +112,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private TextMesh? introTitle, introPrompt, introSub, introBackLabel, introNextLabel, introSkipLabel;
     private TextMesh? rightHandTitle, rightHandDetail, leftHandTitle, leftHandDetail, readyBanner;
 
-    private MeshRenderer? headerSearchBtn, headerGearBtn, headerPinBtn, headerPinIcon, headerCloseBtn, footerCloseBtn, themePill;
+    private MeshRenderer? headerSearchBtn, headerSearchIcon, headerGearBtn, headerPinBtn, headerPinIcon, headerCloseBtn, footerCloseBtn, themePill;
     private MeshRenderer? pageBack, pageForward, rightHandCard, leftHandCard, introBackBtn, introNextBtn, introSkipBtn;
     private MeshRenderer? colIconRenderer, navIndicatorPill, cursorReadoutBg;
     private MeshRenderer? focusedSurface, pressBounceSurface;
@@ -124,7 +124,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private Material obsidian = null!, rail = null!, headerBg = null!, kbPanel = null!, rim = null!, divider = null!,
         card = null!, activeNav = null!, hover = null!, pillOff = null!, pillOn = null!, actionPill = null!,
         white = null!, track = null!, accent = null!, accentSoft = null!, chipOnAccent = null!;
-    private Material? iconPrimaryMat, iconMutedMat, iconAccentMat, iconWhiteMat, pinMutedMat, pinWhiteMat;
+    private Material? iconPrimaryMat, iconMutedMat, iconAccentMat, iconWhiteMat, pinMutedMat, pinWhiteMat, searchMutedMat, searchWhiteMat;
     private Material? unfocusedMaterial;
 
     private float openedAt, readyStartedAt, currentScale = WristBaseScale;
@@ -743,6 +743,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             iconWhiteMat = CreateIconMaterial("dots-vertical", "white", textureShader);
             pinMutedMat = CreateIconMaterial("pin", "muted", textureShader);
             pinWhiteMat = CreateIconMaterial("pin", "white", textureShader);
+            searchMutedMat = CreateIconMaterial("search", "muted", textureShader);
+            searchWhiteMat = CreateIconMaterial("search", "white", textureShader);
         }
 
         ApplyThemeMaterials();
@@ -856,17 +858,16 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Tile(panel, SidebarCenterX, 0f, SidebarWidth, PanelHeight, .003f, rail, ShellRadius);
 
         // Header brand: AVELIS [V2] + Search & Gear buttons
-        Themed(panel, -.468f, .296f, "AVELIS", .0195f, TextRole.Primary);
-        Tile(panel, -.377f, .296f, .034f, .021f, -.004f, accent, .004f);
-        Tile(panel, -.377f, .296f, .030f, .017f, -.005f, rail, .003f);
-        Themed(panel, -.377f, .296f, "V2", .0115f, TextRole.Accent, TextAnchor.MiddleCenter);
+        Themed(panel, -.474f, .296f, "AVELIS", .0185f, TextRole.Primary);
+        Tile(panel, -.354f, .296f, .034f, .020f, -.006f, accent, .004f);
+        Themed(panel, -.354f, .296f, "V2", .0110f, TextRole.OnAccent, TextAnchor.MiddleCenter);
 
         headerSearchBtn = Tile(panel, -.290f, .296f, .028f, .028f, -.005f, actionPill, .005f); RecordRestScale(headerSearchBtn);
         headerGearBtn = Tile(panel, -.254f, .296f, .028f, .028f, -.005f, actionPill, .005f); RecordRestScale(headerGearBtn);
         if (textureShader != null)
         {
-            if (CreateIconMaterial("search", "muted", textureShader) is { } searchMat)
-                Tile(panel, -.290f, .296f, .015f, .015f, -.010f, searchMat);
+            if (searchMutedMat != null)
+                headerSearchIcon = Tile(panel, -.290f, .296f, .015f, .015f, -.010f, searchMutedMat);
             if (CreateIconMaterial("gear", "muted", textureShader) is { } gearMat)
                 Tile(panel, -.254f, .296f, .015f, .015f, -.010f, gearMat);
         }
@@ -921,12 +922,12 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         if (textureShader != null && navIconMats[0] != null)
             colIconRenderer = Tile(panel, -.175f, .296f, .018f, .018f, -.010f, navIconActiveMats[0]);
         heading = Themed(panel, -.152f, .296f, "Player", .0165f, TextRole.Primary);
-        caption = Themed(panel, .010f, .296f, "", .0110f, TextRole.Quiet);
+        caption = Themed(panel, -.024f, .296f, "", .0110f, TextRole.Quiet);
 
         // #5 Pin / Float in world space button beside Close
         headerPinBtn = Tile(panel, .416f, .296f, .028f, .028f, -.006f, actionPill, .005f); RecordRestScale(headerPinBtn);
         if (pinMutedMat != null)
-            headerPinIcon = Tile(panel, .416f, .296f, .014f, .014f, -.010f, pinMutedMat);
+            headerPinIcon = Tile(panel, .416f, .296f, .016f, .016f, -.010f, pinMutedMat);
 
         headerCloseBtn = Tile(panel, .456f, .296f, .030f, .028f, -.006f, actionPill, .005f); RecordRestScale(headerCloseBtn);
         if (textureShader != null)
@@ -991,9 +992,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Tile(panel, 0f, 0f, IntroWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
         Themed(panel, -.445f, .275f, "AVELIS", .020f, TextRole.Primary);
-        Tile(panel, -.350f, .275f, .036f, .022f, -.004f, accent, .004f);
-        Tile(panel, -.350f, .275f, .032f, .018f, -.005f, obsidian, .003f);
-        Themed(panel, -.350f, .275f, "V2", .012f, TextRole.Accent, TextAnchor.MiddleCenter);
+        Tile(panel, -.316f, .275f, .036f, .021f, -.006f, accent, .004f);
+        Themed(panel, -.316f, .275f, "V2", .0115f, TextRole.OnAccent, TextAnchor.MiddleCenter);
 
         Themed(panel, .445f, .275f, "Quest · " + Main.Version, .0125f, TextRole.Quiet, TextAnchor.MiddleRight);
         introTitle = Themed(panel, -.445f, .225f, "", .025f, TextRole.Primary);
@@ -1201,6 +1201,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         if (headerSearchBtn != null)
         {
             headerSearchBtn.sharedMaterial = moduleSearchMode ? accent : actionPill;
+            if (headerSearchIcon != null && searchMutedMat != null)
+                headerSearchIcon.sharedMaterial = moduleSearchMode && searchWhiteMat != null ? searchWhiteMat : searchMutedMat;
             Add(-.290f, .296f, .028f, .028f, () =>
             {
                 editing = null;
@@ -1270,11 +1272,11 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         else
         {
             heading!.text = secTitle;
-            caption!.text = Clip(secDesc, 32);
+            caption!.text = Clip(secDesc, 52);
         }
 
         var statusText = string.IsNullOrWhiteSpace(menu.Status) ? HubLocale.ControlHint(menu.Settings) : menu.Status;
-        message!.text = Clip(statusText, 44);
+        message!.text = Clip(statusText, 50);
 
         var showKeyboard = editing != null || moduleSearchMode;
         if (showKeyboard && keyboardRoot == null) BuildKeyboard();
@@ -1375,7 +1377,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                         toggleKnobVisible[index] = false;
                         view.ToggleKnob.gameObject.SetActive(false);
                         view.ChipText.transform.localPosition = new Vector3(.398f, 0f, -.018f);
-                        view.ChipText.color = Quiet;
+                        view.ChipText.color = Color.Lerp(Muted, Quiet, .35f);
                         view.ChipText.text = "Lock";
                     }
                 }
@@ -1398,7 +1400,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                     view.ChipBg.transform.localScale = new Vector3(.058f, .029f, 1f);
                     view.ChipBg.sharedMaterial = actionPill;
                     view.ChipText.transform.localPosition = new Vector3(.438f, 0f, -.018f);
-                    view.ChipText.color = available ? Bright : Quiet;
+                    view.ChipText.color = available ? Bright : Color.Lerp(Muted, Quiet, .35f);
                     view.ChipText.text = available ? HubMenu.Format(setting) : "Lock";
 
                     if (available)
@@ -1414,12 +1416,15 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 toggleKnobVisible[index] = false;
                 view.ToggleKnob.gameObject.SetActive(false);
 
-                view.ChipBg.transform.localPosition = new Vector3(.396f, 0f, -.010f);
-                view.ChipBg.transform.localScale = new Vector3(.074f, .029f, 1f);
+                var isSearchAction = available && row.Search != null;
+                var chipX = isSearchAction ? .390f : .396f;
+                var chipW = isSearchAction ? .086f : .074f;
+                view.ChipBg.transform.localPosition = new Vector3(chipX, 0f, -.010f);
+                view.ChipBg.transform.localScale = new Vector3(chipW, .029f, 1f);
                 view.ChipBg.sharedMaterial = available ? actionPill : pillOff;
-                view.ChipText.transform.localPosition = new Vector3(.396f, 0f, -.018f);
-                view.ChipText.color = available ? Bright : Quiet;
-                view.ChipText.text = !available ? "Lock" : row.Search != null ? "Search" : "Run";
+                view.ChipText.transform.localPosition = new Vector3(chipX, 0f, -.018f);
+                view.ChipText.color = available ? Bright : Color.Lerp(Muted, Quiet, .35f);
+                view.ChipText.text = !available ? "Lock" : isSearchAction ? "Search" : "Run";
 
                 if (available)
                 {
