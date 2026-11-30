@@ -1,0 +1,10 @@
+{
+    "name": "AvelisHubBL",
+    "version_number": "0.4.0",
+    "website_url": "https://avelishubbl.pages.dev/",
+    "description": "A Quest-focused BONELAB code mod featuring a wrist-mounted hub with player, weapons, spawning, movement, world, NPC, visual, and LabFusion tools.",
+    "dependencies": [
+        "bonelib-BoneLib-3.2.2"
+    ]
+}
+
