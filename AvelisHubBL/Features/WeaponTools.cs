@@ -487,11 +487,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
 
         if (tools.settings.ExplosiveBullets.On || tools.settings.Hitmarkers.On)
         {
-            var fp = tools.firePoint?.Invoke(__instance);
-            if (fp != null)
+            var firePt = tools.firePoint?.Invoke(__instance);
+            if (firePt != null)
             {
-                var dir = fp.forward;
-                if (Physics.Raycast(fp.position, dir, out var hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                var dir = firePt.forward;
+                if (Physics.Raycast(firePt.position, dir, out var hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                 {
                     if (tools.settings.ExplosiveBullets.On)
                         tools.TriggerExplosion(hit.point, hit.normal);
@@ -648,7 +648,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                     }
                 }
             }
-            if (fusion.IsNetworked() && fusion.TryFindHitPlayer(point, out var smallId, out var part))
+            if (fusion.IsNetworked() && fusion.TryFindHitPlayer(col.transform, out var smallId, out var part))
                 fusion.TrySendPlayerDamage(smallId, 50f * settings.Damage.Value, point, normal, normal, part);
 
             SpawnExplosionFx(point);

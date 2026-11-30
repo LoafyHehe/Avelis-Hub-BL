@@ -131,7 +131,7 @@ internal sealed class HubMenu
                 Option("Flight", settings.Flight, () => player.CanFly),
                 Do("Flight mode", player.CycleFlightMode, () => player.CanFly, gameplay: false, value: () => player.FlightModeLabel),
                 Option("Flight speed (m/s)", settings.FlySpeed, () => player.CanFly),
-                Option("Flight boost mult", settings.FlySpeed != null ? settings.FlightBoostMult : null, () => player.CanFly),
+                Option("Flight boost mult", settings.FlightBoostMult, () => player.CanFly),
                 Option("Noclip", settings.Noclip, () => player.CanFly),
                 Option("Infinite air-jump", settings.InfiniteAirJump), Do("Teleport to aim", player.Teleport, () => player.CanTeleport),
                 Option("Teleport range (m)", settings.Teleport, () => player.CanTeleport),

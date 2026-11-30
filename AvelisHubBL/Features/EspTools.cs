@@ -585,12 +585,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         anyVisible = false;
         for (var i = 0; i < MaxSlots; i++)
         {
-            if (slots[i]?.Root != null && slots[i].Root.activeSelf)
-                slots[i].Root.SetActive(false);
-            if (slots[i]?.SkeletonRoot != null && slots[i].SkeletonRoot.activeSelf)
-                slots[i].SkeletonRoot.SetActive(false);
-            if (slots[i]?.Tracer != null && slots[i].Tracer.enabled)
-                slots[i].Tracer.enabled = false;
+            var slot = slots[i];
+            if (slot == null) continue;
+            if (slot.Root != null && slot.Root.activeSelf)
+                slot.Root.SetActive(false);
+            if (slot.SkeletonRoot != null && slot.SkeletonRoot.activeSelf)
+                slot.SkeletonRoot.SetActive(false);
+            if (slot.Tracer != null && slot.Tracer.enabled)
+                slot.Tracer.enabled = false;
         }
     }
 

@@ -148,6 +148,12 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         return null;
     }
 
+    private GameObject? Held(object? hand)
+    {
+        if (!GameApi.Alive(hand) || getAttached == null) return null;
+        return getAttached.Invoke(hand) as GameObject;
+    }
+
     internal void Bind(global::HarmonyLib.Harmony harmony)
     {
         active = this;
