@@ -3,451 +3,567 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Avelis Hub BL · Mod Menu</title>
+<title>Avelis V2 · Quest Dashboard</title>
 <style>
-  :root {
-    --bg: #0a0a0c;
-    --sidebar-bg: #111114;
-    --panel-bg: #16161a;
-    --row-bg: #1c1c21;
-    --row-hover: #24242b;
-    --row-active: #1a3a35; /* Dark teal highlight */
-    --border: #2a2a32;
-    --border-bright: #3a3a45;
-    --text-primary: #e8e8ec;
-    --text-muted: #8a8a96;
-    --text-quiet: #5a5a66;
-    --accent: #00c8b4; /* Teal accent */
-    --accent-glow: rgba(0, 200, 180, 0.3);
-    --accent-hover: #00e0c9;
-    --toggle-off: #2a2a32;
-    --toggle-on: var(--accent);
-    --keybind-bg: #2a2a32;
-    --keybind-text: #e8e8ec;
-    --radius: 6px;
+  :root, [data-theme="dark"] {
+    --canvas-bg: #101014;
+    --panel-bg: #18181c;
+    --header-bg: #141418;
+    --row-hover: #222228;
+    --border: #27272e;
+    --border-strong: #34343d;
+    --text-primary: #f1f3f6;
+    --text-muted: #9fa4b2;
+    --text-quiet: #646977;
+    --accent: #2563eb;
+    --accent-bright: #3b82f6;
+    --accent-nav: #1c2233;
+    --chip-bg: #25252c;
+    --chip-text: #cfd4df;
+    --track-bg: #2b2b33;
+    --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  }
+
+  [data-theme="light"] {
+    --canvas-bg: #dfe3ea;
+    --panel-bg: #eceef2;
+    --header-bg: #e2e5eb;
+    --row-hover: #dfe3eb;
+    --border: #cfd4de;
+    --border-strong: #bcc2ce;
+    --text-primary: #1c1f26;
+    --text-muted: #555c6b;
+    --text-quiet: #7d8594;
+    --accent: #1d4ed8;
+    --accent-bright: #1d4ed8;
+    --accent-nav: #dce5f7;
+    --chip-bg: #d9dde6;
+    --chip-text: #2a2e39;
+    --track-bg: #c9ced9;
+    --shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
-    height: 100%;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    background: var(--bg);
+    min-height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--canvas-bg);
     color: var(--text-primary);
-    overflow: hidden;
     user-select: none;
   }
 
-  .window-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    max-width: 1100px;
+  .avelis-shell {
+    max-width: 1320px;
     margin: 0 auto;
     padding: 20px;
-  }
-
-  .window {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    background: var(--panel-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border);
-    overflow: hidden;
-  }
-
-  /* Left Sidebar */
-  .sidebar {
-    width: 200px;
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    padding: 10px 0;
-    flex-shrink: 0;
+    gap: 14px;
+    min-height: 100vh;
   }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: 0.5px;
-    color: var(--text-primary);
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 10px;
-  }
-  .brand span.badge {
-    font-size: 10px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    font-weight: 700;
-  }
-
-  .nav-group-title {
-    padding: 8px 16px 4px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text-quiet);
-  }
-
-  .nav-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .nav-scroll::-webkit-scrollbar { width: 3px; }
-  .nav-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-  .nav-btn {
-    all: unset;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    transition: all 0.1s;
-  }
-  .nav-btn:hover {
-    background: var(--row-hover);
-    color: var(--text-primary);
-  }
-  .nav-btn.active {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-left: 2px solid var(--accent);
-    border-radius: 4px 0 0 4px;
-  }
-  .nav-btn-icon {
-    font-size: 14px;
-    width: 16px;
-    text-align: center;
-    flex-shrink: 0;
-  }
-  .nav-btn-chevron {
-    margin-left: auto;
-    font-size: 12px;
-    opacity: 0.5;
-  }
-
-  /* Main Panel */
-  .main-panel {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--panel-bg);
-  }
-
-  .panel-header {
+  /* Top Search & Status Strip */
+  .top-strip {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .search-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 240px;
+    max-width: 420px;
+    height: 36px;
+    padding: 0 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+  }
+  .search-pill svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-quiet);
     flex-shrink: 0;
   }
-  .panel-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .panel-title .icon { font-size: 16px; }
-
-  .panel-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .stat-pill {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 4px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-  .stat-pill.online { color: var(--accent); border-color: var(--accent-glow); }
-  .dot-ping {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
-  }
-
-  .search-wrap {
-    flex: 1;
-    max-width: 250px;
-    margin-left: 12px;
-  }
-  .search-wrap input {
+  .search-pill input {
     all: unset;
-    width: 100%;
-    padding: 6px 10px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 12px;
+    flex: 1;
+    font-size: 13px;
     color: var(--text-primary);
     user-select: text;
   }
-  .search-wrap input:focus { border-color: var(--accent); }
-
-  .modules-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .modules-scroll::-webkit-scrollbar { width: 4px; }
-  .modules-scroll::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 4px; }
-
-  /* Module Row - The core Vape V4 style */
-  .module-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
+  .search-pill input::placeholder { color: var(--text-quiet); }
+  .search-clear {
+    all: unset;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-quiet);
+    padding: 2px 5px;
     border-radius: 4px;
-    transition: all 0.1s;
-    gap: 12px;
   }
-  .module-row:hover {
-    background: var(--row-hover);
-    border-color: var(--border-bright);
-  }
-  .module-row.active {
-    background: var(--row-active);
-    border-color: var(--accent);
-  }
+  .search-clear:hover { color: var(--text-primary); background: var(--row-hover); }
 
-  .module-info {
-    flex: 1;
-    min-width: 0;
-  }
-  .module-title {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-  .module-desc {
-    font-size: 11px;
+  .runtime-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 12px;
     color: var(--text-muted);
-    margin-top: 2px;
+    max-width: 100%;
+  }
+  .runtime-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-quiet);
+    flex-shrink: 0;
+  }
+  .runtime-dot.online { background: var(--accent-bright); }
+  .runtime-text {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .module-controls {
+  /* Avelis V2 Columns Workspace */
+  .avelis-workspace {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  /* Keybind Button */
-  .keybind-btn {
-    all: unset;
-    cursor: pointer;
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    background: var(--keybind-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--keybind-text);
-    transition: all 0.1s;
-  }
-  .keybind-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  /* Toggle Switch */
-  .toggle-switch {
-    position: relative;
-    width: 36px;
-    height: 20px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .toggle-switch input { display: none; }
-  .toggle-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 10px;
-    background: var(--toggle-off);
-    border: 1px solid var(--border);
-    transition: background 0.15s;
-  }
-  .toggle-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #888;
-    transition: transform 0.15s, background 0.15s;
-  }
-  .toggle-switch input:checked + .toggle-track {
-    background: var(--toggle-on);
-    border-color: var(--accent);
-  }
-  .toggle-switch input:checked ~ .toggle-thumb {
-    transform: translateX(16px);
-    background: #0a0a0c;
-  }
-
-  /* Action Button */
-  .action-btn {
-    all: unset;
-    cursor: pointer;
-    padding: 4px 12px;
-    border-radius: 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    background: var(--row-hover);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    text-align: center;
-    transition: all 0.1s;
-  }
-  .action-btn:hover {
-    background: var(--border-bright);
-  }
-  .action-btn.primary {
-    background: var(--accent);
-    color: #0a0a0c;
-    border-color: transparent;
-  }
-  .action-btn.primary:hover {
-    background: var(--accent-hover);
-  }
-
-  /* Slider */
-  .slider-box {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 160px;
-  }
-  .slider-box input[type=range] {
+    align-items: flex-start;
+    gap: 14px;
     flex: 1;
-    appearance: none;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--border);
-    outline: none;
-  }
-  .slider-box input[type=range]::-webkit-slider-thumb {
-    appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    cursor: pointer;
-  }
-  .slider-val {
-    width: 30px;
-    text-align: right;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-primary);
+    min-height: 0;
+    overflow-x: auto;
+    padding-bottom: 12px;
   }
 
-  /* Bottom Bar */
-  .bottom-bar {
+  /* Left Main Sidebar Window */
+  .avelis-sidebar {
+    width: 228px;
+    flex-shrink: 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .avelis-brand-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 20px;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .avelis-logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.4px;
+    color: var(--text-primary);
+  }
+  .avelis-v2-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--accent-bright);
+    color: var(--accent-bright);
+    line-height: 1.3;
+  }
+  .avelis-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .icon-btn {
+    all: unset;
+    cursor: pointer;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    display: grid;
+    place-items: center;
+    color: var(--text-muted);
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .icon-btn:hover { background: var(--row-hover); color: var(--text-primary); }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  .avelis-nav-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .avelis-misc-sep {
+    padding: 6px 14px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--text-quiet);
+    background: var(--header-bg);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .avelis-nav-item {
+    all: unset;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    border-bottom: 1px solid transparent;
+    transition: background 100ms ease, color 100ms ease;
+  }
+  .avelis-nav-item:hover {
+    background: var(--row-hover);
+    color: var(--text-primary);
+  }
+  .avelis-nav-item.active {
+    background: var(--accent-nav);
+    color: var(--accent-bright);
+    font-weight: 600;
+  }
+  .avelis-nav-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .avelis-nav-left svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .avelis-nav-chev { font-size: 13px; color: var(--text-quiet); }
+  .avelis-nav-item.active .avelis-nav-chev { color: var(--accent-bright); }
+
+  .avelis-sidebar-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 14px;
     border-top: 1px solid var(--border);
     font-size: 11px;
-    color: var(--text-muted);
+    color: var(--text-quiet);
+  }
+
+  /* Category Module Column */
+  .avelis-column {
+    flex: 1;
+    min-width: 310px;
+    max-width: 560px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .col-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-bg);
+  }
+  .col-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .col-title-wrap svg {
+    width: 15px;
+    height: 15px;
+    color: var(--accent-bright);
     flex-shrink: 0;
   }
-  .bottom-bar .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+  .col-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .col-desc {
+    font-size: 11.5px;
+    color: var(--text-quiet);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .col-rows {
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    gap: 3px;
+    max-height: calc(100vh - 180px);
+    overflow-y: auto;
+  }
+  .col-rows::-webkit-scrollbar { width: 4px; }
+  .col-rows::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+
+  .module-item {
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .module-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 40px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 100ms ease;
+  }
+  .module-row:hover { background: var(--row-hover); }
+  .module-row.is-on {
     background: var(--accent);
-    margin-right: 6px;
+    color: #ffffff;
+  }
+  .module-row.is-on:hover { filter: brightness(1.06); }
+  .module-row.is-locked { opacity: 0.48; cursor: not-allowed; }
+
+  .mod-left {
+    min-width: 0;
+    flex: 1;
+  }
+  .mod-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .module-row.is-on .mod-title {
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .mod-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 1px;
+  }
+  .module-row.is-on .mod-sub { color: rgba(255, 255, 255, 0.82); }
+
+  .mod-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .state-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: var(--chip-bg);
+    color: var(--chip-text);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .module-row.is-on .state-chip {
+    background: rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+  }
+
+  .dots-btn {
+    all: unset;
+    cursor: pointer;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    display: grid;
+    place-items: center;
+    color: var(--text-quiet);
+  }
+  .dots-btn:hover { background: rgba(255, 255, 255, 0.1); color: var(--text-primary); }
+  .module-row.is-on .dots-btn { color: rgba(255, 255, 255, 0.85); }
+
+  /* Inline Slider / Search Row */
+  .slider-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .step-mini {
+    all: unset;
+    cursor: pointer;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    background: var(--chip-bg);
+    color: var(--text-primary);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .step-mini:hover { background: var(--border-strong); }
+  .avelis-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 96px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--track-bg);
+    outline: none;
+    cursor: pointer;
+  }
+  .avelis-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--accent-bright);
+    cursor: pointer;
+  }
+
+  .search-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .search-inline input {
+    all: unset;
+    width: 120px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: var(--header-bg);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-primary);
+    user-select: text;
+  }
+  .run-btn {
+    all: unset;
+    cursor: pointer;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 4px;
+    background: var(--chip-bg);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .run-btn:hover { background: var(--accent); color: #ffffff; }
+
+  .module-drawer {
+    padding: 8px 12px 10px;
+    background: var(--header-bg);
+    border-top: 1px solid var(--border);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: none;
+  }
+  .module-drawer.open { display: block; }
+
+  .col-footer {
+    padding: 8px 14px;
+    border-top: 1px solid var(--border);
+    background: var(--header-bg);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @media (max-width: 720px) {
+    .avelis-workspace { flex-direction: column; }
+    .avelis-sidebar { width: 100%; }
+    .avelis-column { width: 100%; max-width: none; min-width: 0; }
   }
 </style>
 </head>
 <body>
-<div class="window-container">
-  <div class="window">
-    <!-- Sidebar -->
-    <nav class="sidebar">
-      <div class="brand">
-        AVELIS <span class="badge">AHBL</span>
-      </div>
-      <div class="nav-group-title">Modules</div>
-      <div class="nav-scroll" id="nav-list"></div>
-    </nav>
+<div class="avelis-shell">
+  <div class="top-strip">
+    <div class="search-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="text" id="global-search" placeholder="Search modules..." autocomplete="off" />
+      <button type="button" class="search-clear" id="search-clear" title="Clear search" style="display:none;">×</button>
+    </div>
+    <div class="runtime-chip">
+      <span class="runtime-dot" id="conn-dot"></span>
+      <span class="runtime-text" id="runtime-text">Connecting to BONELAB...</span>
+    </div>
+  </div>
 
-    <!-- Main Panel -->
-    <main class="main-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <span class="icon" id="section-icon">⚔️</span>
-          <span id="section-name">Combat</span>
+  <div class="avelis-workspace">
+    <aside class="avelis-sidebar">
+      <div class="avelis-brand-bar">
+        <div class="avelis-logo">
+          <span>AVELIS</span>
+          <span class="avelis-v2-badge">V2</span>
         </div>
-        <div class="panel-actions">
-          <div class="stat-pill online">
-            <span class="dot-ping"></span>
-            <span id="room-stat">GWDEVSHT 1</span>
-          </div>
-          <div class="stat-pill" id="fps-stat">144 FPS</div>
-        </div>
-        <div class="search-wrap">
-          <input type="text" id="global-search" placeholder="Search modules..." />
+        <div class="avelis-head-actions">
+          <button type="button" class="icon-btn" id="theme-toggle-btn" title="Toggle Dark / Light theme">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="settings-jump-btn" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
       </div>
 
-      <div class="modules-scroll" id="modules-list"></div>
+      <div class="avelis-nav-list" id="nav-list"></div>
 
-      <div class="bottom-bar">
-        <div style="display:flex; align-items:center;">
-          <span class="status-dot"></span>
-          <span id="status-text">Ready.</span>
-        </div>
-        <div>Avelis Hub BL</div>
+      <div class="avelis-sidebar-foot">
+        <span id="version-label">v1.0.2</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent-bright);">
+          <rect x="4" y="5" width="3.5" height="14" rx="1"/>
+          <rect x="10.2" y="5" width="3.5" height="10.5" rx="1"/>
+          <rect x="16.4" y="5" width="3.5" height="7" rx="1"/>
+        </svg>
       </div>
-    </main>
+    </aside>
+
+    <section class="avelis-column">
+      <div class="col-header">
+        <div class="col-title-wrap">
+          <span id="col-icon"></span>
+          <span class="col-title" id="col-title">Player</span>
+        </div>
+        <span class="col-desc" id="col-desc"></span>
+      </div>
+
+      <div class="col-rows" id="modules-list"></div>
+
+      <div class="col-footer" id="status-text">Waiting for BONELAB state...</div>
+    </section>
   </div>
 </div>
 
@@ -456,13 +572,43 @@ const $ = (id) => document.getElementById(id);
 let state = null;
 let activeSection = 0;
 let searchQuery = "";
+const expandedRows = new Set();
 
-const categoryIcons = [
-  "⚔️", "⚡", "👁️", "🔫", "📦", "🌐", "🗺️", "👤", "🛡️", "⚙️"
+const ICONS = [
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/></svg>'
 ];
 
 $("global-search").addEventListener("input", (e) => {
   searchQuery = e.target.value.toLowerCase().trim();
+  $("search-clear").style.display = searchQuery ? "inline-block" : "none";
+  render();
+});
+
+$("search-clear").addEventListener("click", () => {
+  $("global-search").value = "";
+  searchQuery = "";
+  $("search-clear").style.display = "none";
+  render();
+});
+
+$("theme-toggle-btn").addEventListener("click", () => {
+  fetch("/api/theme?set=toggle").then(() => setTimeout(pollNow, 90)).catch(() => {});
+});
+
+$("settings-jump-btn").addEventListener("click", () => {
+  if (!state) return;
+  searchQuery = "";
+  $("global-search").value = "";
+  $("search-clear").style.display = "none";
+  activeSection = Math.max(0, state.sections.length - 1);
   render();
 });
 
@@ -471,151 +617,219 @@ function activate(section, row, params) {
   if (params && params.set !== undefined) q.set("set", String(params.set));
   if (params && params.search !== undefined) q.set("search", params.search);
   fetch("/api/activate?" + q.toString()).catch(() => {});
-  setTimeout(pollNow, 100);
+  setTimeout(pollNow, 90);
 }
 
-function createModuleRow(secIdx, rIdx, row) {
-  const card = document.createElement("div");
-  const isActive = !!row.on;
-  card.className = "module-row" + (isActive ? " active" : "");
+function buildModuleRow(secIdx, rIdx, row) {
+  const wrap = document.createElement("div");
+  wrap.className = "module-item";
 
-  // Info section
-  const info = document.createElement("div");
-  info.className = "module-info";
+  const rowEl = document.createElement("div");
+  const isOn = row.kind === "toggle" && !!row.on;
+  const isLocked = row.enabled === false;
+  rowEl.className = "module-row" + (isOn ? " is-on" : "") + (isLocked ? " is-locked" : "");
+
+  const left = document.createElement("div");
+  left.className = "mod-left";
   const title = document.createElement("div");
-  title.className = "module-title";
+  title.className = "mod-title";
   title.textContent = row.title;
-  const desc = document.createElement("div");
-  desc.className = "module-desc";
-  desc.textContent = row.value || "Configurable BONELAB parameter";
-  info.appendChild(title);
-  info.appendChild(desc);
-  card.appendChild(info);
+  left.appendChild(title);
 
-  // Controls section
-  const ctrl = document.createElement("div");
-  ctrl.className = "module-controls";
-
-  // Keybind button (placeholder, as per Vape style)
-  if (row.kind === "toggle" || row.kind === "action") {
-    const kb = document.createElement("button");
-    kb.className = "keybind-btn";
-    kb.textContent = "Q"; // Example keybind
-    kb.title = "Bind key";
-    ctrl.appendChild(kb);
+  if (row.value && row.kind !== "toggle" && row.kind !== "slider") {
+    const sub = document.createElement("div");
+    sub.className = "mod-sub";
+    sub.textContent = row.value;
+    left.appendChild(sub);
   }
+  rowEl.appendChild(left);
+
+  const right = document.createElement("div");
+  right.className = "mod-right";
 
   if (row.kind === "toggle") {
-    const sw = document.createElement("label");
-    sw.className = "toggle-switch";
-    const input = document.createElement("input");
-    input.type = "checkbox";
-    input.checked = !!row.on;
-    input.addEventListener("change", () => {
-      activate(secIdx, rIdx, { set: input.checked ? 1 : 0 });
+    const chip = document.createElement("span");
+    chip.className = "state-chip";
+    chip.textContent = isLocked ? "Lock" : (row.on ? "ON" : "OFF");
+    right.appendChild(chip);
+
+    rowEl.addEventListener("click", (e) => {
+      if (e.target.closest(".dots-btn")) return;
+      if (!isLocked) activate(secIdx, rIdx, { set: row.on ? 0 : 1 });
     });
-    const track = document.createElement("span");
-    track.className = "toggle-track";
-    const thumb = document.createElement("span");
-    thumb.className = "toggle-thumb";
-    sw.appendChild(input);
-    sw.appendChild(track);
-    sw.appendChild(thumb);
-    ctrl.appendChild(sw);
   } else if (row.kind === "slider") {
     const box = document.createElement("div");
-    box.className = "slider-box";
+    box.className = "slider-inline";
+
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.className = "step-mini";
+    minus.textContent = "−";
+    minus.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isLocked) activate(secIdx, rIdx, { set: Math.max(row.min, row.num - row.step) });
+    });
+
     const range = document.createElement("input");
     range.type = "range";
+    range.className = "avelis-range";
     range.min = row.min;
     range.max = row.max;
     range.step = row.step;
     range.value = row.num;
-    const val = document.createElement("span");
-    val.className = "slider-val";
-    val.textContent = (Math.round(row.num * 100) / 100);
+    range.addEventListener("click", (e) => e.stopPropagation());
     range.addEventListener("input", () => {
-      val.textContent = (Math.round(parseFloat(range.value) * 100) / 100);
+      chip.textContent = String(Math.round(parseFloat(range.value) * 100) / 100);
     });
     range.addEventListener("change", () => {
-      activate(secIdx, rIdx, { set: parseFloat(range.value) });
+      if (!isLocked) activate(secIdx, rIdx, { set: parseFloat(range.value) });
     });
+
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.className = "step-mini";
+    plus.textContent = "+";
+    plus.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isLocked) activate(secIdx, rIdx, { set: Math.min(row.max, row.num + row.step) });
+    });
+
+    const chip = document.createElement("span");
+    chip.className = "state-chip";
+    chip.textContent = String(Math.round(row.num * 100) / 100);
+
+    box.appendChild(minus);
     box.appendChild(range);
-    box.appendChild(val);
-    ctrl.appendChild(box);
+    box.appendChild(plus);
+    box.appendChild(chip);
+    right.appendChild(box);
   } else if (row.kind === "search") {
+    const form = document.createElement("div");
+    form.className = "search-inline";
     const input = document.createElement("input");
     input.type = "text";
-    input.placeholder = row.value || "Search…";
-    input.style.cssText = "padding:4px 8px; background:var(--row-bg); border:1px solid var(--border); border-radius:4px; color:var(--text-primary); font-size:11px; width:120px;";
+    input.placeholder = row.value || "Query...";
+    input.addEventListener("click", (e) => e.stopPropagation());
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") activate(secIdx, rIdx, { search: input.value });
+      if (e.key === "Enter" && !isLocked) activate(secIdx, rIdx, { search: input.value });
     });
-    ctrl.appendChild(input);
     const go = document.createElement("button");
-    go.className = "action-btn primary";
-    go.textContent = "Select";
-    go.addEventListener("click", () => activate(secIdx, rIdx, { search: input.value }));
-    ctrl.appendChild(go);
+    go.type = "button";
+    go.className = "run-btn";
+    go.textContent = "Search";
+    go.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isLocked) activate(secIdx, rIdx, { search: input.value });
+    });
+    form.appendChild(input);
+    form.appendChild(go);
+    right.appendChild(form);
   } else {
-    const btn = document.createElement("button");
-    btn.className = "action-btn primary";
-    btn.textContent = "Execute";
-    btn.addEventListener("click", () => activate(secIdx, rIdx, {}));
-    ctrl.appendChild(btn);
+    const run = document.createElement("button");
+    run.type = "button";
+    run.className = "run-btn";
+    run.textContent = isLocked ? "Locked" : "Run";
+    run.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isLocked) activate(secIdx, rIdx, {});
+    });
+    right.appendChild(run);
+    rowEl.addEventListener("click", (e) => {
+      if (e.target.closest(".dots-btn") || e.target.closest(".run-btn")) return;
+      if (!isLocked) activate(secIdx, rIdx, {});
+    });
   }
 
-  card.appendChild(ctrl);
-  return card;
+  const key = `${secIdx}:${rIdx}`;
+  const dots = document.createElement("button");
+  dots.type = "button";
+  dots.className = "dots-btn";
+  dots.title = "Details";
+  dots.textContent = "⋮";
+  dots.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (expandedRows.has(key)) expandedRows.delete(key);
+    else expandedRows.add(key);
+    render();
+  });
+  right.appendChild(dots);
+
+  rowEl.appendChild(right);
+  wrap.appendChild(rowEl);
+
+  const drawer = document.createElement("div");
+  drawer.className = "module-drawer" + (expandedRows.has(key) ? " open" : "");
+  const secTitle = state?.sections?.[secIdx]?.title || "";
+  drawer.textContent = `${secTitle} · ${row.kind.toUpperCase()}${row.value ? " · Current: " + row.value : ""}${isLocked ? " · Requires active rig or session" : ""}`;
+  wrap.appendChild(drawer);
+
+  return wrap;
 }
 
 function render() {
   if (!state) return;
+  document.documentElement.setAttribute("data-theme", state.theme === "light" ? "light" : "dark");
+  $("version-label").textContent = "v" + (state.version || "1.0.2");
+  $("runtime-text").textContent = state.runtime || "BONELAB Connected";
+  $("conn-dot").classList.add("online");
   $("status-text").textContent = state.status || "Ready.";
 
-  // Sidebar
   const navList = $("nav-list");
   navList.innerHTML = "";
   state.sections.forEach((sec, idx) => {
+    if (idx === 5) {
+      const sep = document.createElement("div");
+      sep.className = "avelis-misc-sep";
+      sep.textContent = "MISC";
+      navList.appendChild(sep);
+    }
     const btn = document.createElement("button");
-    btn.className = "nav-btn" + (idx === activeSection ? " active" : "");
+    btn.type = "button";
+    btn.className = "avelis-nav-item" + (!searchQuery && idx === activeSection ? " active" : "");
     btn.innerHTML = `
-      <span class="nav-btn-icon">${categoryIcons[idx % categoryIcons.length]}</span>
-      <span>${sec.title}</span>
-      <span class="nav-btn-chevron">›</span>
+      <span class="avelis-nav-left">
+        ${ICONS[idx % ICONS.length]}
+        <span>${sec.title}</span>
+      </span>
+      <span class="avelis-nav-chev">›</span>
     `;
     btn.addEventListener("click", () => {
       activeSection = idx;
+      searchQuery = "";
+      $("global-search").value = "";
+      $("search-clear").style.display = "none";
       render();
     });
     navList.appendChild(btn);
   });
 
-  // Main Content
-  const sec = state.sections[activeSection];
-  if (sec) {
-    $("section-icon").textContent = categoryIcons[activeSection % categoryIcons.length];
-    $("section-name").textContent = sec.title;
+  const modulesList = $("modules-list");
+  modulesList.innerHTML = "";
 
-    const modulesList = $("modules-list");
-    modulesList.innerHTML = "";
-
-    if (searchQuery) {
-      let matches = 0;
-      state.sections.forEach((s, sIdx) => {
-        s.rows.forEach((row, rIdx) => {
-          if (row.title.toLowerCase().includes(searchQuery) || (row.value && row.value.toLowerCase().includes(searchQuery))) {
-            matches++;
-            modulesList.appendChild(createModuleRow(sIdx, rIdx, row));
-          }
-        });
-      });
-      if (matches === 0) {
-        modulesList.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">No modules found matching "${searchQuery}"</div>`;
-      }
-    } else {
+  if (searchQuery) {
+    $("col-icon").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+    $("col-title").textContent = `Search: "${searchQuery}"`;
+    $("col-desc").textContent = "Matching modules across all categories";
+    let count = 0;
+    state.sections.forEach((sec, sIdx) => {
       sec.rows.forEach((row, rIdx) => {
-        modulesList.appendChild(createModuleRow(activeSection, rIdx, row));
+        if (row.title.toLowerCase().includes(searchQuery) || (row.value && row.value.toLowerCase().includes(searchQuery))) {
+          count++;
+          modulesList.appendChild(buildModuleRow(sIdx, rIdx, row));
+        }
+      });
+    });
+    if (count === 0) {
+      modulesList.innerHTML = `<div style="padding:20px;text-align:center;color:var(--text-quiet);font-size:12.5px;">No modules matched "${searchQuery}".</div>`;
+    }
+  } else {
+    const sec = state.sections[activeSection];
+    if (sec) {
+      $("col-icon").innerHTML = ICONS[activeSection % ICONS.length];
+      $("col-title").textContent = sec.title;
+      $("col-desc").textContent = sec.description || "";
+      sec.rows.forEach((row, rIdx) => {
+        modulesList.appendChild(buildModuleRow(activeSection, rIdx, row));
       });
     }
   }
@@ -627,8 +841,9 @@ async function pollNow() {
     if (!res.ok) throw new Error("bad status");
     state = await res.json();
     render();
-  } catch (e) {
-    $("status-text").textContent = "Waiting for BONELAB connection…";
+  } catch {
+    $("conn-dot").classList.remove("online");
+    $("runtime-text").textContent = "Waiting for BONELAB on Quest...";
   }
 }
 pollNow();

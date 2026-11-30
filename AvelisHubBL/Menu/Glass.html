@@ -1,503 +1,294 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-rows-per-page="8">
+<html lang="en" data-theme="dark" data-rows-per-page="7">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Avelis Hub BL</title>
 <style>
   :root {
-    /* Core Colors */
-    --bg: #0a0a0c;
-    --sidebar-bg: #111114;
-    --panel-bg: #16161a;
-    --row-bg: #1c1c21;
-    --row-hover: #24242b;
-    --row-active: #1a3a35;
-    --border: #2a2a32;
-    --border-bright: #3a3a45;
-    --text-primary: #e8e8ec;
-    --text-muted: #8a8a96;
-    --text-quiet: #5a5a66;
-    --accent: #00c8b4;
-    --accent-glow: rgba(0, 200, 180, 0.3);
-    --accent-hover: #00e0c9;
-    --toggle-off: #2a2a32;
-    --toggle-on: var(--accent);
-    --keybind-bg: #2a2a32;
-    --keybind-text: #e8e8ec;
-    --radius: 6px;
+    --layout-sidebar-width: 0.265;
+    --layout-panel-width: 0.690;
+    --layout-panel-height: 0.680;
+    --layout-radius-shell: 0.014;
+    --layout-panel-center-x: 0.140;
 
-    /* Layout Metrics */
-    --layout-sidebar-width: 200px;
-    --layout-panel-padding: 12px;
-    --layout-row-height: 44px;
-    --layout-row-gap: 4px;
-    --layout-titlebar-height: 48px;
+    --specular-angle: 0;
+    --specular-strength: 0;
+    --specular-card-strength: 0;
+    --specular-width: 0.36;
+    --specular-card-width: 0.30;
+    --specular-secondary: 0;
+    --rim-strength: 0.03;
+    --rim-width: 0.010;
 
-    /* Typography */
-    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --glass-shell-tint: #18181c;
+    --glass-shell-alpha: 0.97;
+    --glass-rail-tint: #18181c;
+    --glass-rail-alpha: 0.98;
+    --glass-header-tint: #141418;
+    --glass-header-alpha: 0.98;
+    --glass-keyboard-tint: #141418;
+    --glass-keyboard-alpha: 0.98;
+    --glass-card-tint: #1e1e23;
+    --glass-card-alpha: 0.94;
+    --hover-tint: #28282f;
+    --hover-alpha: 0.96;
+
+    --rim-glow-tint: #2a2a31;
+    --rim-glow-alpha: 0.95;
+    --divider-tint: #27272e;
+    --divider-alpha: 0.95;
+
+    --accent: #2563eb;
+    --accent-alpha: 0.98;
+    --accent-nav-tint: #1c2233;
+    --accent-nav-alpha: 0.96;
+    --accent-soft-tint: #2563eb;
+    --accent-soft-alpha: 0.24;
+
+    --toggle-off-tint: #2b2b33;
+    --toggle-off-alpha: 0.96;
+    --toggle-on: #2f6fed;
+    --toggle-on-alpha: 0.98;
+    --action-pill-tint: #25252c;
+    --action-pill-alpha: 0.96;
+    --track-tint: #2b2b33;
+    --track-alpha: 0.98;
+    --thumb-tint: #f1f3f6;
+
+    --text-primary: #f1f3f6;
+    --text-muted: #9fa4b2;
+    --text-quiet: #646977;
+    --text-accent: #3b82f6;
   }
 
-  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    height: 100%;
-    font-family: var(--font-family);
-    background: var(--bg);
+  [data-theme="dark"] {
+    --glass-shell-tint: #18181c;
+    --glass-shell-alpha: 0.97;
+    --glass-rail-tint: #18181c;
+    --glass-rail-alpha: 0.98;
+    --glass-header-tint: #141418;
+    --glass-header-alpha: 0.98;
+    --glass-keyboard-tint: #141418;
+    --glass-keyboard-alpha: 0.98;
+    --glass-card-tint: #1e1e23;
+    --glass-card-alpha: 0.94;
+    --hover-tint: #28282f;
+    --hover-alpha: 0.96;
+    --rim-glow-tint: #2a2a31;
+    --rim-glow-alpha: 0.95;
+    --divider-tint: #27272e;
+    --divider-alpha: 0.95;
+    --accent: #2563eb;
+    --accent-alpha: 0.98;
+    --accent-nav-tint: #1c2233;
+    --accent-nav-alpha: 0.96;
+    --accent-soft-tint: #2563eb;
+    --accent-soft-alpha: 0.24;
+    --toggle-off-tint: #2b2b33;
+    --toggle-off-alpha: 0.96;
+    --toggle-on: #2f6fed;
+    --toggle-on-alpha: 0.98;
+    --action-pill-tint: #25252c;
+    --action-pill-alpha: 0.96;
+    --track-tint: #2b2b33;
+    --track-alpha: 0.98;
+    --thumb-tint: #f1f3f6;
+    --text-primary: #f1f3f6;
+    --text-muted: #9fa4b2;
+    --text-quiet: #646977;
+    --text-accent: #3b82f6;
+  }
+
+  [data-theme="light"] {
+    --glass-shell-tint: #eceef2;
+    --glass-shell-alpha: 0.97;
+    --glass-rail-tint: #eceef2;
+    --glass-rail-alpha: 0.98;
+    --glass-header-tint: #e2e5eb;
+    --glass-header-alpha: 0.98;
+    --glass-keyboard-tint: #e4e7ed;
+    --glass-keyboard-alpha: 0.98;
+    --glass-card-tint: #e3e6ec;
+    --glass-card-alpha: 0.96;
+    --hover-tint: #d7dbe3;
+    --hover-alpha: 0.98;
+    --rim-glow-tint: #c8cdd8;
+    --rim-glow-alpha: 0.96;
+    --divider-tint: #d2d6df;
+    --divider-alpha: 0.95;
+    --accent: #1d4ed8;
+    --accent-alpha: 0.98;
+    --accent-nav-tint: #dce5f7;
+    --accent-nav-alpha: 0.96;
+    --accent-soft-tint: #1d4ed8;
+    --accent-soft-alpha: 0.16;
+    --toggle-off-tint: #cfd4de;
+    --toggle-off-alpha: 0.96;
+    --toggle-on: #2563eb;
+    --toggle-on-alpha: 0.98;
+    --action-pill-tint: #d8dce4;
+    --action-pill-alpha: 0.96;
+    --track-tint: #c8cdd8;
+    --track-alpha: 0.98;
+    --thumb-tint: #1d2028;
+    --text-primary: #1c1f26;
+    --text-muted: #555c6b;
+    --text-quiet: #7d8594;
+    --text-accent: #1d4ed8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #101014;
     color: var(--text-primary);
-    overflow: hidden;
-    user-select: none;
-  }
-
-  .window-container {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    max-width: 1100px;
-    margin: 0 auto;
-    padding: 20px;
-  }
-
-  .window {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    background: var(--panel-bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border);
-    overflow: hidden;
-  }
-
-  /* Sidebar */
-  .sidebar {
-    width: var(--layout-sidebar-width);
-    background: var(--sidebar-bg);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
-    padding: 10px 0;
-    flex-shrink: 0;
-  }
-
-  .brand {
+    min-height: 100vh;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 16px;
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: 0.5px;
-    color: var(--text-primary);
-    border-bottom: 1px solid var(--border);
-    margin-bottom: 10px;
+    justify-content: center;
+    padding: 24px;
   }
-  .brand span.badge {
-    font-size: 10px;
-    padding: 2px 6px;
-    border-radius: 4px;
-    background: var(--accent-glow);
-    color: var(--accent);
-    border: 1px solid var(--accent);
-    font-weight: 700;
-  }
-
-  .nav-group-title {
-    padding: 8px 16px 4px;
-    font-size: 10px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    color: var(--text-quiet);
-  }
-
-  .nav-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 0 8px;
+  .avelis-stage {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    gap: 14px;
+    align-items: flex-start;
   }
-
-  .nav-btn {
-    all: unset;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 4px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--text-muted);
-    transition: all 0.1s;
+  .avelis-sidebar {
+    width: 224px;
+    background: var(--glass-rail-tint);
+    border: 1px solid var(--rim-glow-tint);
+    border-radius: 10px;
+    overflow: hidden;
   }
-  .nav-btn:hover {
-    background: var(--row-hover);
-    color: var(--text-primary);
-  }
-  .nav-btn.active {
-    background: var(--accent-glow);
-    color: var(--accent);
-    border-left: 2px solid var(--accent);
-    border-radius: 4px 0 0 4px;
-  }
-  .nav-btn-icon {
-    font-size: 14px;
-    width: 16px;
-    text-align: center;
-    flex-shrink: 0;
-  }
-  .nav-btn-chevron {
-    margin-left: auto;
-    font-size: 12px;
-    opacity: 0.5;
-  }
-
-  /* Main Panel */
-  .main-panel {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--panel-bg);
-  }
-
-  .panel-header {
+  .avelis-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 20px;
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--divider-tint);
   }
-  .panel-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .panel-title .icon { font-size: 16px; }
-
-  .panel-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .stat-pill {
+  .avelis-brand {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 4px 10px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.4px;
+  }
+  .avelis-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
     border-radius: 4px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-muted);
+    border: 1px solid var(--text-accent);
+    color: var(--text-accent);
   }
-  .stat-pill.online { color: var(--accent); border-color: var(--accent-glow); }
-  .dot-ping {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 6px var(--accent);
-  }
-
-  .search-wrap {
-    flex: 1;
-    max-width: 250px;
-    margin-left: 12px;
-  }
-  .search-wrap input {
-    all: unset;
-    width: 100%;
-    padding: 6px 10px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 12px;
-    color: var(--text-primary);
-    user-select: text;
-  }
-  .search-wrap input:focus { border-color: var(--accent); }
-
-  .modules-scroll {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 16px;
+  .avelis-nav {
     display: flex;
     flex-direction: column;
-    gap: var(--layout-row-gap);
+    padding: 4px 0;
   }
-
-  /* Module Row */
-  .module-row {
+  .avelis-nav-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
-    background: var(--row-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    transition: all 0.1s;
-    gap: 12px;
-    height: var(--layout-row-height);
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
   }
-  .module-row:hover {
-    background: var(--row-hover);
-    border-color: var(--border-bright);
+  .avelis-nav-item.active {
+    background: var(--accent-nav-tint);
+    color: var(--text-accent);
+    font-weight: 600;
   }
-  .module-row.active {
-    background: var(--row-active);
-    border-color: var(--accent);
+  .avelis-misc {
+    padding: 6px 14px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: var(--text-quiet);
+    background: var(--glass-header-tint);
+    border-top: 1px solid var(--divider-tint);
+    border-bottom: 1px solid var(--divider-tint);
   }
-
-  .module-info {
-    flex: 1;
-    min-width: 0;
+  .avelis-col {
+    width: 460px;
+    background: var(--glass-shell-tint);
+    border: 1px solid var(--rim-glow-tint);
+    border-radius: 10px;
+    overflow: hidden;
   }
-  .module-title {
+  .avelis-col-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--divider-tint);
     font-size: 13.5px;
     font-weight: 600;
-    color: var(--text-primary);
   }
-  .module-desc {
-    font-size: 11px;
-    color: var(--text-muted);
-    margin-top: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .module-controls {
+  .avelis-rows {
+    padding: 8px;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
+    flex-direction: column;
+    gap: 4px;
   }
-
-  /* Keybind Button */
-  .keybind-btn {
-    all: unset;
-    cursor: pointer;
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    background: var(--keybind-bg);
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--keybind-text);
-    transition: all 0.1s;
-  }
-  .keybind-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  /* Toggle Switch */
-  .toggle-switch {
-    position: relative;
-    width: 36px;
-    height: 20px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .toggle-switch input { display: none; }
-  .toggle-track {
-    position: absolute;
-    inset: 0;
-    border-radius: 10px;
-    background: var(--toggle-off);
-    border: 1px solid var(--border);
-    transition: background 0.15s;
-  }
-  .toggle-thumb {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: #888;
-    transition: transform 0.15s, background 0.15s;
-  }
-  .toggle-switch input:checked + .toggle-track {
-    background: var(--toggle-on);
-    border-color: var(--accent);
-  }
-  .toggle-switch input:checked ~ .toggle-thumb {
-    transform: translateX(16px);
-    background: #0a0a0c;
-  }
-
-  /* Action Button */
-  .action-btn {
-    all: unset;
-    cursor: pointer;
-    padding: 4px 12px;
-    border-radius: 4px;
-    font-size: 11.5px;
-    font-weight: 600;
-    background: var(--row-hover);
-    border: 1px solid var(--border);
-    color: var(--text-primary);
-    text-align: center;
-    transition: all 0.1s;
-  }
-  .action-btn:hover {
-    background: var(--border-bright);
-  }
-  .action-btn.primary {
-    background: var(--accent);
-    color: #0a0a0c;
-    border-color: transparent;
-  }
-  .action-btn.primary:hover {
-    background: var(--accent-hover);
-  }
-
-  /* Slider */
-  .slider-box {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 160px;
-  }
-  .slider-box input[type=range] {
-    flex: 1;
-    appearance: none;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--border);
-    outline: none;
-  }
-  .slider-box input[type=range]::-webkit-slider-thumb {
-    appearance: none;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--accent);
-    cursor: pointer;
-  }
-  .slider-val {
-    width: 30px;
-    text-align: right;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--text-primary);
-  }
-
-  /* Bottom Bar */
-  .bottom-bar {
+  .avelis-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 20px;
-    border-top: 1px solid var(--border);
-    font-size: 11px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    background: transparent;
     color: var(--text-muted);
-    flex-shrink: 0;
+    font-size: 13px;
   }
-  .bottom-bar .status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
+  .avelis-row.on {
     background: var(--accent);
-    margin-right: 6px;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .avelis-chip {
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    font-size: 11px;
+    font-weight: 600;
   }
 </style>
 </head>
 <body>
-<div class="window-container">
-  <div class="window">
-    <!-- Sidebar -->
-    <nav class="sidebar">
-      <div class="brand">
-        AVELIS <span class="badge">AHBL</span>
-      </div>
-      <div class="nav-group-title">Modules</div>
-      <div class="nav-scroll" id="nav-list">
-        <!-- Navigation will be populated by JS -->
-      </div>
-    </nav>
-
-    <!-- Main Panel -->
-    <main class="main-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <span class="icon" id="section-icon">⚔️</span>
-          <span id="section-name">Combat</span>
-        </div>
-        <div class="panel-actions">
-          <div class="stat-pill online">
-            <span class="dot-ping"></span>
-            <span id="room-stat">GWDEVSHT 1</span>
-          </div>
-          <div class="stat-pill" id="fps-stat">144 FPS</div>
-        </div>
-        <div class="search-wrap">
-          <input type="text" id="global-search" placeholder="Search modules..." />
-        </div>
-      </div>
-
-      <div class="modules-scroll" id="modules-list">
-        <!-- Example rows (to be replaced by JS) -->
-        <div class="module-row active">
-          <div class="module-info">
-            <div class="module-title">God Mode</div>
-            <div class="module-desc">Prevents damage and restores health</div>
-          </div>
-          <div class="module-controls">
-            <button class="keybind-btn">Q</button>
-            <label class="toggle-switch">
-              <input type="checkbox" checked>
-              <span class="toggle-track"></span>
-              <span class="toggle-thumb"></span>
-            </label>
-          </div>
-        </div>
-        <div class="module-row">
-          <div class="module-info">
-            <div class="module-title">Drawing ESP</div>
-            <div class="module-desc">Wallhack boxes, tracers and health bars</div>
-          </div>
-          <div class="module-controls">
-            <button class="keybind-btn">G</button>
-            <label class="toggle-switch">
-              <input type="checkbox">
-              <span class="toggle-track"></span>
-              <span class="toggle-thumb"></span>
-            </label>
-          </div>
-        </div>
-        <div class="module-row">
-          <div class="module-info">
-            <div class="module-title">Rig Recovery</div>
-            <div class="module-desc">Stand up from ragdoll or unfreeze joints</div>
-          </div>
-          <div class="module-controls">
-            <button class="action-btn primary">Execute</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="bottom-bar">
-        <div style="display:flex; align-items:center;">
-          <span class="status-dot"></span>
-          <span id="status-text">Ready.</span>
-        </div>
-        <div>Avelis Hub BL</div>
-      </div>
-    </main>
-  </div>
+<div class="avelis-stage">
+  <aside class="avelis-sidebar">
+    <div class="avelis-head">
+      <div class="avelis-brand">AVELIS <span class="avelis-tag">V2</span></div>
+    </div>
+    <div class="avelis-nav">
+      <div class="avelis-nav-item active"><span>Player</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Weapons</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Spawning</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Movement</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>World</span><span>›</span></div>
+      <div class="avelis-misc">MISC</div>
+      <div class="avelis-nav-item"><span>NPCs</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Visuals</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Fusion Ops</span><span>›</span></div>
+      <div class="avelis-nav-item"><span>Settings</span><span>›</span></div>
+    </div>
+  </aside>
+  <section class="avelis-col">
+    <div class="avelis-col-head">
+      <span>Player</span>
+      <span>^</span>
+    </div>
+    <div class="avelis-rows">
+      <div class="avelis-row on"><span>God mode (Solo &amp; Fusion)</span><span class="avelis-chip">ON</span></div>
+      <div class="avelis-row"><span>Restore health</span><span class="avelis-chip">Run</span></div>
+      <div class="avelis-row"><span>Climb any surface</span><span class="avelis-chip">OFF</span></div>
+    </div>
+  </section>
 </div>
 </body>
 </html>

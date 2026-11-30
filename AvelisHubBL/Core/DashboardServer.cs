@@ -42,7 +42,7 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
             running = true;
             worker = new Thread(ServeLoop) { IsBackground = true, Name = "AvelisDashboard" };
             worker.Start();
-            log.Msg($"Liquid Glass dashboard ready: open http://127.0.0.1:{Port}/ in this device's browser (Quest Browser works in-headset).");
+            log.Msg($"Avelis V2 dashboard ready: open http://127.0.0.1:{Port}/ in this device's browser (Quest Browser works in-headset).");
         }
         catch (Exception exception)
         {

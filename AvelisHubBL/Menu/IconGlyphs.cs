@@ -1,9 +1,9 @@
 namespace AvelisHubBL.Menu;
 
 /// <summary>
-/// Procedurally draws the navigation icon alpha masks (32×32, one byte per
-/// pixel). Every glyph is rendered at 4× supersampling and downsampled for
-/// smooth edges, so the repository needs no binary icon resources at all.
+/// Procedurally draws crisp 32×32 alpha masks at 4× supersampling for category
+/// icons, UI controls (gear, search, chevrons, ⋮ dots, close), and emblems.
+/// Ensures zero missing-glyph boxes in Quest Unity TextMesh rendering.
 /// </summary>
 internal static class IconGlyphs
 {
@@ -61,6 +61,39 @@ internal static class IconGlyphs
             FilledCircle(12f, 9f, 2.6f),
             FilledCircle(21f, 16f, 2.6f),
             FilledCircle(10f, 23f, 2.6f)),
+        "search" => Draw(
+            Ring(13.8f, 13.8f, 6.8f, 2.3f),
+            Line(18.8f, 18.8f, 26.5f, 26.5f, 2.6f)),
+        "gear" => Draw(
+            Ring(16f, 16f, 5.2f, 2.4f),
+            Line(16f, 4.5f, 16f, 8.8f, 2.8f),
+            Line(16f, 23.2f, 16f, 27.5f, 2.8f),
+            Line(4.5f, 16f, 8.8f, 16f, 2.8f),
+            Line(23.2f, 16f, 27.5f, 16f, 2.8f),
+            Line(7.9f, 7.9f, 10.9f, 10.9f, 2.8f),
+            Line(21.1f, 21.1f, 24.1f, 24.1f, 2.8f),
+            Line(24.1f, 7.9f, 21.1f, 10.9f, 2.8f),
+            Line(10.9f, 21.1f, 7.9f, 24.1f, 2.8f)),
+        "dots-vertical" => Draw(
+            FilledCircle(16f, 8.5f, 2.1f),
+            FilledCircle(16f, 16f, 2.1f),
+            FilledCircle(16f, 23.5f, 2.1f)),
+        "chevron-right" => Draw(
+            Line(12f, 8.5f, 20f, 16f, 2.4f),
+            Line(20f, 16f, 12f, 23.5f, 2.4f)),
+        "chevron-left" => Draw(
+            Line(20f, 8.5f, 12f, 16f, 2.4f),
+            Line(12f, 16f, 20f, 23.5f, 2.4f)),
+        "chevron-up" => Draw(
+            Line(8.5f, 19.5f, 16f, 12f, 2.4f),
+            Line(16f, 12f, 23.5f, 19.5f, 2.4f)),
+        "close" => Draw(
+            Line(9f, 9f, 23f, 23f, 2.5f),
+            Line(23f, 9f, 9f, 23f, 2.5f)),
+        "avelis-bars" => Draw(
+            Line(8.5f, 7.5f, 8.5f, 24.5f, 3.6f),
+            Line(16f, 7.5f, 16f, 20.5f, 3.6f),
+            Line(23.5f, 7.5f, 23.5f, 16.5f, 3.6f)),
         _ => null,
     };
 

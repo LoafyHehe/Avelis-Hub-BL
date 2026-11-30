@@ -4,29 +4,8 @@ using UnityEngine;
 namespace AvelisHubBL.Menu;
 
 /// <summary>
-/// Builds the frosted "liquid glass" surface textures procedurally (no image
-/// assets). Every texture carries the full look of its material — tint color,
-/// base translucency, diagonal specular sheen and the bright rim edge — baked
-/// straight into the pixels, because BoneLab's Sprites/Default shader ignores
-/// material._Color.
-///
-/// Two rendering facts drove the pixel math (both were the cause of the old
-/// "everything renders white" bug):
-///
-/// 1. BoneLab renders in LINEAR colour space. Texture bytes flagged linear
-///    were therefore gamma-boosted on output, so a dark sRGB tint such as
-///    #0b0e14 showed up as washed-out light grey. All textures are now flagged
-///    sRGB and every blend value is computed in linear space, then converted
-///    back to sRGB for storage.
-///
-/// 2. Sprites/Default blends PREMULTIPLIED (Blend One OneMinusSrcAlpha): the
-///    RGB in the texture is added on top of the world as-is, and only the
-///    alpha channel controls how much background shows through. Storing a raw
-///    bright tint with a tiny alpha (the old card recipe: #dfe6f2 at 0.06)
-///    therefore painted a near-opaque white sheet. RGB is now premultiplied
-///    (tint × alpha, in linear space) so low alpha really means subtle tint.
-///
-/// Textures are cached per recipe+tint key so panels stay one draw each.
+/// Builds crisp matte Avelis V2 surface textures procedurally in sRGB/linear space
+/// with premultiplied alpha for Unity's Sprites/Default shader on Meta Quest.
 /// </summary>
 internal static class GlassTextures
 {
@@ -35,30 +14,23 @@ internal static class GlassTextures
     private static readonly Dictionary<string, Texture2D> Cache = new(StringComparer.Ordinal);
     private static readonly byte[] LinearToSrgbLut = BuildLinearToSrgbLut();
 
-    /// <summary>The two procedural glass families: the big shells and the small control cards.</summary>
     internal enum Kind { Shell, Card }
 
-    /// <summary>Sheen/rim recipe (from the embedded HTML theme) for each family.</summary>
     internal static (float AngleDegrees, float Sheen, float SheenWidth, float Secondary, float Rim, float RimWidth) Recipe(Kind kind, GlassUi ui) =>
         kind == Kind.Shell
             ? (ui.Float("specular-angle", 0f),
                ui.Float("specular-strength", 0f),
                ui.Float("specular-width", .36f),
                ui.Float("specular-secondary", 0f),
-               ui.Float("rim-strength", .16f),
-               ui.Float("rim-width", .018f))
+               ui.Float("rim-strength", .05f),
+               ui.Float("rim-width", .010f))
             : (ui.Float("specular-angle", 0f),
                ui.Float("specular-card-strength", 0f),
                ui.Float("specular-card-width", .30f),
                ui.Float("specular-secondary", 0f),
-               ui.Float("rim-strength", .14f),
-               ui.Float("rim-width", .016f));
+               ui.Float("rim-strength", 0f),
+               ui.Float("rim-width", .010f));
 
-    /// <summary>
-    /// Returns (creating if needed) a 128×128 RGBA texture for one glass family
-    /// tinted with the given color. Uses pure managed C# math + LUTs so Quest
-    /// IL2CPP startup and live theme swaps complete in a few milliseconds.
-    /// </summary>
     internal static Texture2D Glass(Kind kind, GlassUi ui, Color tint)
     {
         var (angleDegrees, sheenStrength, sheenWidth, secondarySheen, rimStrength, rimWidth) = Recipe(kind, ui);
@@ -66,8 +38,6 @@ internal static class GlassTextures
         var key = $"{kind}|{size}|{angleDegrees:0.#}|{sheenStrength:0.###}|{sheenWidth:0.###}|{secondarySheen:0.###}|{rimStrength:0.###}|{rimWidth:0.####}|{tint.r:0.####},{tint.g:0.####},{tint.b:0.####},{tint.a:0.####}";
         if (Cache.TryGetValue(key, out var cached) && cached != null) return cached;
 
-        // linear: false => the texture is flagged sRGB, matching the HTML theme
-        // values, so Unity converts the bytes to linear on sample exactly once.
         var texture = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
         var pixels = new byte[size * size * 4];
 
@@ -84,8 +54,6 @@ internal static class GlassTextures
         var mainCenter = -.08f * maxDistance;
         const float invSize = 1f / size;
 
-        // Work in linear space: premultiply the tint by its alpha and keep the
-        // sheen/rim as additive white light, then map back to sRGB via LUT.
         var baseAlpha = Clamp01(tint.a);
         var baseLinR = SrgbToLinear(Clamp01(tint.r)) * baseAlpha;
         var baseLinG = SrgbToLinear(Clamp01(tint.g)) * baseAlpha;
@@ -103,15 +71,15 @@ internal static class GlassTextures
                 var distance = (u - .5f) * dirX + vTerm;
 
                 var sheenT = 1f - MathF.Abs(distance - mainCenter) * invSheenW;
-                var sheen = sheenT > 0f ? (sheenT > 1f ? 1f : sheenT) * sheenStrength : 0f;
+                var sheen = sheenT > 0f && sheenStrength > 0f ? (sheenT > 1f ? 1f : sheenT) * sheenStrength : 0f;
 
                 var secT = 1f - MathF.Abs(distance - secondaryCenter) * invSecondaryW;
-                var secondary = secT > 0f ? (secT > 1f ? 1f : secT) * secondarySheen : 0f;
+                var secondary = secT > 0f && secondarySheen > 0f ? (secT > 1f ? 1f : secT) * secondarySheen : 0f;
 
                 var edgeX = u < 1f - u ? u : 1f - u;
                 var edge = edgeX < edgeY ? edgeX : edgeY;
                 var rim = 0f;
-                if (edge < rimW)
+                if (rimStrength > 0f && edge < rimW)
                 {
                     var rt = edge * invRimW;
                     rim = (1f - rt * rt * (3f - 2f * rt)) * rimStrength;
@@ -139,10 +107,8 @@ internal static class GlassTextures
     }
 
     /// <summary>
-    /// Returns (creating if needed) a small solid texture with the given color
-    /// and alpha, premultiplied in linear space. Used for every untextured
-    /// surface (dividers, toggles, slider tracks, accents) so they tint
-    /// correctly on shaders that ignore _Color.
+    /// Returns a 4×4 solid texture premultiplied in linear space so Unity's
+    /// Sprites/Default shader preserves exact dark charcoal and teal shades.
     /// </summary>
     internal static Texture2D Solid(Color color)
     {
@@ -169,6 +135,41 @@ internal static class GlassTextures
         texture.Apply(false, true);
         Cache[key] = texture;
         return texture;
+    }
+
+    /// <summary>
+    /// Rasterizes an alpha glyph mask into a premultiplied linear-space RGBA
+    /// texture so icons match theme colors accurately under Sprites/Default.
+    /// </summary>
+    internal static void PaintGlyph(Texture2D texture, byte[] glyph, Color tint)
+    {
+        var pixels = new byte[glyph.Length * 4];
+        var linR = SrgbToLinear(Clamp01(tint.r));
+        var linG = SrgbToLinear(Clamp01(tint.g));
+        var linB = SrgbToLinear(Clamp01(tint.b));
+        var tintAlpha = Clamp01(tint.a);
+        for (var index = 0; index < glyph.Length; index++)
+        {
+            var mask = glyph[index];
+            var offset = index * 4;
+            if (mask == 0)
+            {
+                pixels[offset] = 0;
+                pixels[offset + 1] = 0;
+                pixels[offset + 2] = 0;
+                pixels[offset + 3] = 0;
+                continue;
+            }
+            var a = (mask / 255f) * tintAlpha;
+            pixels[offset] = LinearToSrgbByte(linR * a);
+            pixels[offset + 1] = LinearToSrgbByte(linG * a);
+            pixels[offset + 2] = LinearToSrgbByte(linB * a);
+            pixels[offset + 3] = (byte)(a * 255f + .5f);
+        }
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Bilinear;
+        texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
+        texture.Apply(false, false);
     }
 
     private static float Clamp01(float value) => value < 0f ? 0f : (value > 1f ? 1f : value);

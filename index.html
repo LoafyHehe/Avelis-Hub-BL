@@ -3,85 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Avelis Hub BL brings Solo and LabFusion tools to BONELAB on standalone Meta Quest through Bone Menu and a dark wrist-attached obsidian glass VR panel with Quest-optimized ESP visuals.">
-  <meta property="og:site_name" content="Avelis Hub BL">
-  <meta property="og:title" content="Avelis Hub BL">
-  <meta property="og:description" content="A Quest BONELAB mod with left-wrist obsidian glass VR UI, Quest-optimized Drawing ESP visuals, avatar swapper, level switcher, and LabFusion controls.">
-  <title>Avelis Hub BL</title>
+  <meta name="description" content="Avelis Hub BL (Avelis V2) — wrist-anchored VR ClickGUI, Quest Browser dashboard, LabFusion defense, and ESP for BONELAB on Meta Quest.">
+  <meta property="og:site_name" content="Avelis V2">
+  <meta property="og:title" content="Avelis Hub BL · Avelis V2">
+  <meta property="og:description" content="Minimal, low-overhead wrist utility and LabFusion toolset for BONELAB on Meta Quest.">
+  <title>Avelis Hub BL · Avelis V2</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #07080c;
-      --bg-elevated: #0d0f15;
-      --glass-rail: rgba(14, 17, 24, 0.96);
-      --glass-main: rgba(17, 20, 29, 0.98);
-      --glass-row: rgba(22, 26, 38, 0.88);
-      --glass-row-hover: rgba(30, 36, 52, 0.95);
-      --glass-active: rgba(0, 255, 136, 0.14);
-      --rim-specular: rgba(0, 255, 136, 0.35);
-      --rim-subtle: rgba(255, 255, 255, 0.08);
-      --divider: rgba(255, 255, 255, 0.08);
-      --text: #f8fafc;
-      --text-muted: rgba(232, 237, 246, 0.72);
-      --text-quiet: rgba(232, 237, 246, 0.45);
-      --apple-green: #00ff88;
-      --accent: #00ff88;
-      --accent-glow: rgba(0, 255, 136, 0.4);
-      --accent-soft: rgba(0, 255, 136, 0.16);
-      --accent-hover: #00df77;
+      --bg: #08090d;
+      --surface: #0f1117;
+      --surface-2: #151821;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --text: #f3f5f9;
+      --muted: #9ca3b4;
+      --quiet: #646b7d;
+      --blue: #2563eb;
+      --blue-bright: #3b82f6;
+      --blue-soft: rgba(37, 99, 235, 0.14);
+      --blue-border: rgba(59, 130, 246, 0.34);
+
       --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-      --ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      background-color: var(--bg);
+      background:
+        radial-gradient(60% 420px at 50% -60px, rgba(37, 99, 235, 0.18), transparent 72%),
+        var(--bg);
       color: var(--text);
       font-family: var(--font-body);
       font-size: 15px;
       line-height: 1.6;
-      letter-spacing: 0.005em;
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
 
-    .ambient-canvas {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: -1;
-      background:
-        radial-gradient(60% 45% at 50% 16%, rgba(56, 132, 250, 0.065) 0%, rgba(56, 132, 250, 0) 70%),
-        radial-gradient(45% 40% at 18% 65%, rgba(255, 255, 255, 0.02) 0%, transparent 70%),
-        linear-gradient(180deg, #030406 0%, #050609 100%);
-    }
-
     .container {
-      max-width: 1200px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 0 28px;
+      padding: 0 24px;
     }
 
-    /* 3-Zone Top Bar Contract */
+    /* Top Bar (3-zone contract) */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      backdrop-filter: blur(22px) saturate(140%);
-      -webkit-backdrop-filter: blur(22px) saturate(140%);
-      background: rgba(7, 8, 10, 0.78);
-      border-bottom: 1px solid var(--divider);
+      background: rgba(8, 9, 13, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 1200px;
+      max-width: 1120px;
       margin: 0 auto;
-      padding: 14px 28px;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -90,7 +73,7 @@
     .brand {
       font-family: var(--font-display);
       font-size: 16px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text);
       text-decoration: none;
@@ -100,1297 +83,365 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 26px;
     }
     .nav-links a {
-      color: var(--text-muted);
+      color: var(--muted);
       text-decoration: none;
       font-size: 14px;
       font-weight: 500;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: color 180ms var(--ease-apple);
+      transition: color 140ms ease;
     }
-    .nav-links a:hover {
-      color: var(--text);
-      text-decoration: underline;
-      text-underline-offset: 6px;
-      text-decoration-color: rgba(255, 255, 255, 0.35);
-    }
-    .cta-primary {
+    .nav-links a:hover { color: var(--text); }
+
+    .btn-primary {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 16px;
-      border-radius: 10px;
-      background: #ffffff;
-      color: #0b0d11;
-      font-family: var(--font-body);
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 7px;
+      background: var(--blue);
+      color: #ffffff;
       font-size: 13.5px;
       font-weight: 600;
       text-decoration: none;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: transform 180ms var(--ease-apple), opacity 180ms var(--ease-apple);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: background 140ms ease, transform 140ms ease;
     }
-    .cta-primary:hover { opacity: 0.92; transform: translateY(-1px); }
-    .cta-primary:focus-visible, button:focus-visible, a:focus-visible {
-      outline: 2px solid rgba(255, 255, 255, 0.75);
-      outline-offset: 2px;
-    }
+    .btn-primary:hover { background: var(--blue-bright); }
 
-    /* Hero Intro */
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .btn-secondary:hover { background: var(--surface-2); border-color: rgba(255, 255, 255, 0.24); }
+
+    /* Hero */
     .hero {
-      padding: 44px 0 28px;
+      padding: 84px 0 64px;
     }
-    .hero-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      margin-bottom: 28px;
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+      gap: 48px;
+      align-items: end;
     }
-    .hero-copy {
-      max-width: 660px;
-    }
-    .meta-line {
+    .hero-meta {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      font-size: 13px;
-      color: var(--text-quiet);
-      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--blue-bright);
+      margin-bottom: 14px;
     }
+    .hero-meta .sep { color: var(--quiet); }
     h1 {
-      margin: 0 0 10px;
+      margin: 0 0 16px;
       font-family: var(--font-display);
-      font-size: clamp(2.1rem, 3.6vw, 3.1rem);
-      font-weight: 700;
-      line-height: 1.08;
+      font-size: clamp(2.3rem, 4.3vw, 3.5rem);
+      font-weight: 800;
+      line-height: 1.06;
       letter-spacing: -0.035em;
       text-wrap: balance;
     }
-    .hero-copy p {
-      margin: 0;
-      color: var(--text-muted);
-      font-size: 15.5px;
-      max-width: 62ch;
+    .hero-lead {
+      margin: 0 0 28px;
+      max-width: 56ch;
+      font-size: 16px;
+      color: var(--muted);
     }
     .hero-actions {
       display: flex;
-      align-items: center;
-      gap: 10px;
       flex-wrap: wrap;
-    }
-    .btn-ghost {
-      display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--rim-subtle);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 13.5px;
-      font-weight: 500;
-      cursor: pointer;
+      gap: 12px;
+    }
+    .inline-link {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--muted);
       text-decoration: none;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 180ms var(--ease-apple), border-color 180ms var(--ease-apple);
+      padding: 0 6px;
     }
-    .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: var(--rim-specular);
-    }
+    .inline-link:hover { color: var(--blue-bright); }
 
-    /* Spatial VR Showcase Stage */
-    .spatial-stage {
-      position: relative;
-      border-radius: 28px;
-      padding: 28px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background:
-        radial-gradient(80% 70% at 50% 40%, rgba(255, 255, 255, 0.045) 0%, rgba(12, 14, 18, 0.4) 65%, rgba(7, 8, 10, 0.9) 100%),
-        repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 72px),
-        repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 72px);
-      box-shadow: 0 36px 90px -24px rgba(0, 0, 0, 0.85);
-      overflow: hidden;
-    }
-    .stage-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: 20px;
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    .stage-hint {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .kbd {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      color: var(--text);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-      padding: 1px 2px;
-    }
-
-    /* Spatial Glass Panel Rig (Mirrors VrPanel.cs) */
-    .vr-rig {
-      position: relative;
-      display: grid;
-      grid-template-columns: 248px minmax(0, 1fr);
-      gap: 16px;
-      min-height: 556px;
-      transition: transform 200ms var(--ease-apple), opacity 200ms var(--ease-apple);
-      transform-origin: center center;
-    }
-    .vr-rig.is-intro {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .vr-rig.is-closed {
-      opacity: 0;
-      transform: scale(0.975);
-      pointer-events: none;
-    }
-
-    /* Intro Onboarding Panel */
-    .vr-intro {
-      background: var(--glass-main);
-      padding: 28px 32px 24px;
-      display: none;
-      flex-direction: column;
-      min-height: 556px;
-    }
-    .vr-intro.is-visible { display: flex; }
-    .intro-kicker-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 6px;
-    }
-    .intro-kicker {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      color: #82b5ff;
-    }
-    .intro-title {
-      margin: 0;
-      font-family: var(--font-display);
-      font-size: 26px;
-      font-weight: 600;
-      letter-spacing: -0.025em;
-    }
-    .intro-sub {
-      margin: 4px 0 18px;
-      font-size: 14px;
-      color: var(--text-muted);
-    }
-    .intro-progress-track {
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.07);
-      overflow: hidden;
-      margin-bottom: 22px;
-    }
-    .intro-progress-fill {
-      height: 100%;
-      width: 34%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #3884fa 0%, #6cb2ff 100%);
-      transition: width 280ms var(--ease-apple);
-    }
-    .intro-prompt {
-      font-size: 15px;
-      font-weight: 500;
-      color: var(--text);
-      margin-bottom: 14px;
-    }
-    .intro-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .intro-lang-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .intro-choice {
-      padding: 16px 18px;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: var(--glass-row);
-      color: var(--text);
-      font-family: var(--font-body);
-      text-align: left;
-      cursor: pointer;
-      transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple), transform 140ms var(--ease-apple);
-    }
-    .intro-choice:hover {
-      background: var(--glass-row-hover);
-      border-color: rgba(255, 255, 255, 0.16);
-    }
-    .intro-choice.is-selected {
-      background: var(--accent-soft);
-      border-color: rgba(56, 132, 250, 0.72);
-    }
-    .intro-choice-last { grid-column: 1 / -1; max-width: 50%; width: 100%; justify-self: center; }
-    .intro-hand-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-    .intro-hand-card {
-      padding: 28px 22px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 8px;
-    }
-    .intro-hand-title {
-      font-family: var(--font-display);
-      font-size: 19px;
-      font-weight: 600;
-    }
-    .intro-hand-detail {
-      font-size: 13px;
-      color: var(--text-muted);
-    }
-    .intro-ready-box {
-      text-align: center;
-      padding: 48px 16px;
-      font-family: var(--font-display);
-      font-size: 22px;
-      font-weight: 600;
-      color: #82b5ff;
-    }
-    .intro-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 16px;
-      margin-top: 18px;
-      border-top: 1px solid var(--divider);
-    }
-    .intro-btn-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .intro-btn {
-      padding: 10px 18px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 14px;
-      font-weight: 500;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 150ms var(--ease-apple), border-color 150ms var(--ease-apple);
-    }
-    .intro-btn:hover { background: rgba(255, 255, 255, 0.12); }
-    .intro-btn.is-primary {
-      background: var(--accent);
-      border-color: rgba(130, 181, 255, 0.75);
-      color: #ffffff;
-      font-weight: 600;
-    }
-    .intro-btn.is-primary:hover { background: #4890ff; }
-    .toolbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .toolbar-btn {
-      padding: 5px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--rim-subtle);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text-muted);
-      font-family: var(--font-body);
-      font-size: 12.5px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 150ms var(--ease-apple), color 150ms var(--ease-apple);
-    }
-    .toolbar-btn:hover { background: rgba(255, 255, 255, 0.09); color: var(--text); }
-
-    .vr-closed-notice {
-      display: none;
-      position: absolute;
-      inset: 64px 28px 28px;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 12px;
-      text-align: center;
-    }
-    .vr-closed-notice.is-visible {
-      display: flex;
-    }
-
-    .glass-pane {
-      position: relative;
-      border-radius: 24px;
-      backdrop-filter: blur(32px) saturate(145%);
-      -webkit-backdrop-filter: blur(32px) saturate(145%);
-      box-shadow:
-        inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.11),
-        0 24px 64px -16px rgba(0, 0, 0, 0.72);
-    }
-
-    /* Detached Left Sidebar (Vape V4 & Eazvy Hub style) */
-    .vr-rail {
-      background: var(--glass-rail);
-      padding: 16px 12px;
-      display: flex;
-      flex-direction: column;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      gap: 10px;
-    }
-    .rail-brand {
-      padding: 2px 6px 12px;
-      border-bottom: 1px solid var(--divider);
-      margin-bottom: 2px;
-    }
-    .vape-brand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .vape-logo-text {
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      color: #ffffff;
-    }
-    .vape-logo-tag {
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-      border: 1.5px solid var(--accent);
-      color: var(--accent);
-      background: var(--accent-soft);
-      box-shadow: 0 0 10px var(--accent-glow);
-    }
-    .vape-brand-icons {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .vape-mini-icon {
-      font-size: 13px;
-      color: var(--text-muted);
-      cursor: pointer;
-      opacity: 0.8;
-      transition: opacity 120ms ease, transform 120ms ease;
-    }
-    .vape-mini-icon:hover { opacity: 1; transform: scale(1.1); }
-    .rail-subtitle {
-      font-size: 11.5px;
-      color: var(--text-quiet);
-      margin-top: 4px;
-    }
-    .rail-nav {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      flex: 1;
-      overflow-y: auto;
-    }
-    .nav-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      padding: 8px 12px;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--text-muted);
-      font-family: var(--font-body);
-      font-size: 13.5px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 120ms var(--ease-apple), color 120ms var(--ease-apple), border-color 120ms var(--ease-apple);
-    }
-    .nav-item:hover {
-      background: var(--glass-row);
-      color: var(--text);
-    }
-    .nav-item.is-active {
-      background: var(--accent-soft);
-      border-color: rgba(0, 255, 136, 0.35);
-      border-left: 3px solid var(--accent);
-      color: var(--accent);
-      box-shadow: inset 0 0 12px rgba(0, 255, 136, 0.08);
-    }
-    .nav-item-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .nav-item-chevron {
-      font-size: 13px;
-      color: var(--text-quiet);
-      transition: transform 140ms ease, color 140ms ease;
-    }
-    .nav-item.is-active .nav-item-chevron, .nav-item:hover .nav-item-chevron {
-      color: var(--accent);
-      transform: translateX(2px);
-    }
-
-    /* Eazvy Hub User Profile Footer */
-    .rail-user-profile {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      background: rgba(22, 26, 38, 0.9);
-      border: 1px solid var(--divider);
+    /* Compact Technical Spec Table in Hero */
+    .spec-panel {
+      border: 1px solid var(--border);
       border-radius: 10px;
-      margin-top: auto;
-      flex-shrink: 0;
-    }
-    .rail-user-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #171d2b;
-      border: 1.5px solid var(--rim-specular);
-      display: grid;
-      place-items: center;
-      font-size: 14px;
-      flex-shrink: 0;
-    }
-    .rail-user-meta {
-      min-width: 0;
-      flex: 1;
-    }
-    .rail-user-name {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
+      background: var(--surface);
       overflow: hidden;
-      text-overflow: ellipsis;
     }
-    .rail-user-sub {
-      font-size: 10.5px;
-      color: var(--text-quiet);
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .rail-user-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--accent);
-      display: inline-block;
-      box-shadow: 0 0 4px var(--accent);
-    }
-
-    /* Main Obsidian Workspace (Eazvy Hub & Vape V4) */
-    .vr-main {
-      background: var(--glass-main);
-      padding: 16px 20px;
-      display: flex;
-      flex-direction: column;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 16px;
-      gap: 12px;
-    }
-    /* Window Bar Row */
-    .window-bar-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--divider);
-    }
-    .window-title-tag {
-      font-family: var(--font-display);
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .window-ctrl-buttons {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .win-ctrl-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      display: grid;
-      place-items: center;
-      font-size: 11px;
-      color: var(--text-muted);
-      cursor: pointer;
-      transition: background 120ms ease, color 120ms ease;
-    }
-    .win-ctrl-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-    .win-ctrl-btn.close:hover { background: #ef4444; color: #fff; border-color: transparent; }
-
-    /* Top HUD Stat Cards (from Adopt Me - Eazvy Hub) */
-    .vr-hud-cards {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .vr-hud-card {
-      background: rgba(22, 26, 38, 0.85);
-      border: 1px solid var(--divider);
-      border-radius: 8px;
-      padding: 8px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .vr-hud-label {
-      font-size: 10px;
-      font-weight: 700;
-      color: var(--text-quiet);
-      letter-spacing: 0.6px;
-    }
-    .vr-hud-val {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .vr-hud-val.accent {
-      color: var(--accent);
-      text-shadow: 0 0 6px var(--accent-glow);
-    }
-
-    /* Section Comment Divider */
-    .vr-section-comment-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-top: 2px;
-    }
-    .vr-comment-tag {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .vr-comment-tag::before { content: "//"; color: var(--text-quiet); }
-    .vr-comment-tag::after { content: "//"; color: var(--text-quiet); }
-
-    .vr-caption {
-      margin: 2px 0 0;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-    .vr-version {
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      color: var(--text-quiet);
-      white-space: nowrap;
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* Control Rows (Vape V4 Module Cards) */
-    .vr-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      flex: 1;
-      min-height: 340px;
-    }
-    .vr-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      min-height: 48px;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      background: var(--glass-row);
-      transition: background 120ms var(--ease-apple), border-color 120ms var(--ease-apple), transform 100ms var(--ease-apple);
-    }
-    .vr-row.is-interactive {
-      cursor: pointer;
-    }
-    .vr-row.is-interactive:hover {
-      background: var(--glass-row-hover);
-      border-color: rgba(0, 255, 136, 0.28);
-    }
-    .vr-row.is-on {
-      background: linear-gradient(90deg, rgba(0, 255, 136, 0.08) 0%, var(--glass-row) 45%);
-      border-color: rgba(0, 255, 136, 0.35);
-    }
-    .vr-row.is-locked {
-      opacity: 0.5;
-    }
-    .row-text {
-      min-width: 0;
-      flex: 1;
-    }
-    .row-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .row-title-badge {
-      font-size: 9px;
-      padding: 1px 4px;
-      border-radius: 3px;
-      background: rgba(0, 255, 136, 0.16);
-      color: var(--accent);
-      font-weight: 700;
-    }
-    .row-detail {
-      font-size: 11px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-top: 1px;
-    }
-
-    .row-control {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .state-label {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-quiet);
-      font-variant-numeric: tabular-nums;
-      min-width: 32px;
-      text-align: right;
-    }
-    .state-label.is-on {
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* Vape V4 Toggle Switch */
-    .apple-switch {
-      position: relative;
-      width: 40px;
-      height: 22px;
-      border-radius: 5px;
-      background: #181a25;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
-      flex-shrink: 0;
-    }
-    .apple-switch.is-on {
-      background: var(--accent);
-      border-color: var(--accent);
-      box-shadow: 0 0 10px var(--accent-glow);
-    }
-    .apple-switch-thumb {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 16px;
-      height: 16px;
-      border-radius: 3.5px;
-      background: #64748b;
-      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), background 150ms ease;
-    }
-    .apple-switch.is-on .apple-switch-thumb {
-      transform: translateX(18px);
-      background: #0b0c10;
-    }
-
-    /* Slider Row */
-    .slider-wrap {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .step-btn {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.06);
-      color: var(--text);
-      font-size: 13px;
-      line-height: 1;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 120ms ease;
-    }
-    .step-btn:hover { background: rgba(255, 255, 255, 0.16); }
-    .range-track {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 110px;
-      height: 4px;
-      border-radius: 2px;
-      background: #232738;
-      outline: none;
-      cursor: pointer;
-    }
-    .range-track::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      background: var(--accent);
-      box-shadow: 0 0 6px var(--accent-glow);
-      cursor: pointer;
-    }
-    .range-track::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      border: 0;
-      border-radius: 3px;
-      background: var(--accent);
-      box-shadow: 0 0 6px var(--accent-glow);
-      cursor: pointer;
-    }
-
-    .action-pill {
-      padding: 5px 12px;
-      border-radius: 6px;
-      border: 1px solid rgba(0, 255, 136, 0.3);
-      background: rgba(0, 255, 136, 0.1);
-      color: var(--accent);
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    /* Spatial Keyboard Overlay */
-    .vr-keyboard {
-      flex: 1;
-      display: none;
-      flex-direction: column;
-      gap: 10px;
-      padding: 14px;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(255, 255, 255, 0.04);
-      min-height: 368px;
-    }
-    .vr-keyboard.is-visible { display: flex; }
-    .kb-query {
-      padding: 11px 16px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(0, 0, 0, 0.35);
-      font-family: var(--font-mono);
-      font-size: 14px;
-      color: var(--text);
-    }
-    .kb-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      margin-top: 2px;
-    }
-    .kb-row {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-    }
-    .kb-key {
-      min-width: 42px;
-      height: 38px;
-      padding: 0 10px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      font-family: var(--font-body);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 120ms var(--ease-apple);
-    }
-    .kb-key:hover { background: rgba(255, 255, 255, 0.18); }
-    .kb-key.is-primary {
-      background: #ffffff;
-      color: #0b0d11;
-      font-weight: 600;
-      border-color: #ffffff;
-    }
-
-    /* VR Footer */
-    .vr-footer {
+    .spec-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding-top: 14px;
-      margin-top: 14px;
-      border-top: 1px solid var(--divider);
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
     }
-    .vr-status {
-      font-size: 13px;
-      color: var(--text-muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .vr-pager {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      flex-shrink: 0;
-    }
-    .page-btn {
-      width: 38px;
-      height: 30px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      font-size: 16px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 140ms var(--ease-apple), opacity 140ms var(--ease-apple);
-    }
-    .page-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.18); }
-    .page-btn:disabled { opacity: 0.35; cursor: default; }
-    .page-num {
+    .spec-row:last-child { border-bottom: none; }
+    .spec-key { color: var(--muted); }
+    .spec-val {
       font-family: var(--font-mono);
       font-size: 12.5px;
-      color: var(--text-muted);
+      color: var(--text);
       font-variant-numeric: tabular-nums;
-      min-width: 44px;
-      text-align: center;
     }
 
-    /* Simulated VR Pointer Reticle + Haptic Ripple */
-    .vr-reticle {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.18), 0 0 18px rgba(255, 255, 255, 0.45);
-      pointer-events: none;
-      transform: translate(-50%, -50%) scale(1);
-      opacity: 0;
-      transition: opacity 150ms ease, transform 120ms var(--ease-apple), box-shadow 150ms ease;
-      z-index: 30;
-    }
-    .vr-reticle.is-active { opacity: 1; }
-    .vr-reticle.is-interactive-hover {
-      box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.28), 0 0 22px rgba(255, 255, 255, 0.6);
-    }
-    .vr-reticle.is-trigger { transform: translate(-50%, -50%) scale(0.72); }
-    .vr-reticle-ripple {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.85);
-      opacity: 0;
-      pointer-events: none;
-    }
-    .vr-reticle-ripple.is-hover-ripple {
-      animation: hapticHover 300ms var(--ease-apple) forwards;
-    }
-    .vr-reticle-ripple.is-click-ripple {
-      border-width: 2px;
-      border-color: rgba(255, 255, 255, 0.96);
-      box-shadow: 0 0 12px rgba(255, 255, 255, 0.42);
-      animation: hapticClick 380ms var(--ease-apple) forwards;
-    }
-    @keyframes hapticHover {
-      0% { transform: scale(0.95); opacity: 0.58; }
-      100% { transform: scale(2.8); opacity: 0; }
-    }
-    @keyframes hapticClick {
-      0% { transform: scale(0.8); opacity: 0.9; }
-      45% { opacity: 0.55; }
-      100% { transform: scale(3.6); opacity: 0; }
-    }
-
-    /* Modern Drawing-Style ESP Live Preview */
-    .esp-viewport {
-      display: none;
-      margin-top: 16px;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background:
-        radial-gradient(75% 85% at 50% 45%, rgba(22, 30, 44, 0.35) 0%, rgba(5, 7, 10, 0.96) 100%),
-        linear-gradient(180deg, rgba(255, 255, 255, 0.025) 0%, transparent 100%);
-      overflow: hidden;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    }
-    .esp-viewport.is-visible { display: block; }
-    .esp-viewport-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 16px;
-      border-bottom: 1px solid var(--divider);
-      background: rgba(255, 255, 255, 0.02);
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-    .esp-viewport-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      color: var(--text);
-    }
-    .esp-theme-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--esp-accent, #2edbff);
-      box-shadow: 0 0 10px var(--esp-accent, #2edbff);
-    }
-    .esp-canvas-wrap {
-      position: relative;
-      height: 238px;
-      background:
-        linear-gradient(180deg, rgba(10, 14, 22, 0.8) 0%, rgba(6, 8, 12, 0.95) 68%, rgba(14, 18, 26, 0.98) 100%);
-      overflow: hidden;
-    }
-    .esp-grid-floor {
-      position: absolute;
-      left: -20%;
-      right: -20%;
-      bottom: -35%;
-      height: 75%;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 40px 28px;
-      transform: perspective(360px) rotateX(62deg);
-      pointer-events: none;
-    }
-    .esp-cover-wall {
-      position: absolute;
-      left: 52%;
-      bottom: 24px;
-      width: 150px;
-      height: 118px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: linear-gradient(180deg, rgba(32, 38, 48, 0.84) 0%, rgba(18, 22, 29, 0.92) 100%);
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.55);
-      pointer-events: none;
-    }
-    .esp-cover-label {
-      position: absolute;
-      bottom: 8px;
-      right: 10px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: rgba(255, 255, 255, 0.3);
-      letter-spacing: 0.06em;
-    }
-    .esp-entity {
-      position: absolute;
-      bottom: 26px;
-      transform: translateX(-50%);
-      transition: opacity 160ms ease;
-      pointer-events: none;
-    }
-    .esp-entity.is-out-of-range { opacity: 0.14; filter: grayscale(0.9); }
-    .esp-silhouette {
-      position: absolute;
-      inset: 8% 18% 4%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      opacity: 0.92;
-    }
-    .esp-cham-head {
-      width: 26%;
-      aspect-ratio: 1;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
-      margin-bottom: 4%;
-    }
-    .esp-cham-torso {
-      width: 58%;
-      height: 44%;
-      border-radius: 6px 6px 3px 3px;
-      background: rgba(255, 255, 255, 0.12);
-      margin-bottom: 3%;
-    }
-    .esp-cham-legs {
-      width: 50%;
-      height: 36%;
-      display: flex;
-      justify-content: space-between;
-    }
-    .esp-cham-legs span {
-      width: 40%;
-      height: 100%;
-      border-radius: 3px;
-      background: rgba(255, 255, 255, 0.12);
-    }
-    .esp-entity.has-chams .esp-cham-head,
-    .esp-entity.has-chams .esp-cham-torso,
-    .esp-entity.has-chams .esp-cham-legs span {
-      background: var(--entity-cham, rgba(46, 219, 255, 0.34));
-      box-shadow: 0 0 12px var(--entity-glow, rgba(46, 219, 255, 0.38));
-      border: 1px solid var(--entity-accent, #2edbff);
-    }
-    .esp-box-full {
-      position: absolute;
-      inset: 0;
-      border: 1.5px solid var(--entity-accent, #2edbff);
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.65);
-    }
-    .esp-box-corners {
-      position: absolute;
-      inset: 0;
-    }
-    .esp-corner {
-      position: absolute;
-      width: 26%;
-      height: 17%;
-      border-color: var(--entity-accent, #2edbff);
-      border-style: solid;
-      border-width: 0;
-      filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
-    }
-    .esp-corner.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
-    .esp-corner.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
-    .esp-corner.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
-    .esp-corner.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
-    .esp-hp-track {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: -8px;
-      width: 4px;
-      background: rgba(4, 6, 8, 0.92);
-      border: 1px solid rgba(0, 0, 0, 0.9);
-    }
-    .esp-hp-fill {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-    }
-    .esp-name-tag {
-      position: absolute;
-      left: 50%;
-      bottom: calc(100% + 5px);
-      transform: translateX(-50%);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      text-shadow: 0 1px 2px #000, 0 0 4px #000;
-      letter-spacing: 0.01em;
-    }
-    .esp-info-tag {
-      position: absolute;
-      left: 50%;
-      top: calc(100% + 4px);
-      transform: translateX(-50%);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: #d6e0f2;
-      white-space: nowrap;
-      text-shadow: 0 1px 2px #000, 0 0 4px #000;
-    }
-    .esp-disabled-banner {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(5, 6, 9, 0.68);
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
-
-    /* Content Sections */
+    /* Sections */
     .section {
       padding: 64px 0;
-      border-top: 1px solid var(--divider);
+      border-top: 1px solid var(--border);
     }
     .section-head {
-      max-width: 680px;
-      margin-bottom: 32px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 28px;
     }
     .section-kicker {
-      font-size: 13px;
-      color: var(--text-quiet);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--blue-bright);
       margin-bottom: 6px;
     }
     h2 {
-      margin: 0 0 10px;
+      margin: 0;
       font-family: var(--font-display);
-      font-size: clamp(1.5rem, 2.4vw, 2rem);
-      font-weight: 600;
+      font-size: clamp(1.5rem, 2.5vw, 2rem);
+      font-weight: 700;
       letter-spacing: -0.025em;
       text-wrap: balance;
     }
-    .section-head p {
-      margin: 0;
-      color: var(--text-muted);
+    .section-sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      max-width: 58ch;
+      font-size: 14.5px;
     }
 
-    .grid-3 {
+    /* Architecture Bento */
+    .bento {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-    }
-    .obsidian-card {
+    .bento-card {
       padding: 24px;
-      border-radius: 20px;
-      border: 1px solid var(--rim-subtle);
-      background: rgba(255, 255, 255, 0.03);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 150ms ease;
     }
-    .obsidian-card h3 {
+    .bento-card:hover { border-color: var(--blue-border); }
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .span-8 { grid-column: span 8; }
+    .card-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--blue-bright);
+      margin-bottom: 10px;
+    }
+    .bento-card h3 {
       margin: 0 0 8px;
       font-family: var(--font-display);
       font-size: 17px;
-      font-weight: 600;
-      letter-spacing: -0.015em;
+      font-weight: 700;
     }
-    .obsidian-card p {
+    .bento-card p {
       margin: 0;
-      color: var(--text-muted);
-      font-size: 14.5px;
-    }
-    .card-meta {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--text-quiet);
-      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 14px;
     }
 
-    .steps {
-      list-style: none;
-      margin: 0;
-      padding: 0;
+    /* Module Directory */
+    .dir-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cat-tab {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+    }
+    .cat-tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .cat-tab.is-active {
+      background: var(--blue);
+      border-color: transparent;
+      color: #ffffff;
+      font-weight: 600;
+    }
+    .dir-search {
+      height: 34px;
+      width: 240px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 13px;
+      outline: none;
+    }
+    .dir-search:focus { border-color: var(--blue-bright); }
+    .dir-search::placeholder { color: var(--quiet); }
+
+    .module-table {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .module-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 110px;
+      gap: 16px;
+      align-items: center;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+    .module-row:last-child { border-bottom: none; }
+    .module-row.is-head {
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--quiet);
+      padding: 10px 18px;
+    }
+    .mod-name { font-weight: 600; color: var(--text); }
+    .mod-cat { color: var(--muted); font-size: 13px; }
+    .mod-kind {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--blue-bright);
+    }
+
+    /* Install & Source */
+    .install-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+      gap: 14px;
     }
-    .steps li {
-      padding: 22px 24px;
-      border-radius: 20px;
-      border: 1px solid var(--rim-subtle);
-      background: rgba(255, 255, 255, 0.025);
+    .step-card {
+      padding: 20px 22px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
     }
     .step-num {
       font-family: var(--font-mono);
-      font-size: 12.5px;
-      color: var(--text-quiet);
+      font-size: 12px;
+      color: var(--blue-bright);
       margin-bottom: 6px;
       display: block;
     }
-    .steps strong { color: var(--text); font-weight: 600; }
-    .steps p { margin: 6px 0 0; color: var(--text-muted); font-size: 14.5px; }
+    .step-card h3 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+    .step-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
     code {
       font-family: var(--font-mono);
-      font-size: 0.9em;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.07);
+      font-size: 0.88em;
+      background: var(--surface-2);
       padding: 2px 6px;
-      border-radius: 6px;
-      overflow-wrap: anywhere;
+      border-radius: 4px;
+      color: #dbeafe;
     }
 
-    .download-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-top: 20px;
-    }
-    .code-block {
+    .build-box {
       margin-top: 16px;
-      padding: 16px 18px;
-      border-radius: 14px;
-      border: 1px solid var(--rim-subtle);
-      background: rgba(0, 0, 0, 0.45);
+      padding: 22px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .build-cmd {
       font-family: var(--font-mono);
       font-size: 13px;
       color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 6px;
       overflow-x: auto;
     }
+    .build-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
 
+    /* Footer */
     footer {
-      padding: 36px 0 56px;
-      border-top: 1px solid var(--divider);
-      color: var(--text-quiet);
-      font-size: 13.5px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--quiet);
     }
     .footer-inner {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
     .footer-links {
       display: flex;
@@ -1398,1734 +449,365 @@
       gap: 20px;
     }
     .footer-links a {
-      color: var(--text-muted);
+      color: var(--muted);
       text-decoration: none;
     }
-    .footer-links a:hover {
-      color: var(--text);
-      text-decoration: underline;
-      text-underline-offset: 4px;
-    }
+    .footer-links a:hover { color: var(--text); }
 
-    @media (max-width: 960px) {
-      .vr-rig { grid-template-columns: 1fr; }
-      .grid-3, .grid-2, .steps { grid-template-columns: 1fr; }
+    @media (max-width: 860px) {
+      .hero-grid, .install-grid { grid-template-columns: 1fr; }
+      .span-7, .span-5, .span-4, .span-8 { grid-column: span 12; }
       .nav-links { display: none; }
-      .spatial-stage { padding: 18px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
+      .module-row { grid-template-columns: 1fr auto; }
+      .mod-cat { display: none; }
+      .dir-search { width: 100%; }
     }
   </style>
 </head>
 <body>
-  <div class="ambient-canvas" aria-hidden="true"></div>
-
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">Avelis Hub BL</a>
+      <a class="brand" href="#top">Avelis V2</a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#preview">Spatial UI</a>
-        <a href="#controls">Controls</a>
+        <a href="#overview">Architecture</a>
+        <a href="#modules">Modules</a>
         <a href="#install">Install</a>
         <a href="#source">Source</a>
       </nav>
-      <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.6.0" download="AvelisHubBL-source.zip">Download Source</a>
+      <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download</a>
     </div>
   </header>
 
   <main id="top" class="container">
-    <section class="hero" id="preview">
-      <div class="hero-head">
-        <div class="hero-copy">
-          <div class="meta-line">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <div class="hero-meta">
             <span>BONELAB</span>
-            <span aria-hidden="true">·</span>
+            <span class="sep">·</span>
             <span>Meta Quest</span>
-            <span aria-hidden="true">·</span>
-            <span>Left Wrist UI</span>
-            <span aria-hidden="true">·</span>
-            <span>Vape V4 &amp; Exploit Engine</span>
-            <span aria-hidden="true">·</span>
+            <span class="sep">·</span>
+            <span>LemonLoader 0.6.5.1</span>
+            <span class="sep">·</span>
             <span>v1.0.2</span>
           </div>
-          <h1>Vape V4 &amp; Roblox Exploit UI Library for BONELAB.</h1>
-          <p>
-            Avelis Hub BL brings the iconic <strong>Vape V4</strong> menu aesthetic and modern Roblox script hub interface (inspired by Eazvy Hub &amp; Rayfield) to Meta Quest BONELAB. Complete with dark acrylic panels, glowing emerald mint toggles, live HUD telemetry cards, and Quest-optimized Drawing ESP visuals.
+          <h1>Wrist control and network tools for BONELAB.</h1>
+          <p class="hero-lead">
+            Avelis V2 pairs a dual-panel wrist ClickGUI and live Quest Browser dashboard with player overrides, warehouse spawning, LabFusion lobby defense, and low-overhead ESP.
           </p>
-        </div>
-        <div class="hero-actions">
-          <button type="button" class="btn-ghost" id="toggle-panel-btn">Toggle Panel (X + Y)</button>
-          <a class="btn-ghost" href="/AvelisHubBL.dll" download>Prebuilt DLL</a>
-        </div>
-      </div>
-
-      <div class="spatial-stage" id="spatial-stage">
-        <div class="stage-toolbar">
-          <div class="stage-hint">
-            <span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;background:rgba(0,255,136,0.15);border:1px solid rgba(0,255,136,0.35);color:var(--accent);font-size:11px;font-weight:700;letter-spacing:0.5px;">VAPE V4 STYLE</span>
-            <span>Interactive Wrist VR Preview</span>
-            <span aria-hidden="true">·</span>
-            <span id="stage-wrist-badge">Left Wrist · Right Trigger</span>
-          </div>
-          <div class="toolbar-actions">
-            <button type="button" class="toolbar-btn" id="replay-intro-btn">Replay Intro</button>
-            <button type="button" class="toolbar-btn" id="skip-intro-btn">Open Hub</button>
-            <span class="vr-version" id="pointer-readout">Pointer active</span>
+          <div class="hero-actions">
+            <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download Source (.zip)</a>
+            <a class="btn-secondary" href="/AvelisHubBL.dll" download>Prebuilt DLL</a>
+            <a class="inline-link" href="/SHA256SUMS.txt">SHA256SUMS.txt</a>
           </div>
         </div>
 
-        <div class="vr-reticle" id="vr-reticle" aria-hidden="true">
-          <span class="vr-reticle-ripple" id="vr-reticle-ripple"></span>
-        </div>
-
-        <div class="vr-closed-notice" id="vr-closed-notice">
-          <div style="font-family: var(--font-display); font-size: 18px; font-weight: 600;">VR Panel Closed</div>
-          <div style="color: var(--text-muted); font-size: 14px;">Press Left X + Y in BONELAB or click Toggle Panel above to reopen.</div>
-        </div>
-
-        <div class="vr-rig" id="vr-rig">
-          <section class="glass-pane vr-intro" id="vr-intro" aria-label="Onboarding setup">
-            <div class="intro-kicker-row">
-              <span class="intro-kicker">AVELIS HUB V4</span>
-              <span class="vr-version">Quest · 1.0.2</span>
-            </div>
-            <h2 class="intro-title" id="intro-title">Initialize Wrist Interface</h2>
-            <p class="intro-sub" id="intro-sub">Welcome to Avelis Hub V4 · Exploit UI Engine</p>
-            <div class="intro-progress-track">
-              <div class="intro-progress-fill" id="intro-progress-fill"></div>
-            </div>
-            <div class="intro-prompt" id="intro-prompt">Step 1 of 2 · Choose your language</div>
-            <div class="intro-body" id="intro-body"></div>
-            <div class="intro-footer" id="intro-footer"></div>
-          </section>
-
-          <aside class="glass-pane vr-rail" id="vr-rail" aria-label="Mod sections">
-            <div class="rail-brand">
-              <div class="vape-brand-row">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span class="vape-logo-text">VAPE</span>
-                  <span class="vape-logo-tag">V4</span>
-                </div>
-                <div class="vape-brand-icons">
-                  <span class="vape-mini-icon" title="Discord Community">💬</span>
-                  <span class="vape-mini-icon" title="Menu Settings">⚙️</span>
-                </div>
-              </div>
-              <div class="rail-subtitle" id="rail-subtitle">Left Wrist · v1.0.2</div>
-            </div>
-            <div class="rail-nav" id="rail-nav"></div>
-            <!-- Eazvy Hub User Profile Footer -->
-            <div class="rail-user-profile">
-              <div class="rail-user-avatar">👤</div>
-              <div class="rail-user-meta">
-                <div class="rail-user-name" id="rail-username">bistmillah</div>
-                <div class="rail-user-sub"><span class="rail-user-dot"></span>Quest Standalone</div>
-              </div>
-            </div>
-          </aside>
-
-          <section class="glass-pane vr-main" id="vr-main" aria-label="Section controls">
-            <!-- Window Title Bar -->
-            <div class="window-bar-row">
-              <div class="window-title-tag">
-                <span>BONELAB - Avelis Hub V4</span>
-              </div>
-              <div class="window-ctrl-buttons">
-                <span class="win-ctrl-btn" title="Minimize">—</span>
-                <span class="win-ctrl-btn close" title="Close">✕</span>
-              </div>
-            </div>
-
-            <!-- Adopt Me / Eazvy Hub HUD info cards -->
-            <div class="vr-hud-cards">
-              <div class="vr-hud-card">
-                <div class="vr-hud-label">STATUS:</div>
-                <div class="vr-hud-val accent" id="vr-hud-status-val">Armed · Fusion Guard</div>
-              </div>
-              <div class="vr-hud-card">
-                <div class="vr-hud-label">LABFUSION:</div>
-                <div class="vr-hud-val" id="vr-hud-fusion-val">GWDEVSHT (1/10)</div>
-              </div>
-              <div class="vr-hud-card">
-                <div class="vr-hud-label">ACTIVE MODULES:</div>
-                <div class="vr-hud-val" id="vr-hud-modules-val">0 Running</div>
-              </div>
-            </div>
-
-            <!-- Eazvy Hub style comment tag divider -->
-            <div class="vr-section-comment-bar">
-              <div class="vr-comment-tag" id="panel-heading">// ⚔️ Player Tools //</div>
-              <div class="vr-version" id="vr-version-tag">Quest · 1.0.2</div>
-            </div>
-            <p class="vr-caption" id="panel-caption">God mode, rig recovery, stats, avatar swapper and height</p>
-
-            <div class="vr-rows" id="panel-rows"></div>
-
-            <div class="vr-keyboard" id="panel-keyboard" aria-label="Search keyboard">
-              <div class="kb-query" id="kb-query">Type to search…</div>
-              <div class="kb-rows" id="kb-rows"></div>
-            </div>
-
-            <div class="vr-footer">
-              <div class="vr-status" id="panel-status">X + Y to close · L-Wrist · R-Trigger to select</div>
-              <div class="vr-pager">
-                <button type="button" class="page-btn" id="page-prev" aria-label="Previous page">‹</button>
-                <span class="page-num" id="page-num">1 / 2</span>
-                <button type="button" class="page-btn" id="page-next" aria-label="Next page">›</button>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <div class="esp-viewport" id="esp-viewport" aria-label="Drawing ESP live overlay preview">
-          <div class="esp-viewport-bar">
-            <div class="esp-viewport-title">
-              <span class="esp-theme-dot"></span>
-              <span id="esp-viewport-summary">Visuals ESP · Drawing Pool (24 slots · 0.25s slow cache)</span>
-            </div>
-            <span id="esp-viewport-meta">Theme: Cyan · Range: 80m</span>
+        <div class="spec-panel" aria-label="Runtime specifications">
+          <div class="spec-row">
+            <span class="spec-key">Wrist Toggle</span>
+            <span class="spec-val">Left X + Y</span>
           </div>
-          <div class="esp-canvas-wrap" id="esp-canvas-wrap"></div>
+          <div class="spec-row">
+            <span class="spec-key">Quest Dashboard</span>
+            <span class="spec-val">127.0.0.1:6720</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">Module Categories</span>
+            <span class="spec-val">9 Sections · 60+ Controls</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">Target Runtime</span>
+            <span class="spec-val">.NET 8 · BoneLib 3.2.2</span>
+          </div>
+          <div class="spec-row">
+            <span class="spec-key">Localization</span>
+            <span class="spec-val">EN / ES / FR / DE / PT</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="section" id="controls">
+    <section class="section" id="overview">
       <div class="section-head">
-        <div class="section-kicker">Wrist Ergonomics &amp; Intro</div>
-        <h2>Anchored to your wrist. Calibrated at launch.</h2>
-        <p>First launch opens an interactive onboarding intro to pick your language and dominant hand—anchoring the deep obsidian glass menu to your left wrist (or right wrist for left-handed players) with subtle audio feedback.</p>
+        <div>
+          <div class="section-kicker">Architecture</div>
+          <h2>Built for Quest frame budgets and live sessions.</h2>
+        </div>
       </div>
-      <div class="grid-3">
-        <article class="obsidian-card">
-          <div class="card-meta">Left Wrist · X + Y</div>
-          <h3>Holographic wrist mount</h3>
-          <p>The menu floats comfortably above your left wrist and smoothly tracks your forearm movement without obstructing forward vision or jumping.</p>
+      <div class="bento">
+        <article class="bento-card span-7">
+          <div class="card-index">01 · Wrist ClickGUI</div>
+          <h3>Dual-panel wrist anchor</h3>
+          <p>Detached category rail with MISC grouping and a bounded 7-row module column with full-row blue active states, inline sliders, and 2-step calibration.</p>
         </article>
-        <article class="obsidian-card">
-          <div class="card-meta">Dominant Trigger</div>
-          <h3>Right or Left-Handed</h3>
-          <p>Right-handed players point with Right Trigger on the Left Wrist; selecting Left-Handed moves the menu to the Right Wrist and swaps pointer input to Left Trigger.</p>
+        <article class="bento-card span-5">
+          <div class="card-index">02 · Local HTTP Sync</div>
+          <h3>Quest Browser dashboard</h3>
+          <p>Mirrors every toggle, slider, crate search, and Dark/Light theme switch in real time over port 6720 while in-headset.</p>
         </article>
-        <article class="obsidian-card">
-          <div class="card-meta">5 Languages · Audio</div>
-          <h3>Localized setup intro</h3>
-          <p>Switch between English, Español, Français, Deutsch, and Português anytime during startup or in Settings, paired with procedural Unity AudioModule clicks.</p>
+        <article class="bento-card span-5">
+          <div class="card-index">03 · LabFusion</div>
+          <h3>Lobby defense &amp; teleports</h3>
+          <p>Includes 10-hook packet/spawn protection, shield profiles, player cycling, waypoints, and tracked spawn cleanup.</p>
+        </article>
+        <article class="bento-card span-7">
+          <div class="card-index">04 · Quest ESP &amp; Spawning</div>
+          <h3>Pooled overlays &amp; barcode spawning</h3>
+          <p>Renders pooled unlit chams, 2D/corner boxes, health bars, and distance tags alongside batched warehouse crate spawning.</p>
         </article>
       </div>
+    </section>
+
+    <section class="section" id="modules">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Module Index</div>
+          <h2>Included controls across all 9 categories.</h2>
+          <p class="section-sub">Filter by category or search any feature name present in the Quest VR menu and Bone Menu.</p>
+        </div>
+      </div>
+
+      <div class="dir-controls">
+        <div class="cat-tabs" id="cat-tabs" role="tablist" aria-label="Module categories"></div>
+        <input class="dir-search" id="dir-search" type="search" placeholder="Search modules..." autocomplete="off" aria-label="Search modules">
+      </div>
+
+      <div class="module-table" id="module-table"></div>
     </section>
 
     <section class="section" id="install">
       <div class="section-head">
-        <div class="section-kicker">Standalone Meta Quest</div>
-        <h2>Install on BONELAB</h2>
-        <p>Avelis Hub BL runs inside BONELAB with LemonLoader and BoneLib in both Solo and LabFusion lobbies, routing networked spawns automatically through LabFusion when connected.</p>
+        <div>
+          <div class="section-kicker">Deployment</div>
+          <h2>Install on Meta Quest</h2>
+        </div>
       </div>
-      <ol class="steps">
-        <li>
-          <span class="step-num">01. Loader Setup</span>
-          <strong>Prepare LemonLoader 0.6.5.1</strong>
-          <p>Back up BONELAB data and OBBs, patch with LemonLoader 0.6.5.1, grant file permissions, and complete the first launch.</p>
-        </li>
-        <li>
-          <span class="step-num">02. BoneLib Dependency</span>
-          <strong>Verify BoneLib works first</strong>
-          <p>Install a Quest-compatible BoneLib build (compile target is 3.2.2) and confirm Bone Menu opens cleanly in game.</p>
-        </li>
-        <li>
-          <span class="step-num">03. Copy Mod Assembly</span>
-          <strong>Drop only AvelisHubBL.dll into Mods</strong>
-          <p>Copy <code>AvelisHubBL.dll</code> into <code>/sdcard/MelonLoader/&lt;package name&gt;/Mods/</code>. Never copy reference DLLs into Mods.</p>
-        </li>
-        <li>
-          <span class="step-num">04. Launch &amp; Calibrate</span>
-          <strong>Complete the wrist intro</strong>
-          <p>Enter any Solo or LabFusion scene, press X + Y, choose your language and dominant hand in the intro, and pull your dominant trigger to select.</p>
-        </li>
-      </ol>
+      <div class="install-grid">
+        <div class="step-card">
+          <span class="step-num">01</span>
+          <h3>Patch with LemonLoader 0.6.5.1</h3>
+          <p>Back up BONELAB OBBs and save data, patch with LemonLoader 0.6.5.1, grant storage access, and complete one clean launch.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">02</span>
+          <h3>Verify BoneLib 3.2.2</h3>
+          <p>Confirm BoneLib loads in BONELAB and Bone Menu opens before installing additional mods.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">03</span>
+          <h3>Copy AvelisHubBL.dll</h3>
+          <p>Place <code>AvelisHubBL.dll</code> inside <code>/sdcard/MelonLoader/&lt;package&gt;/Mods/</code>.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-num">04</span>
+          <h3>Open Avelis V2 on wrist</h3>
+          <p>Press <code>Left X + Y</code> in-game or open <code>http://127.0.0.1:6720/</code> inside Quest Browser.</p>
+        </div>
+      </div>
     </section>
 
     <section class="section" id="source">
       <div class="section-head">
-        <div class="section-kicker">Source &amp; Release Artifacts</div>
-        <h2>Build the updated Quest DLL</h2>
-        <p><code>AvelisHubBL-source.zip</code> includes v0.6.0 Solo &amp; Fusion God Mode fixes, Fusion-safe 2000× reserve pouch stocking, Ragdoll &amp; Unstuck hand recovery, Strength &amp; Vitality multipliers, favorite spawn crates &amp; paced bursts, saved position checkpoints, and lobby spawn rule inspection.</p>
-      </div>
-      <div class="grid-2">
-        <div class="obsidian-card">
-          <h3>Release Downloads</h3>
-          <p>Download the updated C# source archive, inspect checksums, or build with GitHub Actions.</p>
-          <div class="download-strip">
-            <a class="cta-primary" href="/AvelisHubBL-source.zip?v=0.6.0" download="AvelisHubBL-source.zip">Updated Source (.zip)</a>
-            <a class="btn-ghost" href="/AvelisHubBL.dll" download>Repository DLL</a>
-            <a class="btn-ghost" href="/README.txt">Install Guide</a>
-          </div>
-          <p style="margin-top: 14px; font-size: 13px; color: var(--text-quiet);">
-            Re-run your GitHub Actions workflow after updating source to publish a fresh 0.6.0 DLL. Check <a href="/SHA256SUMS.txt" style="color: var(--text-muted);">SHA256SUMS.txt</a> and <a href="/Lucide-LICENSE.txt" style="color: var(--text-muted);">Lucide-LICENSE.txt</a>.
-          </p>
+        <div>
+          <div class="section-kicker">Build From Source</div>
+          <h2>Compile AvelisHubBL.dll</h2>
+          <p class="section-sub">Extract <code>GameReferences.zip</code> in the repository root and publish with .NET 8 SDK.</p>
         </div>
-        <div class="obsidian-card">
-          <h3>Compile with .NET 8 SDK</h3>
-          <p>Extract <code>GameReferences.zip</code> inside the repo root and publish:</p>
-          <div class="code-block">dotnet publish AvelisHubBL/AvelisHubBL.csproj -c Release</div>
+      </div>
+      <div class="build-box">
+        <div class="build-cmd" id="build-cmd">dotnet publish AvelisHubBL/AvelisHubBL.csproj -c Release</div>
+        <div class="build-actions">
+          <button type="button" class="btn-secondary" id="copy-cmd-btn">Copy Command</button>
+          <a class="btn-primary" href="/AvelisHubBL-source.zip" download="AvelisHubBL-source.zip">Download Source</a>
         </div>
       </div>
     </section>
 
     <footer>
       <div class="footer-inner">
-        <span>Avelis Hub BL · MIT License · Quest Solo &amp; LabFusion Mod</span>
+        <span>Avelis Hub BL · Avelis V2 · MIT License</span>
         <div class="footer-links">
           <a href="/README.txt">README.txt</a>
           <a href="/SHA256SUMS.txt">SHA256SUMS.txt</a>
           <a href="/Lucide-LICENSE.txt">Lucide-LICENSE.txt</a>
-          <a href="/LICENSE">LICENSE</a>
         </div>
       </div>
     </footer>
   </main>
 
   <script>
-    const ICONS = {
-      player: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>',
-      weapons: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/></svg>',
-      spawning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>',
-      movement: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/></svg>',
-      world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
-      npcs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></svg>',
-      visuals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
-      utilities: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
-      settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>'
-    };
-
-    const CRATES = [
-      { name: 'Ford (NPC)', category: 'NPCs', barcode: 'SLZ.BONELAB.Spawnable.Ford' },
-      { name: 'Omni Projector', category: 'NPCs', barcode: 'SLZ.BONELAB.Spawnable.OmniProjector' },
-      { name: 'Crablet', category: 'NPCs', barcode: 'SLZ.BONELAB.Spawnable.Crablet' },
-      { name: 'Eder 22 Pistol', category: 'Weapons', barcode: 'SLZ.BONELAB.Spawnable.Eder22' },
-      { name: 'MK18 Sabrelake', category: 'Weapons', barcode: 'SLZ.BONELAB.Spawnable.MK18' },
-      { name: 'Explosive Barrel', category: 'Props', barcode: 'SLZ.BONELAB.Spawnable.Barrel' },
-      { name: 'Utility Crate', category: 'Props', barcode: 'SLZ.BONELAB.Spawnable.Crate' }
-    ];
-
-    const AVATARS = [
-      { name: 'Ford', barcode: 'SLZ.BONELAB.Avatar.Ford' },
-      { name: 'Fast', barcode: 'SLZ.BONELAB.Avatar.Fast' },
-      { name: 'Heavy', barcode: 'SLZ.BONELAB.Avatar.Heavy' },
-      { name: 'Polyblank', barcode: 'SLZ.BONELAB.Avatar.Polyblank' },
-      { name: 'Strong', barcode: 'SLZ.BONELAB.Avatar.Strong' },
-      { name: 'Tall', barcode: 'SLZ.BONELAB.Avatar.Tall' }
-    ];
-
-    const LEVELS = [
-      { name: '01 - Descent', barcode: 'SLZ.BONELAB.Level.Descent' },
-      { name: '02 - BONELAB Hub', barcode: 'SLZ.BONELAB.Level.Hub' },
-      { name: '03 - LongRun', barcode: 'SLZ.BONELAB.Level.LongRun' },
-      { name: 'Halfway Park', barcode: 'SLZ.BONELAB.Level.HalfwayPark' },
-      { name: 'Tuscany', barcode: 'SLZ.BONELAB.Level.Tuscany' },
-      { name: 'Void G114', barcode: 'SLZ.BONELAB.Level.VoidG114' }
-    ];
-
-    const ESP_THEMES = [
-      { name: 'Cyan', color: '#2edbff', cham: 'rgba(46, 219, 255, 0.32)', glow: 'rgba(46, 219, 255, 0.4)' },
-      { name: 'Sapphire', color: '#3d8aff', cham: 'rgba(61, 138, 255, 0.34)', glow: 'rgba(61, 138, 255, 0.42)' },
-      { name: 'Crimson', color: '#fa3d52', cham: 'rgba(250, 61, 82, 0.34)', glow: 'rgba(250, 61, 82, 0.42)' },
-      { name: 'Emerald', color: '#33eb85', cham: 'rgba(51, 235, 133, 0.32)', glow: 'rgba(51, 235, 133, 0.4)' },
-      { name: 'Amber', color: '#fac233', cham: 'rgba(250, 194, 51, 0.34)', glow: 'rgba(250, 194, 51, 0.42)' }
-    ];
-
-    const DEFAULTS = {
-      god: false, reserve: false, magazine: false, recoil: false, freeze: false,
-      strength: 1, vitality: 1, jump: 1, speed: 1, damage: 1, fireRate: 1, reload: false,
-      customHeight: false, avatarHeight: 1.7,
-      flight: false, flySpeed: 4, noclip: false, teleport: 5,
-      gravity: 1, timeScale: 1,
-      spawnDistance: 2, spawnCount: 1, spawnYaw: 0, spawnFloor: true,
-      objectScale: 1, objectYaw: 0,
-      espEnabled: true, espChams: true, espBoxes: true, espCornerBoxes: true,
-      espNames: true, espHealth: true, espToolsDistance: true, espRange: 80, espTheme: 0,
-      leftHanded: false, panelScale: 1.0, uiAudio: true
-    };
-
-    const LOCALE = {
-      langs: ['English', 'Español', 'Français', 'Deutsch', 'Português'],
-      welcome: [
-        'Welcome to Avelis Hub BL · Wrist Command',
-        'Bienvenido a Avelis Hub BL · Control de Muñeca',
-        'Bienvenue dans Avelis Hub BL · Contrôle Poignet',
-        'Willkommen bei Avelis Hub BL · Handgelenk-Menü',
-        'Bem-vindo ao Avelis Hub BL · Controle de Pulso'
-      ],
-      introTitle: [
-        'Initialize Wrist Interface',
-        'Configurar Interfaz de Muñeca',
-        'Initialiser l’Interface Poignet',
-        'Handgelenk-Interface Einrichten',
-        'Inicializar Interface de Pulso'
-      ],
-      step1: [
-        'Step 1 of 2 · Choose your language',
-        'Paso 1 de 2 · Elige tu idioma',
-        'Étape 1 sur 2 · Choisissez votre langue',
-        'Schritt 1 von 2 · Sprache wählen',
-        'Passo 1 de 2 · Escolha seu idioma'
-      ],
-      step2: [
-        'Step 2 of 2 · Dominant hand & wrist anchor',
-        'Paso 2 de 2 · Mano dominante y anclaje',
-        'Étape 2 sur 2 · Main dominante et ancrage',
-        'Schritt 2 von 2 · Dominante Hand & Anker',
-        'Passo 2 de 2 · Mão dominante e âncora'
-      ],
-      rightTitle: ['Right-Handed', 'Diestro', 'Droitier', 'Rechtshänder', 'Destro'],
-      leftTitle: ['Left-Handed', 'Zurdo', 'Gaucher', 'Linkshänder', 'Canhoto'],
-      rightDetail: [
-        'Left Wrist menu · Right Trigger',
-        'Menú Muñeca Izq. · Gatillo Der.',
-        'Menu Poignet G. · Gâchette D.',
-        'Linkes Handgelenk · Rechter Trigger',
-        'Pulso Esq. · Gatilho Dir.'
-      ],
-      leftDetail: [
-        'Right Wrist menu · Left Trigger',
-        'Menú Muñeca Der. · Gatillo Izq.',
-        'Menu Poignet D. · Gâchette G.',
-        'Rechtes Handgelenk · Linker Trigger',
-        'Pulso Dir. · Gatilho Esq.'
-      ],
-      cont: ['Continue ›', 'Continuar ›', 'Continuer ›', 'Weiter ›', 'Continuar ›'],
-      back: ['‹ Back', '‹ Atrás', '‹ Retour', '‹ Zurück', '‹ Voltar'],
-      launch: ['Enter Hub ›', 'Entrar ›', 'Ouvrir ›', 'Starten ›', 'Entrar ›'],
-      skip: ['Skip', 'Omitir', 'Passer', 'Überspringen', 'Pular'],
-      ready: [
-        'Wrist Matrix Calibrated · Ready',
-        'Muñeca Calibrada · Listo',
-        'Poignet Calibré · Prêt',
-        'Handgelenk Kalibriert · Bereit',
-        'Pulso Calibrado · Pronto'
-      ],
-      sections: [
-        ['Player', 'Weapons', 'Spawning', 'Movement', 'World', 'NPCs', 'Visuals', 'Fusion Ops', 'Settings'],
-        ['Jugador', 'Armas', 'Generador', 'Movimiento', 'Mundo', 'NPCs', 'Visuales', 'Fusion Ops', 'Ajustes'],
-        ['Joueur', 'Armes', 'Création', 'Mouvement', 'Monde', 'PNJ', 'Visuels', 'Fusion Ops', 'Paramètres'],
-        ['Spieler', 'Waffen', 'Spawnen', 'Bewegung', 'Welt', 'NPCs', 'Visuals', 'Fusion Ops', 'Einstell.'],
-        ['Jogador', 'Armas', 'Criar', 'Movimento', 'Mundo', 'NPCs', 'Visuais', 'Fusion Ops', 'Config.']
-      ]
-    };
-
-    const state = {
-      sectionIndex: 0,
-      pageIndex: 0,
-      panelOpen: true,
-      introMode: true,
-      introStep: 0,
-      language: 0,
-      wristAnchor: 0, // 0=Auto, 1=Left Wrist, 2=Right Wrist
-      editingSearch: false,
-      searchMode: 'crates', // 'crates' | 'avatars' | 'levels'
-      query: '',
-      avatarQuery: '',
-      levelQuery: '',
-      categoryIndex: 0,
-      categories: ['All', 'Favorites', 'Props', 'Weapons', 'NPCs'],
-      favorites: ['SLZ.BONELAB.Spawnable.Ford'],
-      crateIndex: 0,
-      avatarIndex: 0,
-      levelIndex: 0,
-      ragdolled: false,
-      savedPos: null,
-      tracked: ['Ford (NPC) #1'],
-      trackedIndex: 0,
-      fusionActive: true,
-      fusionPlayers: ['KairoVR', 'NovaQuest'],
-      fusionPlayerIndex: 0,
-      muteAll: false,
-      devToolsLocked: false,
-      constrainerLocked: false,
-      status: 'X + Y to close · L-Wrist · R-Trigger to select',
-      settings: { ...DEFAULTS }
-    };
-
-    function isRightWrist() {
-      if (state.wristAnchor === 1) return false;
-      if (state.wristAnchor === 2) return true;
-      return state.settings.leftHanded;
-    }
-
-    function wristLabel() {
-      if (state.wristAnchor === 1) return 'Left Wrist';
-      if (state.wristAnchor === 2) return 'Right Wrist';
-      return state.settings.leftHanded ? 'Auto (Right Wrist)' : 'Auto (Left Wrist)';
-    }
-
-    function controlHint() {
-      const wrist = isRightWrist() ? 'R-Wrist' : 'L-Wrist';
-      const trig = state.settings.leftHanded ? 'L-Trigger' : 'R-Trigger';
-      const l = state.language;
-      if (l === 1) return `X + Y cerrar · ${wrist} · ${trig} elegir`;
-      if (l === 2) return `X + Y fermer · ${wrist} · ${trig} choisir`;
-      if (l === 3) return `X + Y schließen · ${wrist} · ${trig} wählen`;
-      if (l === 4) return `X + Y fechar · ${wrist} · ${trig} selecionar`;
-      return `X + Y to close · ${wrist} · ${trig} to select`;
-    }
-
-    function fusionStatusLabel() {
-      return state.fusionActive
-        ? `Fusion Host · ${state.fusionPlayers.length} remote player(s)`
-        : 'Solo (click to simulate Fusion)';
-    }
-
-    function selectedFusionPlayer() {
-      if (!state.fusionActive) return 'Not in Fusion';
-      return `${state.fusionPlayerIndex + 1}/${state.fusionPlayers.length} · ${state.fusionPlayers[state.fusionPlayerIndex]}`;
-    }
-
-    function spawnVerb(count) {
-      return state.fusionActive ? `Fusion spawned ${count} ×` : `Requested ${count} ×`;
-    }
-
-    function filteredCrates() {
-      const cat = state.categories[state.categoryIndex];
-      const q = state.query.trim().toLowerCase();
-      return CRATES.filter(c => {
-        const catOk = cat === 'All' || (cat === 'Favorites' ? state.favorites.includes(c.barcode) : c.category === cat);
-        return catOk && (!q || c.name.toLowerCase().includes(q) || c.barcode.toLowerCase().includes(q));
-      });
-    }
-
-    function selectedCrateObj() {
-      const list = filteredCrates();
-      if (!list.length) return null;
-      const idx = Math.max(0, Math.min(state.crateIndex, list.length - 1));
-      return list[idx];
-    }
-
-    function selectedCrateLabel() {
-      const c = selectedCrateObj();
-      if (!c) return 'No matching crates';
-      const star = state.favorites.includes(c.barcode) ? '★ ' : '';
-      return star + c.name;
-    }
-
-    function selectedTrackedLabel() {
-      if (!state.tracked.length) return 'None tracked';
-      const idx = Math.max(0, Math.min(state.trackedIndex, state.tracked.length - 1));
-      return state.tracked[idx];
-    }
-
-    function filteredAvatars() {
-      const q = state.avatarQuery.trim().toLowerCase();
-      return AVATARS.filter(a => !q || a.name.toLowerCase().includes(q) || a.barcode.toLowerCase().includes(q));
-    }
-
-    function selectedAvatarLabel() {
-      const list = filteredAvatars();
-      if (!list.length) return 'No matching avatars';
-      const idx = Math.max(0, Math.min(state.avatarIndex, list.length - 1));
-      return `${idx + 1}/${list.length} · ${list[idx].name}`;
-    }
-
-    function filteredLevels() {
-      const q = state.levelQuery.trim().toLowerCase();
-      return LEVELS.filter(lv => !q || lv.name.toLowerCase().includes(q) || lv.barcode.toLowerCase().includes(q));
-    }
-
-    function selectedLevelLabel() {
-      const list = filteredLevels();
-      if (!list.length) return 'No matching levels';
-      const idx = Math.max(0, Math.min(state.levelIndex, list.length - 1));
-      return `${idx + 1}/${list.length} · ${list[idx].name}`;
-    }
-
-    const SECTIONS = [
+    const CATEGORIES = [
       {
-        id: 'player', title: 'Player', icon: ICONS.player,
-        caption: 'God mode, rig recovery, stats, avatar swapper and height',
-        rows: [
-          { type: 'toggle', key: 'god', title: 'God mode (Solo & Fusion)' },
-          { type: 'action', title: 'Restore health', run: () => state.fusionActive ? 'Health restored (Fusion).' : 'Health restored.' },
-          {
-            type: 'action', title: 'Ragdoll / Unragdoll',
-            detail: () => state.ragdolled ? 'Ragdolled' : 'Standing',
-            run: () => {
-              state.ragdolled = !state.ragdolled;
-              return state.ragdolled ? 'Ragdolled local player.' : 'Unragdolled local player.';
-            }
-          },
-          { type: 'action', title: 'Unstuck hands & posture', run: () => { state.ragdolled = false; return 'Hands detached and rig posture reset.'; } },
-          { type: 'slider', key: 'strength', title: 'Strength multiplier', min: 0.5, max: 4, step: 0.25 },
-          { type: 'slider', key: 'vitality', title: 'Vitality multiplier', min: 0.5, max: 4, step: 0.25 },
-          { type: 'slider', key: 'jump', title: 'Jump multiplier', min: 1, max: 4, step: 0.25 },
-          { type: 'slider', key: 'speed', title: 'Speed multiplier', min: 0.5, max: 3, step: 0.25 },
-          { type: 'toggle', key: 'freeze', title: 'Freeze player' },
-          { type: 'search', searchMode: 'avatars', title: 'Search avatar crate', detail: () => state.avatarQuery || 'All avatars' },
-          {
-            type: 'action', title: 'Previous avatar', detail: selectedAvatarLabel,
-            run: () => {
-              const list = filteredAvatars();
-              if (!list.length) return 'No matching avatars.';
-              state.avatarIndex = (state.avatarIndex - 1 + list.length) % list.length;
-              return `Selected ${list[state.avatarIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Next avatar', detail: selectedAvatarLabel,
-            run: () => {
-              const list = filteredAvatars();
-              if (!list.length) return 'No matching avatars.';
-              state.avatarIndex = (state.avatarIndex + 1) % list.length;
-              return `Selected ${list[state.avatarIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Swap avatar (no BodyLog)', detail: selectedAvatarLabel,
-            run: () => {
-              const list = filteredAvatars();
-              if (!list.length) return 'No matching avatars.';
-              const av = list[Math.max(0, Math.min(state.avatarIndex, list.length - 1))];
-              return state.fusionActive ? `Fusion AvatarOverride -> ${av.name}.` : `Swapped avatar to ${av.name}.`;
-            }
-          },
-          { type: 'action', title: 'Reset avatar override', run: () => 'Avatar override cleared.' },
-          { type: 'toggle', key: 'customHeight', title: 'Custom avatar height' },
-          { type: 'slider', key: 'avatarHeight', title: 'Avatar height (m)', min: 0.4, max: 3.5, step: 0.1 },
-          {
-            type: 'action', title: 'Reset player overrides',
-            run: () => {
-              Object.assign(state.settings, { god: false, strength: 1, vitality: 1, jump: 1, speed: 1, freeze: false, customHeight: false, avatarHeight: 1.7 });
-              state.ragdolled = false;
-              return 'Player stats, movement, avatar height and gravity restored.';
-            }
-          }
+        name: "Player",
+        items: [
+          ["God mode (Solo & Fusion)", "Toggle"],
+          ["Restore health", "Action"],
+          ["Ragdoll / Unragdoll", "Action"],
+          ["Unstuck hands & posture", "Action"],
+          ["Climb any surface", "Toggle"],
+          ["Strength / Vitality / Jump / Speed", "Slider"],
+          ["Freeze player", "Toggle"],
+          ["Search & swap avatar crate (no BodyLog)", "Search"],
+          ["Custom avatar height (0.4m – 3.5m)", "Toggle + Slider"]
         ]
       },
       {
-        id: 'weapons', title: 'Weapons', icon: ICONS.weapons,
-        caption: 'Fusion-safe ammo reserves, ballistics and weapon inspector',
-        rows: [
-          { type: 'toggle', key: 'reserve', title: 'Infinite reserve ammo' },
-          { type: 'action', title: 'Fill ammo reserves (2000×)', run: () => 'Ammo reserves stocked to 2000 (Light / Med / Heavy).' },
-          { type: 'toggle', key: 'magazine', title: 'Infinite magazine (Solo/Host)' },
-          { type: 'toggle', key: 'reload', title: 'Refill empty magazine' },
-          { type: 'toggle', key: 'recoil', title: 'No recoil' },
-          { type: 'slider', key: 'damage', title: 'Damage multiplier', min: 0.25, max: 4, step: 0.25 },
-          { type: 'slider', key: 'fireRate', title: 'Fire rate multiplier', min: 1, max: 3, step: 0.25 },
-          { type: 'action', title: 'Inspect weapon & ammo', run: () => 'MK18 Sabrelake: 30 rds | 750 RPM · Pouch L:2000 M:2000 H:2000' },
-          {
-            type: 'action', title: 'Reset weapon overrides',
-            run: () => {
-              Object.assign(state.settings, { reserve: false, magazine: false, recoil: false, damage: 1, fireRate: 1, reload: false });
-              return 'Weapon overrides restored.';
-            }
-          }
+        name: "Weapons",
+        items: [
+          ["Infinite reserve ammo", "Toggle"],
+          ["Fill ammo reserves (2000x)", "Action"],
+          ["Bottomless magazine", "Toggle"],
+          ["Refill empty magazine", "Toggle"],
+          ["No recoil", "Toggle"],
+          ["Full-auto trigger", "Toggle"],
+          ["Silent aim & FOV (15° – 180°)", "Toggle + Slider"],
+          ["Fire rate & damage multipliers", "Slider"]
         ]
       },
       {
-        id: 'spawning', title: 'Spawning', icon: ICONS.spawning,
-        caption: 'Solo & Fusion asset spawning, favorites and paced bursts',
-        rows: [
-          {
-            type: 'action', title: 'Next crate category',
-            detail: () => state.categories[state.categoryIndex],
-            run: () => {
-              state.categoryIndex = (state.categoryIndex + 1) % state.categories.length;
-              state.crateIndex = 0;
-              return `Category: ${state.categories[state.categoryIndex]}`;
-            }
-          },
-          {
-            type: 'action', title: 'Pin / unpin favorite crate',
-            detail: () => {
-              const c = selectedCrateObj();
-              if (!c) return `${state.favorites.length} saved`;
-              return state.favorites.includes(c.barcode) ? '★ Pinned' : `Pin (${state.favorites.length} saved)`;
-            },
-            run: () => {
-              const c = selectedCrateObj();
-              if (!c) return 'No crate selected.';
-              const idx = state.favorites.indexOf(c.barcode);
-              if (idx >= 0) {
-                state.favorites.splice(idx, 1);
-                return `Removed ${c.name} from Favorites.`;
-              }
-              state.favorites.push(c.barcode);
-              return `Pinned ${c.name} to Favorites.`;
-            }
-          },
-          { type: 'action', title: 'Refresh warehouse', detail: () => `${CRATES.length} crates indexed`, run: () => 'Warehouse refreshed.' },
-          { type: 'search', title: 'Search by name or barcode', detail: () => state.query || 'All crates' },
-          {
-            type: 'action', title: 'Previous result',
-            run: () => {
-              const list = filteredCrates();
-              if (!list.length) return 'No crates match current filter.';
-              state.crateIndex = (state.crateIndex - 1 + list.length) % list.length;
-              return `Selected ${list[state.crateIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Next result',
-            detail: selectedCrateLabel,
-            run: () => {
-              const list = filteredCrates();
-              if (!list.length) return 'No crates match current filter.';
-              state.crateIndex = (state.crateIndex + 1) % list.length;
-              return `Selected ${list[state.crateIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Spawn selected',
-            detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              if (label === 'No matching crates') return label;
-              state.tracked.push(`${label} #${state.tracked.length + 1}`);
-              state.trackedIndex = state.tracked.length - 1;
-              return `${spawnVerb(state.settings.spawnCount)} ${label}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Mass spawn (10×)',
-            detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              if (label === 'No matching crates') return label;
-              state.tracked.push(`${label} (10× Burst)`);
-              state.trackedIndex = state.tracked.length - 1;
-              return `${spawnVerb(10)} ${label}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Spawn ring (12×)',
-            detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              if (label === 'No matching crates') return label;
-              return `${spawnVerb(12)} ${label} in 360° ring.`;
-            }
-          },
-          {
-            type: 'action', title: 'Spawn wall (3×3)',
-            detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              if (label === 'No matching crates') return label;
-              return `${spawnVerb(9)} ${label} wall.`;
-            }
-          },
-          {
-            type: 'action', title: 'Rain from above (10×)',
-            detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              if (label === 'No matching crates') return label;
-              return `${spawnVerb(10)} ${label} from above.`;
-            }
-          },
-          {
-            type: 'action', title: 'Despawn aimed prop',
-            run: () => {
-              if (!state.tracked.length) return 'Aim at a prop or NPC to despawn it.';
-              const removed = state.tracked.pop();
-              state.trackedIndex = Math.max(0, Math.min(state.trackedIndex, state.tracked.length - 1));
-              return `Despawned ${removed}.`;
-            }
-          },
-          { type: 'slider', key: 'spawnDistance', title: 'Distance (m)', min: 1, max: 10, step: 0.5 },
-          { type: 'slider', key: 'spawnCount', title: 'Quantity', min: 1, max: 20, step: 1 },
-          { type: 'slider', key: 'spawnYaw', title: 'Yaw (degrees)', min: -180, max: 180, step: 15 },
-          { type: 'toggle', key: 'spawnFloor', title: 'Place on surface' },
-          {
-            type: 'action', title: 'Previous tracked object',
-            run: () => {
-              if (!state.tracked.length) return 'No tracked objects.';
-              state.trackedIndex = (state.trackedIndex - 1 + state.tracked.length) % state.tracked.length;
-              return `Selected ${selectedTrackedLabel()}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Next tracked object',
-            detail: selectedTrackedLabel,
-            run: () => {
-              if (!state.tracked.length) return 'No tracked objects.';
-              state.trackedIndex = (state.trackedIndex + 1) % state.tracked.length;
-              return `Selected ${selectedTrackedLabel()}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Undo last spawn',
-            run: () => {
-              if (!state.tracked.length) return 'No tracked spawns to undo.';
-              const removed = state.tracked.pop();
-              state.trackedIndex = Math.max(0, Math.min(state.trackedIndex, state.tracked.length - 1));
-              return `Removed last spawn (${removed}).`;
-            }
-          },
-          {
-            type: 'action', title: 'Remove selected',
-            run: () => {
-              if (!state.tracked.length) return 'No tracked objects.';
-              const removed = state.tracked.splice(state.trackedIndex, 1)[0];
-              state.trackedIndex = Math.max(0, Math.min(state.trackedIndex, state.tracked.length - 1));
-              return `Removed ${removed}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Despawn my Fusion spawns',
-            run: () => state.fusionActive ? 'Fusion despawned your spawned items.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Clear tracked spawns',
-            run: () => {
-              const count = state.tracked.length;
-              state.tracked = [];
-              state.trackedIndex = 0;
-              return `Cleared ${count} tracked spawn(s).`;
-            }
-          }
+        name: "Spawning",
+        items: [
+          ["Crate category browser (All / Favorites / Props / Weapons / NPCs)", "Action"],
+          ["Search crate by name or barcode", "Search"],
+          ["Mass spawn count (1 – 150)", "Slider"],
+          ["Spawn selected crate", "Action"],
+          ["Distance & surface snap", "Slider + Toggle"],
+          ["Undo last spawn", "Action"]
         ]
       },
       {
-        id: 'movement', title: 'Movement', icon: ICONS.movement,
-        caption: 'Flight, noclip, aim teleport and saved position checkpoints',
-        rows: [
-          { type: 'toggle', key: 'flight', title: 'Flight' },
-          { type: 'slider', key: 'flySpeed', title: 'Flight speed (m/s)', min: 1, max: 12, step: 0.5 },
-          { type: 'toggle', key: 'noclip', title: 'Noclip' },
-          { type: 'action', title: 'Teleport to aim', run: () => 'Teleported.' },
-          { type: 'slider', key: 'teleport', title: 'Teleport range (m)', min: 1, max: 25, step: 1 },
-          {
-            type: 'action', title: 'Save position',
-            detail: () => state.savedPos || 'No position saved',
-            run: () => {
-              state.savedPos = 'Saved (2.4, 1.1, -4.8)';
-              return 'Saved position (2.4, 1.1, -4.8).';
-            }
-          },
-          {
-            type: 'action', title: 'Return to saved position',
-            detail: () => state.savedPos || 'No position saved',
-            run: () => state.savedPos ? 'Teleported to saved checkpoint.' : 'Save a position first.'
-          },
-          { type: 'slider', key: 'speed', title: 'Speed multiplier', min: 0.5, max: 3, step: 0.25 },
-          { type: 'slider', key: 'jump', title: 'Jump multiplier', min: 1, max: 4, step: 0.25 },
-          { type: 'slider', key: 'gravity', title: 'Gravity multiplier', min: 0.25, max: 2, step: 0.25 }
+        name: "Movement",
+        items: [
+          ["Flight & speed multiplier", "Toggle + Slider"],
+          ["Noclip", "Toggle"],
+          ["Teleport to aim & max range", "Action + Slider"],
+          ["Drop & return to checkpoint", "Action"]
         ]
       },
       {
-        id: 'world', title: 'World', icon: ICONS.world,
-        caption: 'Level switcher, prop physics and nearby cleanup',
-        rows: [
-          { type: 'search', searchMode: 'levels', title: 'Search level crate', detail: () => state.levelQuery || 'All levels' },
-          {
-            type: 'action', title: 'Previous level', detail: selectedLevelLabel,
-            run: () => {
-              const list = filteredLevels();
-              if (!list.length) return 'No matching levels.';
-              state.levelIndex = (state.levelIndex - 1 + list.length) % list.length;
-              return `Selected ${list[state.levelIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Next level', detail: selectedLevelLabel,
-            run: () => {
-              const list = filteredLevels();
-              if (!list.length) return 'No matching levels.';
-              state.levelIndex = (state.levelIndex + 1) % list.length;
-              return `Selected ${list[state.levelIndex].name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Load / switch level', detail: selectedLevelLabel,
-            run: () => {
-              const list = filteredLevels();
-              if (!list.length) return 'No matching levels.';
-              const lv = list[Math.max(0, Math.min(state.levelIndex, list.length - 1))];
-              return state.fusionActive ? `Switching lobby level to ${lv.name}.` : `Loading ${lv.name}...`;
-            }
-          },
-          { type: 'slider', key: 'gravity', title: 'Gravity multiplier', min: 0.25, max: 2, step: 0.25 },
-          { type: 'slider', key: 'timeScale', title: 'Time scale', min: 0.25, max: 1.5, step: 0.25 },
-          { type: 'action', title: 'Previous tracked object', run: () => `Selected ${selectedTrackedLabel()}.` },
-          { type: 'action', title: 'Next tracked object', detail: selectedTrackedLabel, run: () => `Selected ${selectedTrackedLabel()}.` },
-          { type: 'slider', key: 'objectScale', title: 'Object scale', min: 0.5, max: 2, step: 0.25 },
-          { type: 'slider', key: 'objectYaw', title: 'Object yaw', min: -180, max: 180, step: 15 },
-          { type: 'action', title: 'Apply scale and rotation', run: () => `Updated ${selectedTrackedLabel()}.` },
-          { type: 'action', title: 'Move selected to aim', run: () => `Moved ${selectedTrackedLabel()} to aim.` },
-          { type: 'action', title: 'Restore selected transform', run: () => `Restored ${selectedTrackedLabel()} transform.` },
-          { type: 'action', title: 'Launch aimed/selected prop', run: () => `Launched ${selectedTrackedLabel()} forward.` },
-          { type: 'action', title: 'Bring props to aim', run: () => 'Brought props to aim.' },
-          { type: 'action', title: 'Scatter nearby props', run: () => 'Scattered nearby props.' },
-          { type: 'action', title: 'Clear nearby loose props', run: () => 'Cleared nearby loose props.' },
-          { type: 'action', title: 'Freeze tracked NPCs', run: () => 'Tracked NPCs frozen.' },
-          { type: 'action', title: 'Unfreeze tracked NPCs', run: () => 'Tracked NPCs unfrozen.' },
-          {
-            type: 'action', title: 'Reset world overrides',
-            run: () => {
-              state.settings.gravity = 1;
-              state.settings.timeScale = 1;
-              return 'World overrides restored.';
-            }
-          }
+        name: "World",
+        items: [
+          ["Search level crate", "Search"],
+          ["Load / switch level", "Action"],
+          ["Gravity multiplier", "Slider"],
+          ["Time scale", "Slider"],
+          ["Clear nearby loose props", "Action"],
+          ["Reset world overrides", "Action"]
         ]
       },
       {
-        id: 'npcs', title: 'NPCs', icon: ICONS.npcs,
-        caption: 'Browse tagged NPC crates; manage this hub’s spawns',
-        rows: [
-          {
-            type: 'action', title: 'Browse NPC crates', detail: selectedCrateLabel,
-            run: () => {
-              state.categoryIndex = state.categories.indexOf('NPCs');
-              state.crateIndex = 0;
-              return 'Showing NPC crates.';
-            }
-          },
-          { type: 'search', searchMode: 'crates', title: 'Search by name or barcode', detail: () => state.query || 'All crates' },
-          {
-            type: 'action', title: 'Spawn selected NPC', detail: selectedCrateLabel,
-            run: () => {
-              const label = selectedCrateLabel();
-              state.tracked.push(`${label} #${state.tracked.length + 1}`);
-              return `${spawnVerb(1)} ${label}.`;
-            }
-          },
-          { type: 'action', title: 'Freeze selected', run: () => `Froze ${selectedTrackedLabel()}.` },
-          { type: 'action', title: 'Unfreeze selected', run: () => `Unfroze ${selectedTrackedLabel()}.` },
-          { type: 'action', title: 'Inspect selected', run: () => `${selectedTrackedLabel()} · Active` }
+        name: "NPCs",
+        items: [
+          ["Browse NPC crates", "Action"],
+          ["Spawn selected NPC", "Action"],
+          ["Freeze selected NPC", "Action"],
+          ["Remove tracked NPCs", "Action"]
         ]
       },
       {
-        id: 'visuals', title: 'Visuals', icon: ICONS.visuals,
-        caption: 'Quest-optimized ESP: chams, boxes, HP, tools & distance',
-        rows: [
-          { type: 'toggle', key: 'espEnabled', title: 'ESP enabled' },
-          { type: 'toggle', key: 'espChams', title: 'Player Chams (unlit glow)' },
-          { type: 'toggle', key: 'espBoxes', title: '2D Boxes' },
-          { type: 'toggle', key: 'espCornerBoxes', title: 'Corner-only boxes' },
-          { type: 'toggle', key: 'espNames', title: 'Name tags' },
-          { type: 'toggle', key: 'espHealth', title: 'Health bars' },
-          { type: 'toggle', key: 'espToolsDistance', title: 'Tools & distance' },
-          {
-            type: 'action', title: 'ESP accent theme',
-            detail: () => ESP_THEMES[state.settings.espTheme].name,
-            run: () => {
-              state.settings.espTheme = (state.settings.espTheme + 1) % ESP_THEMES.length;
-              return `ESP theme: ${ESP_THEMES[state.settings.espTheme].name}`;
-            }
-          },
-          { type: 'slider', key: 'espRange', title: 'ESP max range (m)', min: 15, max: 150, step: 5 }
+        name: "Visuals",
+        items: [
+          ["ESP master switch", "Toggle"],
+          ["Player Chams (unlit glow)", "Toggle"],
+          ["2D Boxes & Corner-only boxes", "Toggle"],
+          ["Name tags, health bars, tools & distance", "Toggle"],
+          ["ESP accent theme & max range (15m – 150m)", "Action + Slider"]
         ]
       },
       {
-        id: 'utilities', title: 'Fusion Ops', icon: ICONS.utilities,
-        caption: 'Lobby status, compatibility checks, attribution and moderation',
-        rows: [
-          {
-            type: 'action', title: 'Fusion status', detail: fusionStatusLabel,
-            run: () => {
-              state.fusionActive = !state.fusionActive;
-              return fusionStatusLabel();
-            }
-          },
-          {
-            type: 'action', title: 'Check spawn & lobby rules',
-            run: () => {
-              if (!state.fusionActive) return 'Solo mode · All local warehouse spawns allowed.';
-              const dev = state.devToolsLocked ? 'OWNER' : 'DEFAULT';
-              const c = selectedCrateObj();
-              const crateStatus = c ? ` · ${c.name}: Fusion OK` : '';
-              return `Spawning: Allowed (DevTools=${dev}) · Mortality=ON · Knockout=OFF${crateStatus}`;
-            }
-          },
-          {
-            type: 'action', title: 'Clear blind / knockout screen',
-            run: () => 'Cleared Vision blind and knockout overlay.'
-          },
-          {
-            type: 'action', title: 'Cycle Fusion player', detail: selectedFusionPlayer,
-            run: () => {
-              if (!state.fusionActive) return 'Join a Fusion session first.';
-              state.fusionPlayerIndex = (state.fusionPlayerIndex + 1) % state.fusionPlayers.length;
-              return `Target: ${state.fusionPlayers[state.fusionPlayerIndex]}`;
-            }
-          },
-          {
-            type: 'action', title: 'Inspect Fusion player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `${state.fusionPlayers[state.fusionPlayerIndex]} (Player) · Ford · 14m away` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Steal player avatar', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Stole ${state.fusionPlayers[state.fusionPlayerIndex]}'s avatar via AvatarOverride.` : 'Join a Fusion session first.'
-          },
-          { type: 'action', title: 'Reset stolen avatar', run: () => 'Avatar override cleared.' },
-          {
-            type: 'action', title: 'Mute / unmute player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Toggled mute for ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Mute all / Unmute all',
-            detail: () => state.muteAll ? 'ALL MUTED' : 'Active',
-            run: () => {
-              if (!state.fusionActive) return 'Join a Fusion session first.';
-              state.muteAll = !state.muteAll;
-              return state.muteAll ? `Muted all ${state.fusionPlayers.length} Fusion players.` : 'Unmuted all Fusion players.';
-            }
-          },
-          {
-            type: 'action', title: 'Spawn log',
-            run: () => 'You · Ford (NPC) [42] | KairoVR · MK18 [41]'
-          },
-          {
-            type: 'action', title: 'Ghost scan',
-            run: () => state.fusionActive ? 'No ghosted players detected.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Health watch',
-            run: () => state.fusionActive ? 'KairoVR 84/100 HP · NovaQuest 46/100 HP' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Ammo / held item watch',
-            run: () => state.fusionActive ? 'KairoVR: MK18 · NovaQuest: Spawn Gun' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Spoof check',
-            run: () => state.fusionActive ? 'No platform-ID mismatches detected.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Who spawned this?',
-            run: () => state.fusionActive ? 'Ford (NPC) [42] · Owned by You.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Teleport to Fusion player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Teleported to ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Bring Fusion player here', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Teleported ${state.fusionPlayers[state.fusionPlayerIndex]} to you.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Gather all Fusion players',
-            run: () => state.fusionActive ? `Gathered ${state.fusionPlayers.length} Fusion player(s) around you.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Switch / request level', detail: selectedLevelLabel,
-            run: () => {
-              if (!state.fusionActive) return 'Join a Fusion session first.';
-              const lv = filteredLevels()[state.levelIndex] || LEVELS[0];
-              return `Switching lobby level to ${lv.name}.`;
-            }
-          },
-          {
-            type: 'action', title: 'Lock Dev Tools (Host)',
-            detail: () => state.devToolsLocked ? 'LOCKED' : 'Open',
-            run: () => {
-              if (!state.fusionActive) return 'Join a Fusion session first.';
-              state.devToolsLocked = !state.devToolsLocked;
-              return state.devToolsLocked ? 'Host locked Dev Tools (Owner only).' : 'Dev Tools unlocked (Default permissions).';
-            }
-          },
-          {
-            type: 'action', title: 'Lock Constrainer (Host)',
-            detail: () => state.constrainerLocked ? 'LOCKED' : 'Open',
-            run: () => {
-              if (!state.fusionActive) return 'Join a Fusion session first.';
-              state.constrainerLocked = !state.constrainerLocked;
-              return state.constrainerLocked ? 'Host locked Constrainer (Owner only).' : 'Constrainer unlocked (Default permissions).';
-            }
-          },
-          {
-            type: 'action', title: 'Spawn on Fusion player', detail: selectedCrateLabel,
-            run: () => state.fusionActive ? `Fusion spawned 1 × ${selectedCrateLabel()} on ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Mass spawn on player (8×)', detail: selectedCrateLabel,
-            run: () => state.fusionActive ? `Fusion spawned 8 × ${selectedCrateLabel()} around ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Spawn ring on player (8×)', detail: selectedCrateLabel,
-            run: () => state.fusionActive ? `Fusion spawned 8 × ${selectedCrateLabel()} ring around ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Fusion SlowMo pulse',
-            run: () => state.fusionActive ? 'Sent Fusion SlowMo pulse.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Despawn my Fusion spawns',
-            run: () => state.fusionActive ? 'Fusion despawned your spawned items.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Despawn all Fusion props',
-            run: () => state.fusionActive ? 'Despawned all networked Fusion props.' : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Kick Fusion player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Kicked ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          {
-            type: 'action', title: 'Ban Fusion player', detail: selectedFusionPlayer,
-            run: () => state.fusionActive ? `Banned ${state.fusionPlayers[state.fusionPlayerIndex]}.` : 'Join a Fusion session first.'
-          },
-          { type: 'action', title: 'About Avelis Hub BL', run: () => 'Avelis Hub BL 0.6.0 · Quest / LemonLoader 0.6.5.1 · BoneLib' },
-          { type: 'action', title: 'Controller help', run: controlHint }
+        name: "Fusion Ops",
+        items: [
+          ["Fusion lobby status & session mode", "Action"],
+          ["10-hook packet & spawn defense shield", "Action"],
+          ["Cycle remote Fusion players", "Action"],
+          ["Teleport to Fusion player", "Action"],
+          ["Despawn local Fusion props", "Action"]
         ]
       },
       {
-        id: 'settings', title: 'Settings', icon: ICONS.settings,
-        caption: 'Language, wrist anchor, handedness and saved defaults',
-        rows: [
-          {
-            type: 'action', title: 'Language',
-            detail: () => LOCALE.langs[state.language],
-            run: () => {
-              state.language = (state.language + 1) % LOCALE.langs.length;
-              return `Language: ${LOCALE.langs[state.language]}`;
-            }
-          },
-          { type: 'toggle', key: 'leftHanded', title: 'Left-handed mode' },
-          {
-            type: 'action', title: 'Wrist anchor',
-            detail: wristLabel,
-            run: () => {
-              state.wristAnchor = (state.wristAnchor + 1) % 3;
-              return `Wrist anchor: ${wristLabel()}`;
-            }
-          },
-          { type: 'slider', key: 'panelScale', title: 'Wrist scale', min: 0.7, max: 1.4, step: 0.1 },
-          { type: 'toggle', key: 'uiAudio', title: 'UI audio' },
-          {
-            type: 'action', title: 'Run intro setup',
-            run: () => {
-              state.introMode = true;
-              state.introStep = 0;
-              return 'Onboarding setup opened.';
-            }
-          },
-          {
-            type: 'action', title: 'Save settings',
-            run: () => {
-              localStorage.setItem('avelis_hub_settings', JSON.stringify(state.settings));
-              return 'Settings saved.';
-            }
-          },
-          {
-            type: 'action', title: 'Load saved settings',
-            run: () => {
-              const saved = localStorage.getItem('avelis_hub_settings');
-              if (!saved) return 'No saved settings found.';
-              Object.assign(state.settings, JSON.parse(saved));
-              return 'Saved settings loaded.';
-            }
-          },
-          {
-            type: 'action', title: 'Restore defaults and save',
-            run: () => {
-              state.settings = { ...DEFAULTS };
-              localStorage.setItem('avelis_hub_settings', JSON.stringify(state.settings));
-              return 'Default settings restored and saved.';
-            }
-          },
-          {
-            type: 'action', title: 'Toggle VR panel',
-            run: () => {
-              togglePanel();
-              return state.panelOpen ? 'VR panel open.' : 'VR panel closed.';
-            }
-          }
+        name: "Settings",
+        items: [
+          ["Language (EN / ES / FR / DE / PT)", "Action"],
+          ["Left-handed mode", "Toggle"],
+          ["Wrist anchor (Auto / Left / Right)", "Action"],
+          ["Wrist panel scale", "Slider"],
+          ["UI audio", "Toggle"],
+          ["Dark / Light UI theme", "Toggle"],
+          ["Replay onboarding setup", "Action"]
         ]
       }
     ];
 
-    const ROWS_PER_PAGE = 6;
-    const KEYBOARD_ROWS = [
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
-      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-      ['Z', 'X', 'C', 'V', 'B', 'N', 'M', '-', '_', '.'],
-      ['Cancel', 'Space', 'Delete', 'Clear', 'Search']
-    ];
+    let activeCat = "All";
+    let query = "";
 
-    const railEl = document.getElementById('vr-rail');
-    const mainEl = document.getElementById('vr-main');
-    const introEl = document.getElementById('vr-intro');
-    const introTitleEl = document.getElementById('intro-title');
-    const introSubEl = document.getElementById('intro-sub');
-    const introFillEl = document.getElementById('intro-progress-fill');
-    const introPromptEl = document.getElementById('intro-prompt');
-    const introBodyEl = document.getElementById('intro-body');
-    const introFooterEl = document.getElementById('intro-footer');
-    const railSubtitleEl = document.getElementById('rail-subtitle');
-    const stageWristBadgeEl = document.getElementById('stage-wrist-badge');
-    const replayIntroBtn = document.getElementById('replay-intro-btn');
-    const skipIntroBtn = document.getElementById('skip-intro-btn');
-    const railNav = document.getElementById('rail-nav');
-    const headingEl = document.getElementById('panel-heading');
-    const captionEl = document.getElementById('panel-caption');
-    const rowsEl = document.getElementById('panel-rows');
-    const keyboardEl = document.getElementById('panel-keyboard');
-    const kbQueryEl = document.getElementById('kb-query');
-    const kbRowsEl = document.getElementById('kb-rows');
-    const statusEl = document.getElementById('panel-status');
-    const pagePrevEl = document.getElementById('page-prev');
-    const pageNextEl = document.getElementById('page-next');
-    const pageNumEl = document.getElementById('page-num');
-    const rigEl = document.getElementById('vr-rig');
-    const closedNoticeEl = document.getElementById('vr-closed-notice');
-    const stageEl = document.getElementById('spatial-stage');
-    const reticleEl = document.getElementById('vr-reticle');
-    const reticleRippleEl = document.getElementById('vr-reticle-ripple');
-    const pointerReadout = document.getElementById('pointer-readout');
-    let lastHoverTarget = null;
-    let webAudioCtx = null;
+    const tabsEl = document.getElementById("cat-tabs");
+    const tableEl = document.getElementById("module-table");
+    const searchEl = document.getElementById("dir-search");
+    const copyBtn = document.getElementById("copy-cmd-btn");
 
-    function playUiTone(kind) {
-      if (!state.settings.uiAudio) return;
-      try {
-        const AudioCtor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtor) return;
-        if (!webAudioCtx) webAudioCtx = new AudioCtor();
-        if (webAudioCtx.state === 'suspended') webAudioCtx.resume();
-        const now = webAudioCtx.currentTime;
-        const osc = webAudioCtx.createOscillator();
-        const gain = webAudioCtx.createGain();
-        osc.type = 'sine';
-        if (kind === 'ready') {
-          osc.frequency.setValueAtTime(523.25, now);
-          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.18);
-          gain.gain.setValueAtTime(0.05, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
-          osc.connect(gain); gain.connect(webAudioCtx.destination);
-          osc.start(now); osc.stop(now + 0.3);
-        } else {
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.exponentialRampToValueAtTime(1180, now + 0.03);
-          gain.gain.setValueAtTime(0.03, now);
-          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
-          osc.connect(gain); gain.connect(webAudioCtx.destination);
-          osc.start(now); osc.stop(now + 0.05);
-        }
-      } catch {}
-    }
-
-    function triggerReticleRipple(kind) {
-      if (!reticleRippleEl) return;
-      reticleRippleEl.classList.remove('is-hover-ripple', 'is-click-ripple');
-      void reticleRippleEl.offsetWidth;
-      reticleRippleEl.classList.add(kind === 'click' ? 'is-click-ripple' : 'is-hover-ripple');
-    }
-
-    function formatVal(val) {
-      return Number.isInteger(val) ? String(val) : String(Number(val.toFixed(2)));
-    }
-
-    function togglePanel() {
-      state.panelOpen = !state.panelOpen;
-      rigEl.classList.toggle('is-closed', !state.panelOpen);
-      closedNoticeEl.classList.toggle('is-visible', !state.panelOpen);
-      render();
-    }
-
-    function renderIntro() {
-      const l = state.language;
-      introTitleEl.textContent = LOCALE.introTitle[l];
-      introSubEl.textContent = LOCALE.welcome[l];
-      introBodyEl.innerHTML = '';
-      introFooterEl.innerHTML = '';
-
-      if (state.introStep === 0) {
-        introFillEl.style.width = '34%';
-        introPromptEl.textContent = LOCALE.step1[l];
-        const grid = document.createElement('div');
-        grid.className = 'intro-lang-grid';
-        LOCALE.langs.forEach((name, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'intro-choice' + (idx === l ? ' is-selected' : '') + (idx === 4 ? ' intro-choice-last' : '');
-          btn.innerHTML = `<div style="font-weight:600;font-size:15px;">${name}</div>`;
-          btn.addEventListener('click', () => {
-            state.language = idx;
-            playUiTone('tap');
-            render();
-          });
-          grid.appendChild(btn);
+    function renderDirectory() {
+      tabsEl.innerHTML = "";
+      ["All", ...CATEGORIES.map((c) => c.name)].forEach((name) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cat-tab" + (activeCat === name ? " is-active" : "");
+        btn.textContent = name;
+        btn.addEventListener("click", () => {
+          activeCat = name;
+          renderDirectory();
         });
-        introBodyEl.appendChild(grid);
-
-        const skipBtn = document.createElement('button');
-        skipBtn.type = 'button';
-        skipBtn.className = 'intro-btn';
-        skipBtn.textContent = LOCALE.skip[l];
-        skipBtn.addEventListener('click', () => {
-          state.introMode = false;
-          state.status = controlHint();
-          playUiTone('ready');
-          render();
-        });
-
-        const nextBtn = document.createElement('button');
-        nextBtn.type = 'button';
-        nextBtn.className = 'intro-btn is-primary';
-        nextBtn.textContent = LOCALE.cont[l];
-        nextBtn.addEventListener('click', () => {
-          state.introStep = 1;
-          playUiTone('tap');
-          render();
-        });
-
-        introFooterEl.appendChild(skipBtn);
-        introFooterEl.appendChild(nextBtn);
-      } else if (state.introStep === 1) {
-        introFillEl.style.width = '68%';
-        introPromptEl.textContent = LOCALE.step2[l];
-        const grid = document.createElement('div');
-        grid.className = 'intro-hand-grid';
-
-        const mkHand = (isLeft, title, detail) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'intro-choice intro-hand-card' + (state.settings.leftHanded === isLeft ? ' is-selected' : '');
-          btn.innerHTML = `<div class="intro-hand-title">${title}</div><div class="intro-hand-detail">${detail}</div>`;
-          btn.addEventListener('click', () => {
-            state.settings.leftHanded = isLeft;
-            state.wristAnchor = 0;
-            state.status = controlHint();
-            playUiTone('tap');
-            render();
-          });
-          return btn;
-        };
-        grid.appendChild(mkHand(false, LOCALE.rightTitle[l], LOCALE.rightDetail[l]));
-        grid.appendChild(mkHand(true, LOCALE.leftTitle[l], LOCALE.leftDetail[l]));
-        introBodyEl.appendChild(grid);
-
-        const skipBtn = document.createElement('button');
-        skipBtn.type = 'button';
-        skipBtn.className = 'intro-btn';
-        skipBtn.textContent = LOCALE.skip[l];
-        skipBtn.addEventListener('click', () => {
-          state.introMode = false;
-          state.status = controlHint();
-          playUiTone('ready');
-          render();
-        });
-
-        const group = document.createElement('div');
-        group.className = 'intro-btn-group';
-        const backBtn = document.createElement('button');
-        backBtn.type = 'button';
-        backBtn.className = 'intro-btn';
-        backBtn.textContent = LOCALE.back[l];
-        backBtn.addEventListener('click', () => {
-          state.introStep = 0;
-          playUiTone('tap');
-          render();
-        });
-        const launchBtn = document.createElement('button');
-        launchBtn.type = 'button';
-        launchBtn.className = 'intro-btn is-primary';
-        launchBtn.textContent = LOCALE.launch[l];
-        launchBtn.addEventListener('click', () => {
-          state.introStep = 2;
-          playUiTone('ready');
-          render();
-          setTimeout(() => {
-            if (state.introMode && state.introStep === 2) {
-              state.introMode = false;
-              state.status = controlHint();
-              render();
-            }
-          }, 620);
-        });
-        group.appendChild(backBtn);
-        group.appendChild(launchBtn);
-        introFooterEl.appendChild(skipBtn);
-        introFooterEl.appendChild(group);
-      } else {
-        introFillEl.style.width = '100%';
-        introPromptEl.textContent = LOCALE.ready[l];
-        const ready = document.createElement('div');
-        ready.className = 'intro-ready-box';
-        ready.textContent = LOCALE.ready[l];
-        introBodyEl.appendChild(ready);
-      }
-    }
-
-    const espViewportEl = document.getElementById('esp-viewport');
-    const espCanvasWrapEl = document.getElementById('esp-canvas-wrap');
-    const espViewportMetaEl = document.getElementById('esp-viewport-meta');
-    const ESP_DEMO_PLAYERS = [
-      { name: '[HOST] KairoVR', host: true, left: '24%', width: 66, height: 142, hp: 0.84, tool: 'MK18', dist: 14 },
-      { name: 'NovaQuest', host: false, left: '61%', width: 52, height: 112, hp: 0.46, tool: 'Spawn Gun', dist: 28 },
-      { name: 'VoidRunner', host: false, left: '84%', width: 36, height: 78, hp: 0.96, tool: 'Crowbar', dist: 95 }
-    ];
-
-    function hpColor(hp) {
-      if (hp > 0.55) return '#38ed66';
-      if (hp > 0.25) return '#fae038';
-      return '#f73342';
-    }
-
-    function renderEspPreview() {
-      const showViewport = state.panelOpen && !state.introMode && (state.sectionIndex === 6 || state.settings.espEnabled);
-      espViewportEl.classList.toggle('is-visible', showViewport);
-      if (!showViewport) return;
-
-      const s = state.settings;
-      const theme = ESP_THEMES[s.espTheme] || ESP_THEMES[0];
-      espViewportEl.style.setProperty('--esp-accent', theme.color);
-      espViewportMetaEl.textContent = `Theme: ${theme.name} · Range: ${s.espRange}m · ${s.espEnabled ? 'ACTIVE' : 'OFF'}`;
-
-      let html = '<div class="esp-grid-floor"></div><div class="esp-cover-wall"><span class="esp-cover-label">WALL COVER</span></div>';
-      ESP_DEMO_PLAYERS.forEach(p => {
-        const inRange = p.dist <= s.espRange;
-        const accent = p.host ? '#ffcc38' : theme.color;
-        const cham = p.host ? 'rgba(255, 204, 56, 0.34)' : theme.cham;
-        const glow = p.host ? 'rgba(255, 204, 56, 0.42)' : theme.glow;
-        const cls = 'esp-entity' + (s.espEnabled && s.espChams && inRange ? ' has-chams' : '') + (!inRange ? ' is-out-of-range' : '');
-
-        html += `<div class="${cls}" style="left:${p.left};width:${p.width}px;height:${p.height}px;--entity-accent:${accent};--entity-cham:${cham};--entity-glow:${glow};">`;
-        html += '<div class="esp-silhouette"><div class="esp-cham-head"></div><div class="esp-cham-torso"></div><div class="esp-cham-legs"><span></span><span></span></div></div>';
-
-        if (s.espEnabled && inRange) {
-          if (s.espBoxes) {
-            if (s.espCornerBoxes) {
-              html += '<div class="esp-box-corners"><span class="esp-corner tl"></span><span class="esp-corner tr"></span><span class="esp-corner bl"></span><span class="esp-corner br"></span></div>';
-            } else {
-              html += '<div class="esp-box-full"></div>';
-            }
-          }
-          if (s.espHealth) {
-            html += `<div class="esp-hp-track"><div class="esp-hp-fill" style="height:${Math.round(p.hp * 100)}%;background:${hpColor(p.hp)};"></div></div>`;
-          }
-          if (s.espNames) {
-            html += `<div class="esp-name-tag" style="color:${p.host ? '#ffcc38' : '#f4f7fc'};">${p.name}</div>`;
-          }
-          if (s.espToolsDistance) {
-            html += `<div class="esp-info-tag">${p.tool} · ${p.dist}m</div>`;
-          }
-        }
-        html += '</div>';
+        tabsEl.appendChild(btn);
       });
 
-      if (!s.espEnabled) {
-        html += '<div class="esp-disabled-banner">ESP disabled · Toggle "ESP enabled" ON to render overlay</div>';
-      }
-      espCanvasWrapEl.innerHTML = html;
-    }
+      const needle = query.trim().toLowerCase();
+      const rows = [];
+      CATEGORIES.forEach((cat) => {
+        if (activeCat !== "All" && cat.name !== activeCat && !needle) return;
+        cat.items.forEach(([title, kind]) => {
+          if (needle && !title.toLowerCase().includes(needle) && !cat.name.toLowerCase().includes(needle)) return;
+          rows.push({ cat: cat.name, title, kind });
+        });
+      });
 
-    function render() {
-      const wristText = isRightWrist() ? 'Right Wrist' : 'Left Wrist';
-      const triggerText = state.settings.leftHanded ? 'Left Trigger' : 'Right Trigger';
-      stageWristBadgeEl.textContent = `${wristText} · ${triggerText}`;
-      railSubtitleEl.textContent = `${wristText} · v0.6.0`;
-      skipIntroBtn.style.display = state.introMode ? 'inline-flex' : 'none';
-      replayIntroBtn.style.display = state.introMode ? 'none' : 'inline-flex';
+      tableEl.innerHTML = "";
+      const head = document.createElement("div");
+      head.className = "module-row is-head";
+      head.innerHTML = "<span>Module</span><span>Category</span><span style='text-align:right'>Control</span>";
+      tableEl.appendChild(head);
 
-      rigEl.classList.toggle('is-intro', state.introMode);
-      introEl.classList.toggle('is-visible', state.introMode);
-      railEl.style.display = state.introMode ? 'none' : 'flex';
-      mainEl.style.display = state.introMode ? 'none' : 'flex';
-
-      if (state.introMode) {
-        renderIntro();
-        renderEspPreview();
+      if (rows.length === 0) {
+        const empty = document.createElement("div");
+        empty.style.cssText = "padding:24px;text-align:center;color:var(--quiet);font-size:13.5px;";
+        empty.textContent = `No modules matched "${query}".`;
+        tableEl.appendChild(empty);
         return;
       }
 
-      const section = SECTIONS[state.sectionIndex];
-      const l = state.language;
-
-      // Update Eazvy Hub HUD status cards
-      let activeCount = 0;
-      Object.keys(state.settings).forEach(k => {
-        if (typeof state.settings[k] === 'boolean' && state.settings[k]) activeCount++;
-      });
-      const hudStatusEl = document.getElementById('vr-hud-status-val');
-      const hudModulesEl = document.getElementById('vr-hud-modules-val');
-      if (hudStatusEl) hudStatusEl.textContent = activeCount > 0 ? `${activeCount} Modules Active` : 'Armed · Guarded';
-      if (hudModulesEl) hudModulesEl.textContent = `${activeCount} Running`;
-
-      railNav.innerHTML = '';
-      SECTIONS.forEach((sec, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'nav-item' + (idx === state.sectionIndex ? ' is-active' : '');
-        const label = LOCALE.sections[l][idx] || sec.title;
-        btn.innerHTML = `<div class="nav-item-left"><span style="width:16px;text-align:center;">${sec.icon}</span><span>${label}</span></div><span class="nav-item-chevron">›</span>`;
-        btn.addEventListener('click', () => {
-          state.sectionIndex = idx;
-          state.pageIndex = 0;
-          state.editingSearch = false;
-          playUiTone('tap');
-          render();
-        });
-        railNav.appendChild(btn);
-      });
-
-      const activeQuery = state.searchMode === 'avatars' ? state.avatarQuery : state.searchMode === 'levels' ? state.levelQuery : state.query;
-      headingEl.textContent = state.editingSearch
-        ? (state.searchMode === 'avatars' ? '// 🔍 Search Avatars //' : state.searchMode === 'levels' ? '// 🔍 Search Levels //' : '// 🔍 Search Warehouse //')
-        : `// ${section.icon} ${LOCALE.sections[l][state.sectionIndex] || section.title} //`;
-      captionEl.textContent = state.editingSearch
-        ? `Point with ${state.settings.leftHanded ? 'left' : 'right'} hand and pull ${triggerText} to type.`
-        : section.caption;
-      statusEl.textContent = state.status;
-
-      rowsEl.style.display = state.editingSearch ? 'none' : 'flex';
-      keyboardEl.classList.toggle('is-visible', state.editingSearch);
-
-      if (state.editingSearch) {
-        kbQueryEl.textContent = activeQuery.length ? activeQuery : 'Type to search…';
-        pageNumEl.textContent = 'FILTER';
-        pagePrevEl.disabled = true;
-        pageNextEl.disabled = true;
-        renderKeyboard();
-        renderEspPreview();
-        return;
-      }
-
-      const pages = Math.max(1, Math.ceil(section.rows.length / ROWS_PER_PAGE));
-      state.pageIndex = Math.max(0, Math.min(state.pageIndex, pages - 1));
-      pageNumEl.textContent = `${state.pageIndex + 1} / ${pages}`;
-      pagePrevEl.disabled = state.pageIndex === 0;
-      pageNextEl.disabled = state.pageIndex >= pages - 1;
-
-      const slice = section.rows.slice(state.pageIndex * ROWS_PER_PAGE, (state.pageIndex + 1) * ROWS_PER_PAGE);
-      rowsEl.innerHTML = '';
-
-      slice.forEach(row => {
-        const card = document.createElement('div');
-        const detailText = typeof row.detail === 'function' ? row.detail() : (row.detail || '');
-        const isInteractive = row.type !== 'locked';
-        const isToggleOn = row.type === 'toggle' && Boolean(state.settings[row.key]);
-        card.className = 'vr-row' + (isInteractive ? ' is-interactive' : ' is-locked') + (isToggleOn ? ' is-on' : '');
-
-        const textWrap = document.createElement('div');
-        textWrap.className = 'row-text';
-        const titleEl = document.createElement('div');
-        titleEl.className = 'row-title';
-        titleEl.textContent = row.title;
-        if (isToggleOn) {
-          const badge = document.createElement('span');
-          badge.className = 'row-title-badge';
-          badge.textContent = 'ON';
-          titleEl.appendChild(badge);
-        }
-        textWrap.appendChild(titleEl);
-        if (detailText) {
-          const detEl = document.createElement('div');
-          detEl.className = 'row-detail';
-          detEl.textContent = detailText;
-          textWrap.appendChild(detEl);
-        }
-        card.appendChild(textWrap);
-
-        const ctrl = document.createElement('div');
-        ctrl.className = 'row-control';
-
-        if (row.type === 'toggle') {
-          const on = Boolean(state.settings[row.key]);
-          const lbl = document.createElement('span');
-          lbl.className = 'state-label' + (on ? ' is-on' : '');
-          lbl.textContent = on ? 'ON' : 'OFF';
-          const sw = document.createElement('div');
-          sw.className = 'apple-switch' + (on ? ' is-on' : '');
-          sw.innerHTML = '<div class="apple-switch-thumb"></div>';
-          ctrl.appendChild(lbl);
-          ctrl.appendChild(sw);
-          card.addEventListener('click', () => {
-            state.settings[row.key] = !on;
-            state.status = `${row.title}: ${!on ? 'ON' : 'OFF'}`;
-            playUiTone('tap');
-            render();
-          });
-        } else if (row.type === 'locked') {
-          const lbl = document.createElement('span');
-          lbl.className = 'state-label';
-          lbl.textContent = 'Locked';
-          ctrl.appendChild(lbl);
-          card.addEventListener('click', () => {
-            state.status = row.detail || 'Not available on this game assembly.';
-            render();
-          });
-        } else if (row.type === 'slider') {
-          const wrap = document.createElement('div');
-          wrap.className = 'slider-wrap';
-          const minus = document.createElement('button');
-          minus.type = 'button';
-          minus.className = 'step-btn';
-          minus.textContent = '−';
-          minus.setAttribute('aria-label', `Decrease ${row.title}`);
-          const range = document.createElement('input');
-          range.type = 'range';
-          range.className = 'range-track';
-          range.min = row.min;
-          range.max = row.max;
-          range.step = row.step;
-          range.value = state.settings[row.key];
-          range.setAttribute('aria-label', row.title);
-          const plus = document.createElement('button');
-          plus.type = 'button';
-          plus.className = 'step-btn';
-          plus.textContent = '+';
-          plus.setAttribute('aria-label', `Increase ${row.title}`);
-          const valLbl = document.createElement('span');
-          valLbl.className = 'state-label is-on';
-          valLbl.textContent = formatVal(state.settings[row.key]);
-
-          const applyVal = (next) => {
-            const clamped = Math.max(row.min, Math.min(row.max, Math.round(next / row.step) * row.step));
-            state.settings[row.key] = Number(clamped.toFixed(2));
-            valLbl.textContent = formatVal(state.settings[row.key]);
-            range.value = state.settings[row.key];
-            state.status = `${row.title}: ${valLbl.textContent}`;
-            statusEl.textContent = state.status;
-            if (row.key === 'espRange') renderEspPreview();
-          };
-
-          minus.addEventListener('click', (e) => { e.stopPropagation(); playUiTone('tap'); applyVal(state.settings[row.key] - row.step); });
-          plus.addEventListener('click', (e) => { e.stopPropagation(); playUiTone('tap'); applyVal(state.settings[row.key] + row.step); });
-          range.addEventListener('input', (e) => { applyVal(Number(e.target.value)); });
-
-          wrap.appendChild(minus);
-          wrap.appendChild(range);
-          wrap.appendChild(plus);
-          ctrl.appendChild(wrap);
-          ctrl.appendChild(valLbl);
-        } else if (row.type === 'search') {
-          const pill = document.createElement('span');
-          pill.className = 'action-pill';
-          pill.textContent = 'Search ›';
-          ctrl.appendChild(pill);
-          card.addEventListener('click', () => {
-            state.searchMode = row.searchMode || 'crates';
-            state.editingSearch = true;
-            playUiTone('tap');
-            render();
-          });
-        } else {
-          const pill = document.createElement('span');
-          pill.className = 'action-pill';
-          pill.textContent = 'Open ›';
-          ctrl.appendChild(pill);
-          card.addEventListener('click', () => {
-            state.status = row.run();
-            playUiTone('tap');
-            render();
-          });
-        }
-
-        card.appendChild(ctrl);
-        rowsEl.appendChild(card);
-      });
-      renderEspPreview();
-    }
-
-    function renderKeyboard() {
-      kbRowsEl.innerHTML = '';
-      const getQuery = () => state.searchMode === 'avatars' ? state.avatarQuery : state.searchMode === 'levels' ? state.levelQuery : state.query;
-      const setQuery = (v) => {
-        if (state.searchMode === 'avatars') state.avatarQuery = v;
-        else if (state.searchMode === 'levels') state.levelQuery = v;
-        else state.query = v;
-      };
-      KEYBOARD_ROWS.forEach(keys => {
-        const row = document.createElement('div');
-        row.className = 'kb-row';
-        keys.forEach(k => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'kb-key' + (k === 'Search' ? ' is-primary' : '');
-          btn.textContent = k;
-          btn.addEventListener('click', () => {
-            playUiTone('tap');
-            const current = getQuery();
-            if (k === 'Cancel') {
-              state.editingSearch = false;
-            } else if (k === 'Search') {
-              if (state.searchMode === 'avatars') {
-                state.avatarIndex = 0;
-                state.status = `${filteredAvatars().length} matching avatars.`;
-              } else if (state.searchMode === 'levels') {
-                state.levelIndex = 0;
-                state.status = `${filteredLevels().length} matching levels.`;
-              } else {
-                state.crateIndex = 0;
-                state.status = `Warehouse search: ${filteredCrates().length} match(es).`;
-              }
-              state.editingSearch = false;
-            } else if (k === 'Delete') {
-              setQuery(current.slice(0, -1));
-            } else if (k === 'Clear') {
-              setQuery('');
-            } else if (k === 'Space') {
-              if (current.length < 48) setQuery(current + ' ');
-            } else if (current.length < 48) {
-              setQuery(current + k);
-            }
-            render();
-          });
-          row.appendChild(btn);
-        });
-        kbRowsEl.appendChild(row);
+      rows.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "module-row";
+        row.innerHTML = `<span class="mod-name">${r.title}</span><span class="mod-cat">${r.cat}</span><span class="mod-kind">${r.kind}</span>`;
+        tableEl.appendChild(row);
       });
     }
 
-    pagePrevEl.addEventListener('click', () => {
-      if (state.pageIndex > 0) {
-        state.pageIndex--;
-        playUiTone('tap');
-        render();
+    searchEl.addEventListener("input", (e) => {
+      query = e.target.value;
+      renderDirectory();
+    });
+
+    copyBtn.addEventListener("click", () => {
+      const cmd = document.getElementById("build-cmd").textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(cmd).then(() => {
+          copyBtn.textContent = "Copied";
+          setTimeout(() => { copyBtn.textContent = "Copy Command"; }, 1600);
+        }).catch(() => {});
       }
     });
-    pageNextEl.addEventListener('click', () => {
-      state.pageIndex++;
-      playUiTone('tap');
-      render();
-    });
-    document.getElementById('toggle-panel-btn').addEventListener('click', togglePanel);
-    replayIntroBtn.addEventListener('click', () => {
-      state.introMode = true;
-      state.introStep = 0;
-      if (!state.panelOpen) togglePanel();
-      else render();
-    });
-    skipIntroBtn.addEventListener('click', () => {
-      state.introMode = false;
-      state.status = controlHint();
-      render();
-    });
 
-    stageEl.addEventListener('mousemove', (e) => {
-      const rect = stageEl.getBoundingClientRect();
-      reticleEl.style.left = `${e.clientX - rect.left}px`;
-      reticleEl.style.top = `${e.clientY - rect.top}px`;
-      reticleEl.classList.add('is-active');
-
-      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track, .intro-choice, .intro-btn');
-      reticleEl.classList.toggle('is-interactive-hover', Boolean(interactive));
-      if (interactive && interactive !== lastHoverTarget) {
-        triggerReticleRipple('hover');
-      }
-      lastHoverTarget = interactive;
-    });
-    stageEl.addEventListener('mouseleave', () => {
-      reticleEl.classList.remove('is-active', 'is-interactive-hover');
-      lastHoverTarget = null;
-    });
-    stageEl.addEventListener('mousedown', (e) => {
-      reticleEl.classList.add('is-trigger');
-      const interactive = e.target.closest('button:not(:disabled), .vr-row.is-interactive, .nav-item, .kb-key, .page-btn:not(:disabled), .step-btn, .range-track, .intro-choice, .intro-btn');
-      if (interactive) triggerReticleRipple('click');
-      pointerReadout.textContent = `${state.settings.leftHanded ? 'Left' : 'Right'} Trigger pressed`;
-    });
-    window.addEventListener('mouseup', () => {
-      reticleEl.classList.remove('is-trigger');
-      pointerReadout.textContent = 'Pointer active';
-    });
-
-    render();
+    renderDirectory();
   </script>
 </body>
 </html>
