@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-rows-per-page="8">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Avelis Hub BL</title>
+<style>
+  :root {
+    /* Core Colors */
+    --bg: #0a0a0c;
+    --sidebar-bg: #111114;
+    --panel-bg: #16161a;
+    --row-bg: #1c1c21;
+    --row-hover: #24242b;
+    --row-active: #1a3a35;
+    --border: #2a2a32;
+    --border-bright: #3a3a45;
+    --text-primary: #e8e8ec;
+    --text-muted: #8a8a96;
+    --text-quiet: #5a5a66;
+    --accent: #00c8b4;
+    --accent-glow: rgba(0, 200, 180, 0.3);
+    --accent-hover: #00e0c9;
+    --toggle-off: #2a2a32;
+    --toggle-on: var(--accent);
+    --keybind-bg: #2a2a32;
+    --keybind-text: #e8e8ec;
+    --radius: 6px;
+
+    /* Layout Metrics */
+    --layout-sidebar-width: 200px;
+    --layout-panel-padding: 12px;
+    --layout-row-height: 44px;
+    --layout-row-gap: 4px;
+    --layout-titlebar-height: 48px;
+
+    /* Typography */
+    --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    font-family: var(--font-family);
+    background: var(--bg);
+    color: var(--text-primary);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .window-container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  .window {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 0 1px var(--border);
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--layout-sidebar-width);
+    background: var(--sidebar-bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 10px 0;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .brand span.badge {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--accent-glow);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    font-weight: 700;
+  }
+
+  .nav-group-title {
+    padding: 8px 16px 4px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-quiet);
+  }
+
+  .nav-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .nav-btn {
+    all: unset;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: all 0.1s;
+  }
+  .nav-btn:hover {
+    background: var(--row-hover);
+    color: var(--text-primary);
+  }
+  .nav-btn.active {
+    background: var(--accent-glow);
+    color: var(--accent);
+    border-left: 2px solid var(--accent);
+    border-radius: 4px 0 0 4px;
+  }
+  .nav-btn-icon {
+    font-size: 14px;
+    width: 16px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .nav-btn-chevron {
+    margin-left: auto;
+    font-size: 12px;
+    opacity: 0.5;
+  }
+
+  /* Main Panel */
+  .main-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--panel-bg);
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-title .icon { font-size: 16px; }
+
+  .panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--row-bg);
+    border: 1px solid var(--border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .stat-pill.online { color: var(--accent); border-color: var(--accent-glow); }
+  .dot-ping {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+  }
+
+  .search-wrap {
+    flex: 1;
+    max-width: 250px;
+    margin-left: 12px;
+  }
+  .search-wrap input {
+    all: unset;
+    width: 100%;
+    padding: 6px 10px;
+    background: var(--row-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--text-primary);
+    user-select: text;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+
+  .modules-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--layout-row-gap);
+  }
+
+  /* Module Row */
+  .module-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--row-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    transition: all 0.1s;
+    gap: 12px;
+    height: var(--layout-row-height);
+  }
+  .module-row:hover {
+    background: var(--row-hover);
+    border-color: var(--border-bright);
+  }
+  .module-row.active {
+    background: var(--row-active);
+    border-color: var(--accent);
+  }
+
+  .module-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .module-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .module-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .module-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  /* Keybind Button */
+  .keybind-btn {
+    all: unset;
+    cursor: pointer;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    background: var(--keybind-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--keybind-text);
+    transition: all 0.1s;
+  }
+  .keybind-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Toggle Switch */
+  .toggle-switch {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .toggle-switch input { display: none; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    background: var(--toggle-off);
+    border: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #888;
+    transition: transform 0.15s, background 0.15s;
+  }
+  .toggle-switch input:checked + .toggle-track {
+    background: var(--toggle-on);
+    border-color: var(--accent);
+  }
+  .toggle-switch input:checked ~ .toggle-thumb {
+    transform: translateX(16px);
+    background: #0a0a0c;
+  }
+
+  /* Action Button */
+  .action-btn {
+    all: unset;
+    cursor: pointer;
+    padding: 4px 12px;
+    border-radius: 4px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: var(--row-hover);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    text-align: center;
+    transition: all 0.1s;
+  }
+  .action-btn:hover {
+    background: var(--border-bright);
+  }
+  .action-btn.primary {
+    background: var(--accent);
+    color: #0a0a0c;
+    border-color: transparent;
+  }
+  .action-btn.primary:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Slider */
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 160px;
+  }
+  .slider-box input[type=range] {
+    flex: 1;
+    appearance: none;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+  }
+  .slider-box input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+  .slider-val {
+    width: 30px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  /* Bottom Bar */
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 20px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .bottom-bar .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="window-container">
+  <div class="window">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="brand">
+        AVELIS <span class="badge">AHBL</span>
+      </div>
+      <div class="nav-group-title">Modules</div>
+      <div class="nav-scroll" id="nav-list">
+        <!-- Navigation will be populated by JS -->
+      </div>
+    </nav>
+
+    <!-- Main Panel -->
+    <main class="main-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="icon" id="section-icon">⚔️</span>
+          <span id="section-name">Combat</span>
+        </div>
+        <div class="panel-actions">
+          <div class="stat-pill online">
+            <span class="dot-ping"></span>
+            <span id="room-stat">GWDEVSHT 1</span>
+          </div>
+          <div class="stat-pill" id="fps-stat">144 FPS</div>
+        </div>
+        <div class="search-wrap">
+          <input type="text" id="global-search" placeholder="Search modules..." />
+        </div>
+      </div>
+
+      <div class="modules-scroll" id="modules-list">
+        <!-- Example rows (to be replaced by JS) -->
+        <div class="module-row active">
+          <div class="module-info">
+            <div class="module-title">God Mode</div>
+            <div class="module-desc">Prevents damage and restores health</div>
+          </div>
+          <div class="module-controls">
+            <button class="keybind-btn">Q</button>
+            <label class="toggle-switch">
+              <input type="checkbox" checked>
+              <span class="toggle-track"></span>
+              <span class="toggle-thumb"></span>
+            </label>
+          </div>
+        </div>
+        <div class="module-row">
+          <div class="module-info">
+            <div class="module-title">Drawing ESP</div>
+            <div class="module-desc">Wallhack boxes, tracers and health bars</div>
+          </div>
+          <div class="module-controls">
+            <button class="keybind-btn">G</button>
+            <label class="toggle-switch">
+              <input type="checkbox">
+              <span class="toggle-track"></span>
+              <span class="toggle-thumb"></span>
+            </label>
+          </div>
+        </div>
+        <div class="module-row">
+          <div class="module-info">
+            <div class="module-title">Rig Recovery</div>
+            <div class="module-desc">Stand up from ragdoll or unfreeze joints</div>
+          </div>
+          <div class="module-controls">
+            <button class="action-btn primary">Execute</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <div style="display:flex; align-items:center;">
+          <span class="status-dot"></span>
+          <span id="status-text">Ready.</span>
+        </div>
+        <div>Avelis Hub BL</div>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>
