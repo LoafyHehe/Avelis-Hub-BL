@@ -83,7 +83,6 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         internal GameObject Root = null!;
         internal TextMesh Label = null!;
         internal MeshRenderer LabelRenderer = null!;
-        internal MeshRenderer? Box;
     }
 
     private static readonly Color[] ThemeColors =

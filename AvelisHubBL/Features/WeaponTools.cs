@@ -647,9 +647,9 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                         }
                     }
                 }
+                if (fusion.IsNetworked() && fusion.TryFindHitPlayer(col.transform, out var smallId, out var part))
+                    fusion.TrySendPlayerDamage(smallId, 50f * settings.Damage.Value, point, normal, normal, part);
             }
-            if (fusion.IsNetworked() && fusion.TryFindHitPlayer(col.transform, out var smallId, out var part))
-                fusion.TrySendPlayerDamage(smallId, 50f * settings.Damage.Value, point, normal, normal, part);
 
             SpawnExplosionFx(point);
             PlayExplosionSound(point);
