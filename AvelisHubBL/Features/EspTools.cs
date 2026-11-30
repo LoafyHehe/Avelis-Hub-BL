@@ -791,8 +791,16 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
             if (chamShader != null)
             {
-                chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, 1f), 2000);
-                chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, 1f), 2000);
+                chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, 1f), 4000);
+                chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, 1f), 4000);
+                try
+                {
+                    chamPlayerMat.SetInt("_ZTest", 8); // Always
+                    chamPlayerMat.SetInt("_ZWrite", 0);
+                    chamHostMat.SetInt("_ZTest", 8); // Always
+                    chamHostMat.SetInt("_ZWrite", 0);
+                }
+                catch { }
             }
 
             for (var i = 0; i < MaxSlots; i++)

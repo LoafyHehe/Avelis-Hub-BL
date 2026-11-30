@@ -3164,11 +3164,62 @@ internal sealed class FusionTools
             }
         }
         catch { }
+
+        try
+        {
+            var allTransforms = snap.Avatar.GetComponentsInChildren<Transform>(true);
+            if (allTransforms != null)
+            {
+                string[] keywords = {
+                    "hips", "spine", "chest", "neck", "head",
+                    "leftupperarm", "leftlowerarm", "lefthand",
+                    "rightupperarm", "rightlowerarm", "righthand",
+                    "leftupperleg", "leftlowerleg", "leftfoot",
+                    "rightupperleg", "rightlowerleg", "rightfoot"
+                };
+                for (var i = 0; i < snap.Bones.Length; i++)
+                {
+                    if (GameApi.Alive(snap.Bones[i])) continue;
+                    var kw = i < keywords.Length ? keywords[i] : "";
+                    if (string.IsNullOrEmpty(kw)) continue;
+                    foreach (var t in allTransforms)
+                    {
+                        if (!GameApi.Alive(t)) continue;
+                        var n = t.gameObject.name.ToLowerInvariant();
+                        if (n.Contains(kw) || (kw == "leftupperarm" && (n.Contains("l_upperarm") || n.Contains("leftarm") || n.Contains("l_arm")))
+                            || (kw == "leftlowerarm" && (n.Contains("l_lowerarm") || n.Contains("leftforearm") || n.Contains("l_forearm")))
+                            || (kw == "lefthand" && (n.Contains("l_hand") || n.Contains("leftwrist")))
+                            || (kw == "rightupperarm" && (n.Contains("r_upperarm") || n.Contains("rightarm") || n.Contains("r_arm")))
+                            || (kw == "rightlowerarm" && (n.Contains("r_lowerarm") || n.Contains("rightforearm") || n.Contains("r_forearm")))
+                            || (kw == "righthand" && (n.Contains("r_hand") || n.Contains("rightwrist")))
+                            || (kw == "hips" && (n.Contains("pelvis") || n.Contains("root")))
+                            || (kw == "head" && n.Contains("skull"))
+                        )
+                        {
+                            snap.Bones[i] = t;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
         if (!GameApi.Alive(snap.Bones[4])) snap.Bones[4] = snap.Head;
         if (!GameApi.Alive(snap.Bones[7]) && getRigLeftHand?.Invoke(refs) is Component lh && GameApi.Alive(lh))
             snap.Bones[7] = lh.transform;
         if (!GameApi.Alive(snap.Bones[10]) && getRigRightHand?.Invoke(refs) is Component rh && GameApi.Alive(rh))
             snap.Bones[10] = rh.transform;
+
+        var fallbackTr = snap.Head ?? (snap.RigManager != null ? snap.RigManager.transform : null);
+        if (GameApi.Alive(fallbackTr))
+        {
+            for (var i = 0; i < snap.Bones.Length; i++)
+            {
+                if (!GameApi.Alive(snap.Bones[i]))
+                    snap.Bones[i] = fallbackTr;
+            }
+        }
     }
 
     private string ReadHeldTools(object refs)
