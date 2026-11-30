@@ -86,6 +86,9 @@ internal sealed class HubMenu
                 Do("Fill ammo reserves (2000×)", () => weapons.FillReserves(2000), () => weapons.CanFillReserves),
                 Option("Bottomless magazine", settings.Magazine, () => weapons.CanMagazine),
                 Option("Refill empty magazine", settings.Reload, () => weapons.CanReload),
+                Option("Explosive bullets (impact blast)", settings.ExplosiveBullets),
+                Option("Hitmarkers & audio chime", settings.Hitmarkers),
+                Option("Weightless guns & super grip", settings.WeightlessGuns),
                 Option("No recoil", settings.Recoil, () => weapons.CanRecoil),
                 Option("Full-auto trigger", settings.FullAuto),
                 Option("Silent aim", settings.SilentAim, () => weapons.CanSilentAim),
@@ -128,8 +131,9 @@ internal sealed class HubMenu
                 Option("Flight", settings.Flight, () => player.CanFly),
                 Do("Flight mode", player.CycleFlightMode, () => player.CanFly, gameplay: false, value: () => player.FlightModeLabel),
                 Option("Flight speed (m/s)", settings.FlySpeed, () => player.CanFly),
-                Option("Flight boost mult", settings.FlightBoostMult, () => player.CanFly),
-                Option("Noclip", settings.Noclip, () => player.CanFly), Do("Teleport to aim", player.Teleport, () => player.CanTeleport),
+                Option("Flight boost mult", settings.FlySpeed != null ? settings.FlightBoostMult : null, () => player.CanFly),
+                Option("Noclip", settings.Noclip, () => player.CanFly),
+                Option("Infinite air-jump", settings.InfiniteAirJump), Do("Teleport to aim", player.Teleport, () => player.CanTeleport),
                 Option("Teleport range (m)", settings.Teleport, () => player.CanTeleport),
                 Do("Drop checkpoint marker", () => player.SaveCheckpoint(1, true), () => player.CanTeleport, value: () => player.SavedPositionLabel),
                 Do("Return to checkpoint", () => player.ReturnToCheckpoint(1), () => player.CanTeleport && player.HasSavedPosition, value: () => player.SavedPositionLabel),
@@ -175,6 +179,11 @@ internal sealed class HubMenu
                 Option("2D Boxes", settings.EspBoxes, gameplay: false),
                 Option("Corner-only boxes", settings.EspCornerBoxes, gameplay: false),
                 Option("Skeleton ESP", settings.EspSkeleton, gameplay: false),
+                Option("Snapline Tracers", settings.EspTracers, gameplay: false),
+                Option("NPC ESP & Distance", settings.EspNpcs, gameplay: false),
+                Option("Weapon ESP & Distance", settings.EspWeapons, gameplay: false),
+                Option("Head Flashlight / Night Vision", settings.HeadFlashlight),
+                Option("Flashlight Intensity", settings.FlashlightIntensity),
                 Option("Name tags", settings.EspNames, gameplay: false),
                 Option("Health bars", settings.EspHealth, gameplay: false),
                 Option("Tools & distance", settings.EspToolsDistance, gameplay: false),
@@ -228,6 +237,9 @@ internal sealed class HubMenu
                 Do("Disable SlowMo locally", fusion.ToggleLocalSlowMoLock, () => fusion.CanLocalControls, value: fusion.LocalSlowMoLockLabel),
                 Do("Cycle Fusion player", fusion.CyclePlayer, gameplay: false, value: () => fusion.SelectedPlayerName),
                 Do("Inspect Fusion player", () => fusion.InspectSelected(player), gameplay: false, value: () => fusion.SelectedPlayerName),
+                Option("Follow / Orbit selected player", settings.FollowPlayer, () => fusion.IsNetworked()),
+                Option("Orbit mode (circular path)", settings.FollowOrbit, () => fusion.IsNetworked() && settings.FollowPlayer.On),
+                Option("Follow distance (m)", settings.FollowDistance, () => fusion.IsNetworked() && settings.FollowPlayer.On),
                 Do("Steal player avatar", () => fusion.StealSelectedAvatar(avatars), () => fusion.IsNetworked() && avatars.CanSwap, value: () => fusion.SelectedPlayerName),
                 Do("Reset stolen avatar", avatars.ResetAvatar, () => avatars.CanSwap),
                 Do("Mute / unmute player", fusion.ToggleMuteSelected, () => fusion.IsNetworked(), gameplay: false, value: () => fusion.SelectedPlayerName),
@@ -310,12 +322,22 @@ internal sealed class HubMenu
                 }, gameplay: false, value: () => HubLocale.WristLabel(settings)),
                 Option("Wrist scale", settings.PanelScale, gameplay: false),
                 Option("UI audio", settings.UiAudio, gameplay: false),
-                Do("UI theme", () =>
+                Do("Menu accent color", () =>
                 {
-                    settings.LightTheme.Value = settings.LightTheme.On ? 0f : 1f;
+                    settings.MenuAccentColor.Value = ((int)MathF.Round(settings.MenuAccentColor.Value) + 1) % HubLocale.MenuAccentColorNames.Length;
                     settings.Save();
-                    return "UI theme: " + (settings.LightTheme.On ? "Light" : "Dark");
-                }, gameplay: false, value: () => settings.LightTheme.On ? "Light" : "Dark"),
+                    return "Accent: " + HubLocale.MenuAccentColorName(settings);
+                }, gameplay: false, value: () => HubLocale.MenuAccentColorName(settings)),
+                Option("Floating toast notifications", settings.HudToasts, gameplay: false),
+                Option("Controller quick-binds (Stick+Stick=God)", settings.QuickBinds, gameplay: false),
+                Do("Config profile slot", () =>
+                {
+                    settings.ActiveProfile.Value = ((int)MathF.Round(settings.ActiveProfile.Value) % 3) + 1;
+                    settings.Save();
+                    return $"Active profile: #{MathF.Round(settings.ActiveProfile.Value)}";
+                }, gameplay: false, value: () => $"Profile #{MathF.Round(settings.ActiveProfile.Value)}"),
+                Do("Save config profile", () => settings.SaveProfile((int)MathF.Round(settings.ActiveProfile.Value)), gameplay: false),
+                Do("Load config profile", () => settings.LoadProfile((int)MathF.Round(settings.ActiveProfile.Value)), gameplay: false),
                 Do("Run intro setup", restartIntro, () => player.CanInput, gameplay: false),
                 Do("Save settings", () => { settings.Save(); return "Settings saved."; }, gameplay: false),
                 Do("Load saved settings", () => { settings.Load(); return "Saved settings loaded."; }, gameplay: false),

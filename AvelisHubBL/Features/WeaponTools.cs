@@ -38,6 +38,13 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private readonly Dictionary<int, Transform?> npcHeadCache = new();
     private float nextRefill, nextReserveCheck;
     private readonly record struct FireRate(float Rpm, float RoundsPerSecond, float Duration);
+    private readonly Dictionary<Rigidbody, float> originalMasses = new();
+    private bool weightlessApplied;
+    private AudioClip? blastClip, hitmarkerClip;
+    private Material? blastMat;
+    private Func<GameObject, object?>? lookupDamageReceiver;
+    private MethodInfo? receiveAttack;
+    private Type? attackTypeClass, attackDamageEnum;
 
     internal bool CanReserve { get; private set; }
     internal bool CanFillReserves => (inventoryInstance != null && addCartridge != null && (lightGroup != null || mediumGroup != null || heavyGroup != null)) || fusion.Detected;
@@ -108,6 +115,15 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             }
         }
 
+        attackTypeClass = GameApi.Marrow("Combat.Attack");
+        attackDamageEnum = GameApi.Marrow("Data.AttackType");
+        var dmgRecvType = GameApi.Marrow("Combat.DamageReceiver") ?? GameApi.Marrow("DamageReceiver");
+        if (dmgRecvType != null && attackTypeClass != null)
+        {
+            lookupDamageReceiver = GameApi.ComponentLookup(dmgRecvType, parents: true);
+            receiveAttack = GameApi.Method(dmgRecvType, "ReceiveAttack", attackTypeClass);
+        }
+
         if (cartridgeType != null && inventoryInstance != null)
             CanReserve = Hook(harmony, GameApi.Method(inventory, "RemoveCartridge", cartridgeType, typeof(int)), prefix: nameof(KeepReserve)) || CanFillReserves;
 
@@ -154,6 +170,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             return;
         CacheHeld(player.HeldLeft, ref leftObject, ref leftGun);
         CacheHeld(player.HeldRight, ref rightObject, ref rightGun);
+
+        if (settings.WeightlessGuns.On)
+            ApplyWeightlessGuns();
+        else if (weightlessApplied)
+            RestoreWeightlessGuns();
         if (CanRapid)
         {
             if (settings.FireRate.Value == 1f)
@@ -463,6 +484,22 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                 tools.setStartSpeed(shot!, origSpd * tools.settings.MuzzleVelocity.Value);
             }
         }
+
+        if (tools.settings.ExplosiveBullets.On || tools.settings.Hitmarkers.On)
+        {
+            var fp = tools.firePoint?.Invoke(__instance);
+            if (fp != null)
+            {
+                var dir = fp.forward;
+                if (Physics.Raycast(fp.position, dir, out var hit, 120f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    if (tools.settings.ExplosiveBullets.On)
+                        tools.TriggerExplosion(hit.point, hit.normal);
+                    if (tools.settings.Hitmarkers.On && hit.collider != null && tools.IsTargetEntity(hit.collider.transform))
+                        tools.TriggerHitmarker(hit.point);
+                }
+            }
+        }
     }
 
     private static Exception? EndFire(Exception? __exception, ShotState __state)
@@ -549,9 +586,181 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         return $"{gun.name}: {count?.ToString() ?? "?"} rds | {rpm?.ToString("0") ?? "?"} RPM{reserveText}";
     }
 
+    private void ApplyWeightlessGuns()
+    {
+        weightlessApplied = true;
+        player.ApplyArmInternalMult(3.5f);
+        CheckWeightlessGun(leftObject);
+        CheckWeightlessGun(rightObject);
+    }
+
+    private void CheckWeightlessGun(GameObject? obj)
+    {
+        if (obj == null) return;
+        var rb = obj.GetComponent<Rigidbody>() ?? obj.GetComponentInParent<Rigidbody>();
+        if (rb != null && !rb.isKinematic)
+        {
+            if (!originalMasses.ContainsKey(rb))
+                originalMasses[rb] = rb.mass;
+            rb.mass = 0.04f;
+            rb.drag = 0f;
+            rb.angularDrag = 0.05f;
+        }
+    }
+
+    private void RestoreWeightlessGuns()
+    {
+        weightlessApplied = false;
+        player.ApplyArmInternalMult(1f);
+        foreach (var (rb, mass) in originalMasses)
+        {
+            if (rb != null)
+                rb.mass = mass;
+        }
+        originalMasses.Clear();
+    }
+
+    internal void TriggerExplosion(Vector3 point, Vector3 normal)
+    {
+        try
+        {
+            var colliders = Physics.OverlapSphere(point, 4.5f);
+            for (var i = 0; i < colliders.Length; i++)
+            {
+                var col = colliders[i];
+                if (col == null || col.isTrigger) continue;
+                if (player.PartOfRig(col.transform)) continue;
+                if (col.attachedRigidbody is { } rb && !rb.isKinematic)
+                    rb.AddExplosionForce(820f, point, 4.5f, 1.2f, ForceMode.Impulse);
+                if (lookupDamageReceiver != null && receiveAttack != null && attackTypeClass != null)
+                {
+                    var receiver = lookupDamageReceiver(col.gameObject);
+                    if (GameApi.Alive(receiver))
+                    {
+                        var attack = Activator.CreateInstance(attackTypeClass);
+                        if (attack != null)
+                        {
+                            SetStructOrProp(attack, "damage", 45f * settings.Damage.Value);
+                            SetStructOrProp(attack, "origin", point);
+                            SetStructOrProp(attack, "direction", normal);
+                            receiveAttack.Invoke(receiver!, new[] { attack });
+                        }
+                    }
+                }
+            }
+            if (fusion.IsNetworked() && fusion.TryFindHitPlayer(point, out var smallId, out var part))
+                fusion.TrySendPlayerDamage(smallId, 50f * settings.Damage.Value, point, normal, normal, part);
+
+            SpawnExplosionFx(point);
+            PlayExplosionSound(point);
+        }
+        catch { }
+    }
+
+    internal void TriggerHitmarker(Vector3 point)
+    {
+        PlayHitmarkerSound();
+        player.PulseHaptic(.018f, .22f);
+    }
+
+    private void PlayHitmarkerSound()
+    {
+        if (hitmarkerClip == null)
+            hitmarkerClip = CreateHitmarkerClip();
+        if (hitmarkerClip != null && player.Head is { } head)
+            AudioSource.PlayClipAtPoint(hitmarkerClip, head.position, .75f);
+    }
+
+    private static AudioClip CreateHitmarkerClip()
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.055f;
+        var numSamples = (int)(sampleRate * duration);
+        var samples = new float[numSamples];
+        for (var i = 0; i < numSamples; i++)
+        {
+            var t = (float)i / sampleRate;
+            var decay = MathF.Exp(-t * 90f);
+            var wave = MathF.Sin(2f * MathF.PI * 1850f * t) * .65f
+                     + MathF.Sin(2f * MathF.PI * 2600f * t) * .35f;
+            samples[i] = wave * decay;
+        }
+        var clip = AudioClip.Create("Avelis_Hitmarker", numSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private void PlayExplosionSound(Vector3 point)
+    {
+        if (blastClip == null)
+            blastClip = CreateBlastClip();
+        if (blastClip != null)
+            AudioSource.PlayClipAtPoint(blastClip, point, .85f);
+    }
+
+    private static AudioClip CreateBlastClip()
+    {
+        const int sampleRate = 44100;
+        const float duration = 0.28f;
+        var numSamples = (int)(sampleRate * duration);
+        var samples = new float[numSamples];
+        var rand = new System.Random(42);
+        for (var i = 0; i < numSamples; i++)
+        {
+            var t = (float)i / sampleRate;
+            var decay = MathF.Exp(-t * 18f);
+            var noise = (float)(rand.NextDouble() * 2.0 - 1.0) * .75f;
+            var thud = MathF.Sin(2f * MathF.PI * 85f * t) * .85f;
+            samples[i] = Math.Clamp((thud + noise) * decay, -1f, 1f);
+        }
+        var clip = AudioClip.Create("Avelis_Blast", numSamples, 1, sampleRate, false);
+        clip.SetData(samples, 0);
+        return clip;
+    }
+
+    private void SpawnExplosionFx(Vector3 point)
+    {
+        var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        go.name = "Avelis_BlastFx";
+        go.transform.position = point;
+        go.transform.localScale = Vector3.one * .65f;
+        if (go.GetComponent<Collider>() is { } col) col.enabled = false;
+        if (go.GetComponent<MeshRenderer>() is { } mr)
+        {
+            if (blastMat == null)
+            {
+                var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default");
+                if (shader != null) blastMat = new Material(shader);
+            }
+            if (blastMat != null)
+            {
+                var mat = new Material(blastMat) { color = new Color(1f, .55f, .15f, .85f) };
+                mr.material = mat;
+            }
+        }
+        Object.Destroy(go, .20f);
+    }
+
+    internal bool IsTargetEntity(Transform tr)
+    {
+        if (player.PartOfRig(tr)) return false;
+        if (fusion.IsNetworked() && fusion.TryFindHitPlayer(tr, out _, out _)) return true;
+        if (lookupDamageReceiver != null && lookupDamageReceiver(tr.gameObject) != null) return true;
+        return false;
+    }
+
+    private static void SetStructOrProp(object obj, string name, object? value)
+    {
+        var t = obj.GetType();
+        const BindingFlags f = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        if (t.GetProperty(name, f) is { CanWrite: true } p) p.SetValue(obj, value);
+        else t.GetField(name, f)?.SetValue(obj, value);
+    }
+
     internal void Reset()
     {
         RestoreRates();
+        RestoreWeightlessGuns();
         leftGun = rightGun = null;
         leftObject = rightObject = null;
         recoilScope = null;

@@ -73,6 +73,16 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private readonly Dictionary<int, (Vector3 Position, float Height, GameObject? Beacon)> savedCheckpoints = new();
     private static PlayerTools? active;
 
+    private Func<object?, bool>? buttonADown, buttonBDown, thumbClickDown, gripButton;
+    private MethodInfo? timeManagerResetMethod, timeManagerStaticReset;
+    private Light? headLight;
+    private bool airJumpTriggered, stickJumpLatched, menuOpenActive;
+    private float lastChordTime = -10f, nextQuickBindAt;
+
+    internal event Action<string>? OnToast;
+    internal bool IsFlying => settings.Flight.On;
+    internal bool IsNoclip => settings.Noclip.On;
+
     internal bool CanJump { get; private set; }
     internal bool CanInput => buttonA != null && buttonB != null && (triggerDown != null || triggerHeld != null || indexCurl != null);
     internal bool CanFly => stick != null && getPelvis != null;
@@ -186,6 +196,10 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
         buttonA = GameApi.Call<bool>(GameApi.Method(controller, "GetAButton"));
         buttonB = GameApi.Call<bool>(GameApi.Method(controller, "GetBButton"));
+        buttonADown = GameApi.Call<bool>(GameApi.Method(controller, "GetAButtonDown"));
+        buttonBDown = GameApi.Call<bool>(GameApi.Method(controller, "GetBButtonDown"));
+        thumbClickDown = GameApi.Call<bool>(GameApi.Method(controller, "GetThumbStickDown") ?? GameApi.Method(controller, "GetThumbStickButtonDown"));
+        gripButton = GameApi.Call<bool>(GameApi.Method(controller, "GetSecondaryInteractionButton") ?? GameApi.Method(controller, "GetGripButton"));
         triggerDown = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButtonDown"));
         triggerHeld = GameApi.Call<bool>(GameApi.Method(controller, "GetPrimaryInteractionButton"));
         indexCurl = GameApi.Call<float>(GameApi.Method(controller, "GetIndexCurl"));
@@ -271,6 +285,25 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
         PatchHealthGuards(harmony, healthType);
         PatchQuicksilverHooks(harmony);
+
+        var timeMgrType = GameApi.Marrow("TimeManager")
+            ?? GameApi.Marrow("Utilities.TimeManager")
+            ?? GameApi.Marrow("SceneStreaming.TimeManager");
+        if (timeMgrType != null)
+        {
+            timeManagerResetMethod = GameApi.Method(timeMgrType, "SET_TIMESCALE", typeof(float))
+                ?? GameApi.Method(timeMgrType, "SetTimeScale", typeof(float))
+                ?? GameApi.Method(timeMgrType, "ResetTimeScale")
+                ?? GameApi.Method(timeMgrType, "Reset");
+            timeManagerStaticReset = timeManagerResetMethod;
+        }
+
+        var getADownMethod = GameApi.Method(controller, "GetAButtonDown");
+        if (getADownMethod != null)
+        {
+            try { harmony.Patch(getADownMethod, prefix: new HarmonyMethod(typeof(PlayerTools), nameof(SuppressSlowMoAButton))); }
+            catch (Exception ex) { MelonLoader.MelonLogger.Warning("Avelis: slowmo suppression hook skipped: " + ex.Message); }
+        }
     }
 
     private void PatchHealthGuards(global::HarmonyLib.Harmony harmony, Type? healthType)
@@ -315,9 +348,62 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         return false;
     }
 
-    private GameObject? Held(object? hand) => GameApi.Alive(hand) ? getAttached?.Invoke(hand) as GameObject : null;
-    internal bool Chord => (ReadButton(getLeft, buttonA) && ReadButton(getLeft, buttonB))
-        || (settings.LeftHanded.On && ReadButton(getRight, buttonA) && ReadButton(getRight, buttonB));
+    private static bool SuppressSlowMoAButton(object __instance, ref bool __result)
+    {
+        var tools = active;
+        if (tools == null) return true;
+        if (tools.IsChordOrMenuOpen())
+        {
+            __result = false;
+            return false;
+        }
+        return true;
+    }
+
+    internal bool IsChordOrMenuOpen()
+    {
+        if (menuOpenActive) return true;
+        if (Time.unscaledTime - lastChordTime < .50f) return true;
+        if (ReadButton(getLeft, buttonB) || (settings.LeftHanded.On && ReadButton(getRight, buttonB))) return true;
+        return false;
+    }
+
+    internal void CancelSlowMotion()
+    {
+        try
+        {
+            if (Time.timeScale < .995f)
+            {
+                Time.timeScale = 1f;
+                Time.fixedDeltaTime = 0.01111111f;
+            }
+            if (timeManagerStaticReset != null)
+            {
+                if (timeManagerStaticReset.GetParameters().Length == 1)
+                    timeManagerStaticReset.Invoke(null, new object[] { 1f });
+                else
+                    timeManagerStaticReset.Invoke(null, null);
+            }
+        }
+        catch { }
+    }
+
+    internal void TriggerToast(string message) => OnToast?.Invoke(message);
+
+    internal bool Chord
+    {
+        get
+        {
+            var isChord = (ReadButton(getLeft, buttonA) && ReadButton(getLeft, buttonB))
+                || (settings.LeftHanded.On && ReadButton(getRight, buttonA) && ReadButton(getRight, buttonB));
+            if (isChord)
+            {
+                lastChordTime = Time.unscaledTime;
+                CancelSlowMotion();
+            }
+            return isChord;
+        }
+    }
     internal bool ConsumeSelect()
     {
         var pointer = (settings.LeftHanded.On ? getLeft : getRight)?.Invoke(null);
@@ -409,6 +495,10 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
     internal void FixedUpdate(bool menuOpen)
     {
+        menuOpenActive = menuOpen;
+        if (menuOpen && Time.timeScale < .995f)
+            CancelSlowMotion();
+
         var current = getRig?.Invoke(null);
         var currentPhysics = getPhysics?.Invoke(null);
         if (current != rig || currentPhysics != physicsRig)
@@ -424,8 +514,36 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         UpdateAvatarStats();
         UpdatePhysicsModes();
         UpdateQuicksilver();
+        UpdateHeadFlashlight();
+        UpdateFollowPlayer();
+        if (!menuOpen) UpdateQuickBinds();
+
         var jump = jumped;
         jumped = false;
+
+        // Infinite air jump stick flick check
+        var grounder = getGrounder?.Invoke(physicsRig);
+        var isGrounded = GameApi.Alive(grounder) && grounded?.Invoke(grounder) == true;
+        if (!isGrounded && settings.InfiniteAirJump.On)
+        {
+            var stickY = ReadStick(getRight).y;
+            if (stickY > .68f)
+            {
+                if (!stickJumpLatched)
+                {
+                    stickJumpLatched = true;
+                    airJumpTriggered = true;
+                }
+            }
+            else if (stickY < .25f)
+            {
+                stickJumpLatched = false;
+            }
+        }
+        else
+        {
+            stickJumpLatched = false;
+        }
 
         if (frozenBodies.Count != 0)
             return;
@@ -436,7 +554,17 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         else
         {
             smoothedFlightVel = Vector3.zero;
-            if (jump && settings.Jump.Value > 1f)
+            if (airJumpTriggered)
+            {
+                airJumpTriggered = false;
+                var pelvis = Pelvis();
+                if (pelvis != null && !pelvis.isKinematic)
+                {
+                    pelvis.velocity = new Vector3(pelvis.velocity.x, MathF.Max(pelvis.velocity.y, 0f) + 5.5f * settings.Jump.Value, pelvis.velocity.z);
+                    PulseHaptic(.025f, .28f);
+                }
+            }
+            else if (jump && settings.Jump.Value > 1f)
             {
                 var pelvis = Pelvis();
                 if (pelvis != null && !pelvis.isKinematic)
@@ -558,11 +686,19 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private static void OnJump(object __instance)
     {
         var tools = active;
-        if (tools == null || tools.settings.Jump.Value <= 1f || !tools.gameplayAllowed() ||
+        if (tools == null || !tools.gameplayAllowed() ||
             (__instance as Component) != tools.getRemap?.Invoke(null) || tools.physicsRig == null)
             return;
         var grounder = tools.getGrounder?.Invoke(tools.physicsRig);
-        tools.jumped = GameApi.Alive(grounder) && tools.grounded?.Invoke(grounder) == true;
+        var isGrounded = GameApi.Alive(grounder) && tools.grounded?.Invoke(grounder) == true;
+        if (isGrounded)
+        {
+            tools.jumped = tools.settings.Jump.Value > 1f;
+        }
+        else if (tools.settings.InfiniteAirJump.On)
+        {
+            tools.airJumpTriggered = true;
+        }
     }
 
     private void UpdateHealth()
@@ -1384,7 +1520,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         qsPreviousEnabled = true;
     }
 
-    private void ApplyArmInternalMult(float value)
+    internal void ApplyArmInternalMult(float value)
     {
         if (physicsRig == null || getHandPhysHand == null || writeArmMult == null) return;
         try
@@ -1615,6 +1751,107 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         line.enabled = true;
     }
 
+    private void UpdateHeadFlashlight()
+    {
+        var head = Head;
+        if (!settings.HeadFlashlight.On || head == null)
+        {
+            if (headLight != null) headLight.enabled = false;
+            return;
+        }
+        if (headLight == null)
+        {
+            var go = new GameObject("Avelis_HeadFlashlight");
+            go.transform.SetParent(head, false);
+            go.transform.localPosition = new Vector3(0f, .06f, .12f);
+            go.transform.localRotation = Quaternion.identity;
+            headLight = go.AddComponent<Light>();
+            headLight.type = LightType.Spot;
+            headLight.spotAngle = 68f;
+            headLight.innerSpotAngle = 48f;
+            headLight.range = 42f;
+            headLight.color = new Color(.96f, .98f, 1f);
+        }
+        headLight.enabled = true;
+        headLight.intensity = settings.FlashlightIntensity.Value;
+    }
+
+    private void UpdateFollowPlayer()
+    {
+        if (!settings.FollowPlayer.On || !fusion.IsNetworked()) return;
+        var target = fusion.CurrentTarget();
+        if (target == null) return;
+        var pelvis = Pelvis();
+        if (pelvis == null || pelvis.isKinematic) return;
+
+        Vector3 desiredPos;
+        var dist = settings.FollowDistance.Value;
+        if (settings.FollowOrbit.On)
+        {
+            var angle = Time.time * 1.6f;
+            var offset = new Vector3(MathF.Cos(angle) * dist, .25f, MathF.Sin(angle) * dist);
+            desiredPos = target.Position + offset;
+        }
+        else
+        {
+            var fwd = target.Rotation * Vector3.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < .01f) fwd = Vector3.forward;
+            fwd.Normalize();
+            desiredPos = target.Position - fwd * dist + Vector3.up * .15f;
+        }
+
+        var blend = 1f - Mathf.Exp(-7f * Time.fixedDeltaTime);
+        pelvis.position = Vector3.Lerp(pelvis.position, desiredPos, blend);
+        pelvis.velocity = Vector3.ClampMagnitude(pelvis.velocity, 2f);
+    }
+
+    private void UpdateQuickBinds()
+    {
+        if (!settings.QuickBinds.On || Time.unscaledTime < nextQuickBindAt) return;
+
+        var leftThumb = ReadButton(getLeft, thumbClickDown);
+        var rightThumb = ReadButton(getRight, thumbClickDown);
+        var rightGrip = ReadButton(getRight, gripButton);
+        var rightB = ReadButton(getRight, buttonBDown);
+
+        if (leftThumb && rightThumb)
+        {
+            nextQuickBindAt = Time.unscaledTime + .35f;
+            settings.God.Value = settings.God.On ? 0f : 1f;
+            settings.Save();
+            PulseHaptic(.03f, .35f);
+            TriggerToast(settings.God.On ? "God Mode: ON" : "God Mode: OFF");
+            return;
+        }
+        if (leftThumb)
+        {
+            nextQuickBindAt = Time.unscaledTime + .30f;
+            settings.Flight.Value = settings.Flight.On ? 0f : 1f;
+            settings.Save();
+            PulseHaptic(.025f, .30f);
+            TriggerToast(settings.Flight.On ? "Flight: ON" : "Flight: OFF");
+            return;
+        }
+        if (rightThumb)
+        {
+            nextQuickBindAt = Time.unscaledTime + .30f;
+            settings.Noclip.Value = settings.Noclip.On ? 0f : 1f;
+            settings.Save();
+            PulseHaptic(.025f, .30f);
+            TriggerToast(settings.Noclip.On ? "Noclip: ON" : "Noclip: OFF");
+            return;
+        }
+        if (rightGrip && rightB)
+        {
+            nextQuickBindAt = Time.unscaledTime + .45f;
+            var res = Heal();
+            PulseHaptic(.03f, .35f);
+            TriggerToast(res);
+            return;
+        }
+    }
+
     private void DestroyFxVisuals()
     {
         ReleaseTelekinesis(fling: false);
@@ -1622,6 +1859,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         if (laserLineLeft != null) { UnityEngine.Object.Destroy(laserLineLeft.gameObject); laserLineLeft = null; }
         if (laserLineRight != null) { UnityEngine.Object.Destroy(laserLineRight.gameObject); laserLineRight = null; }
         if (fxLineMat != null) { UnityEngine.Object.Destroy(fxLineMat); fxLineMat = null; }
+        if (headLight != null) { UnityEngine.Object.Destroy(headLight.gameObject); headLight = null; }
     }
 
     internal void Restore()

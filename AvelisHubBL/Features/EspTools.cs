@@ -75,6 +75,15 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         internal int LastMeters = -1;
         internal float LastHp = -1f;
         internal int LastTheme = -1;
+        internal LineRenderer? Tracer;
+    }
+
+    private sealed class WorldTagSlot
+    {
+        internal GameObject Root = null!;
+        internal TextMesh Label = null!;
+        internal MeshRenderer LabelRenderer = null!;
+        internal MeshRenderer? Box;
     }
 
     private static readonly Color[] ThemeColors =
@@ -127,6 +136,13 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private Material? wpRemoteMat, wpSelfMat;
     private bool waypointsBuilt, waypointsInitFailed, anyWaypointsVisible;
 
+    private readonly List<WorldTagSlot> npcSlots = new(16);
+    private readonly List<WorldTagSlot> weaponSlots = new(16);
+    private float nextNpcScan, nextWeaponScan;
+    private readonly List<(Component Npc, string Name, Vector3 Pos)> activeNpcs = new(16);
+    private readonly List<(Component Gun, string Name, Vector3 Pos)> activeWeapons = new(16);
+    private GameObject? worldTagsRoot;
+
     internal void Update(bool allowed)
     {
         var head = player.Head;
@@ -135,11 +151,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             UpdateStatsOverlay(head!);
             UpdateAlertBanner(head!);
             UpdateWaypointBeacons(allowed, head!);
+            if (settings.EspNpcs.On) UpdateNpcEsp(head!.position);
+            else HideNpcSlots();
+            if (settings.EspWeapons.On) UpdateWeaponEsp(head!.position);
+            else HideWeaponSlots();
         }
         else
         {
             if (alertRoot != null && alertRoot.activeSelf) alertRoot.SetActive(false);
             if (anyWaypointsVisible) HideWaypoints();
+            HideNpcSlots();
+            HideWeaponSlots();
         }
 
         if (!allowed || !settings.EspEnabled.On || !fusion.IsNetworked())
@@ -262,6 +284,32 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         toSlot.y = 0f;
         var rot = toSlot.sqrMagnitude > .001f ? Quaternion.LookRotation(toSlot.normalized, Vector3.up) : Quaternion.identity;
         slot.Tr.SetPositionAndRotation(center, rot);
+
+        if (settings.EspTracers.On)
+        {
+            if (slot.Tracer == null)
+            {
+                var tracerGo = new GameObject("TracerLine");
+                tracerGo.transform.SetParent(slot.Root.transform, false);
+                slot.Tracer = tracerGo.AddComponent<LineRenderer>();
+                slot.Tracer.sharedMaterial = accentMat;
+                slot.Tracer.useWorldSpace = true;
+                slot.Tracer.positionCount = 2;
+            }
+            slot.Tracer.enabled = true;
+            var trWidth = Mathf.Clamp(dist * .0007f, .002f, .010f);
+            slot.Tracer.startWidth = trWidth;
+            slot.Tracer.endWidth = trWidth * .5f;
+            var tracerCol = snap.IsHost ? HostGold : ThemeColors[themeIdx];
+            slot.Tracer.startColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .75f);
+            slot.Tracer.endColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .15f);
+            slot.Tracer.SetPosition(0, camPos - Vector3.up * .12f);
+            slot.Tracer.SetPosition(1, center);
+        }
+        else if (slot.Tracer != null && slot.Tracer.enabled)
+        {
+            slot.Tracer.enabled = false;
+        }
 
         var stroke = Mathf.Clamp(dist * .0024f, .006f, .044f);
         var outlinePad = stroke * .9f;
@@ -541,7 +589,158 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slots[i].Root.SetActive(false);
             if (slots[i]?.SkeletonRoot != null && slots[i].SkeletonRoot.activeSelf)
                 slots[i].SkeletonRoot.SetActive(false);
+            if (slots[i]?.Tracer != null && slots[i].Tracer.enabled)
+                slots[i].Tracer.enabled = false;
         }
+    }
+
+    private void UpdateNpcEsp(Vector3 camPos)
+    {
+        if (Time.unscaledTime >= nextNpcScan)
+        {
+            nextNpcScan = Time.unscaledTime + .45f;
+            ScanNpcs();
+        }
+
+        var used = 0;
+        for (var i = 0; i < activeNpcs.Count && used < 16; i++)
+        {
+            var (npc, name, pos) = activeNpcs[i];
+            if (!GameApi.Alive(npc) || !npc.gameObject.activeInHierarchy) continue;
+            var curPos = npc.transform.position;
+            var delta = curPos - camPos;
+            var dist = delta.magnitude;
+            if (dist > settings.EspRange.Value || dist < .25f) continue;
+
+            var slot = GetOrCreateWorldTagSlot(npcSlots, used, "Avelis_NpcTag_");
+            slot.Root.SetActive(true);
+            var toCam = curPos - camPos;
+            toCam.y = 0f;
+            var rot = toCam.sqrMagnitude > .001f ? Quaternion.LookRotation(toCam.normalized, Vector3.up) : Quaternion.identity;
+            slot.Root.transform.SetPositionAndRotation(curPos + Vector3.up * 1.35f, rot);
+            slot.Label.characterSize = Mathf.Clamp(dist * .0025f, .014f, .040f);
+            slot.Label.text = $"{name} [{(int)dist}m]";
+            slot.Label.color = new Color(1f, .45f, .35f, .95f);
+            used++;
+        }
+        for (var i = used; i < npcSlots.Count; i++)
+            if (npcSlots[i].Root.activeSelf) npcSlots[i].Root.SetActive(false);
+    }
+
+    private void UpdateWeaponEsp(Vector3 camPos)
+    {
+        if (Time.unscaledTime >= nextWeaponScan)
+        {
+            nextWeaponScan = Time.unscaledTime + .60f;
+            ScanWeapons();
+        }
+
+        var used = 0;
+        for (var i = 0; i < activeWeapons.Count && used < 16; i++)
+        {
+            var (gun, name, pos) = activeWeapons[i];
+            if (!GameApi.Alive(gun) || !gun.gameObject.activeInHierarchy) continue;
+            var curPos = gun.transform.position;
+            var delta = curPos - camPos;
+            var dist = delta.magnitude;
+            if (dist > settings.EspRange.Value || dist < .15f) continue;
+
+            var slot = GetOrCreateWorldTagSlot(weaponSlots, used, "Avelis_WpnTag_");
+            slot.Root.SetActive(true);
+            var toCam = curPos - camPos;
+            toCam.y = 0f;
+            var rot = toCam.sqrMagnitude > .001f ? Quaternion.LookRotation(toCam.normalized, Vector3.up) : Quaternion.identity;
+            slot.Root.transform.SetPositionAndRotation(curPos + Vector3.up * .22f, rot);
+            slot.Label.characterSize = Mathf.Clamp(dist * .0022f, .012f, .036f);
+            slot.Label.text = $"{name} [{(int)dist}m]";
+            slot.Label.color = new Color(.45f, .85f, 1f, .92f);
+            used++;
+        }
+        for (var i = used; i < weaponSlots.Count; i++)
+            if (weaponSlots[i].Root.activeSelf) weaponSlots[i].Root.SetActive(false);
+    }
+
+    private WorldTagSlot GetOrCreateWorldTagSlot(List<WorldTagSlot> list, int index, string prefix)
+    {
+        while (list.Count <= index)
+        {
+            if (worldTagsRoot == null)
+            {
+                worldTagsRoot = new GameObject("Avelis_WorldTagsRoot");
+                Object.DontDestroyOnLoad(worldTagsRoot);
+            }
+            var root = new GameObject($"{prefix}{list.Count}");
+            root.transform.SetParent(worldTagsRoot.transform, false);
+            var textMesh = root.AddComponent<TextMesh>();
+            textMesh.alignment = TextAlignment.Center;
+            textMesh.anchor = TextAnchor.MiddleCenter;
+            textMesh.fontSize = 24;
+            var mr = root.GetComponent<MeshRenderer>();
+            list.Add(new WorldTagSlot { Root = root, Label = textMesh, LabelRenderer = mr });
+        }
+        return list[index];
+    }
+
+    private void HideNpcSlots()
+    {
+        for (var i = 0; i < npcSlots.Count; i++)
+            if (npcSlots[i].Root != null && npcSlots[i].Root.activeSelf) npcSlots[i].Root.SetActive(false);
+    }
+
+    private void HideWeaponSlots()
+    {
+        for (var i = 0; i < weaponSlots.Count; i++)
+            if (weaponSlots[i].Root != null && weaponSlots[i].Root.activeSelf) weaponSlots[i].Root.SetActive(false);
+    }
+
+    private void ScanNpcs()
+    {
+        activeNpcs.Clear();
+        try
+        {
+            var puppetType = GameApi.Marrow("PuppetMasta.PuppetMaster");
+            if (puppetType == null) return;
+            var nativeType = Il2CppInterop.Runtime.Il2CppType.From(puppetType);
+            var found = Object.FindObjectsOfType(nativeType);
+            if (found == null) return;
+            var count = 0;
+            for (var i = 0; i < found.Length && count < 16; i++)
+            {
+                var comp = found[i].TryCast<Component>();
+                if (comp == null || !comp.gameObject.activeInHierarchy || player.PartOfRig(comp.transform)) continue;
+                var n = comp.gameObject.name.Replace("(Clone)", "").Trim();
+                activeNpcs.Add((comp, n, comp.transform.position));
+                count++;
+            }
+        }
+        catch { }
+    }
+
+    private void ScanWeapons()
+    {
+        activeWeapons.Clear();
+        try
+        {
+            var gunType = GameApi.Marrow("Gun");
+            if (gunType == null) return;
+            var nativeType = Il2CppInterop.Runtime.Il2CppType.From(gunType);
+            var found = Object.FindObjectsOfType(nativeType);
+            if (found == null) return;
+            var count = 0;
+            var heldL = player.HeldLeft;
+            var heldR = player.HeldRight;
+            for (var i = 0; i < found.Length && count < 16; i++)
+            {
+                var comp = found[i].TryCast<Component>();
+                if (comp == null || !comp.gameObject.activeInHierarchy) continue;
+                if (comp.gameObject == heldL || comp.gameObject == heldR) continue;
+                if (player.PartOfRig(comp.transform)) continue;
+                var n = comp.gameObject.name.Replace("(Clone)", "").Trim();
+                activeWeapons.Add((comp, n, comp.transform.position));
+                count++;
+            }
+        }
+        catch { }
     }
 
     internal void ChangeScene()

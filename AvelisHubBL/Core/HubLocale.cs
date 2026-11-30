@@ -83,6 +83,7 @@ internal static class HubLocale
     };
 
     internal static readonly string[] EspThemeNames = { "Cyan", "Sapphire", "Crimson", "Emerald", "Amber" };
+    internal static readonly string[] MenuAccentColorNames = { "Blue", "Cyan", "Purple", "Crimson", "Emerald", "Gold" };
 
     private static readonly string[][] SectionTitles =
     {
@@ -161,6 +162,12 @@ internal static class HubLocale
     {
         var idx = Math.Clamp((int)MathF.Round(settings.EspTheme.Value), 0, EspThemeNames.Length - 1);
         return EspThemeNames[idx];
+    }
+
+    internal static string MenuAccentColorName(HubSettings settings)
+    {
+        var idx = Math.Clamp((int)MathF.Round(settings.MenuAccentColor.Value), 0, MenuAccentColorNames.Length - 1);
+        return MenuAccentColorNames[idx];
     }
 
     internal static int Clamp(HubSettings settings) => Math.Clamp((int)MathF.Round(settings.Language.Value), 0, LanguageNames.Length - 1);

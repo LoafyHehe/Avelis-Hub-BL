@@ -21,6 +21,12 @@ internal sealed class HubSettings
         SpawnDistance = null!, SpawnCount = null!, SpawnYaw = null!,
         SpawnFloor = null!, ObjectScale = null!, ObjectYaw = null!, CustomHeight = null!, AvatarHeight = null!;
 
+    internal Setting ExplosiveBullets = null!, Hitmarkers = null!, WeightlessGuns = null!, InfiniteAirJump = null!,
+        EspTracers = null!, EspNpcs = null!, EspWeapons = null!,
+        HeadFlashlight = null!, FlashlightIntensity = null!,
+        FollowPlayer = null!, FollowOrbit = null!, FollowDistance = null!,
+        HudToasts = null!, QuickBinds = null!, MenuAccentColor = null!, ActiveProfile = null!;
+
     internal Setting IntroCompleted = null!, Language = null!, LeftHanded = null!, WristAnchor = null!, PanelScale = null!, UiAudio = null!, LightTheme = null!,
         EspEnabled = null!, EspChams = null!, EspBoxes = null!, EspCornerBoxes = null!, EspSkeleton = null!, EspNames = null!, EspHealth = null!,
         EspToolsDistance = null!, EspRange = null!, EspTheme = null!, StatsOverlay = null!;
@@ -33,6 +39,7 @@ internal sealed class HubSettings
 
     private readonly MelonPreferences_Entry<string>[] loadoutEntries = new MelonPreferences_Entry<string>[5];
     private readonly MelonPreferences_Entry<string>[] presetEntries = new MelonPreferences_Entry<string>[4];
+    private readonly MelonPreferences_Entry<string>[] profileEntries = new MelonPreferences_Entry<string>[3];
     private readonly MelonPreferences_Entry<string> recentSpawnsEntry;
 
     internal HubSettings()
@@ -110,15 +117,37 @@ internal sealed class HubSettings
         AutoLeaveOnCrash = PreferenceToggle("AutoLeaveOnCrash", 0f);
         HostSpawnQuota = PreferenceNumber("HostSpawnQuota", 14f, 0f, 40f, 2f); // 0=Unlimited
         HostAutoCleanSpam = PreferenceToggle("HostAutoCleanSpam", 1f);
-        HostAutoKickOffenders = PreferenceToggle("HostAutoKickOffenders", 0f);
         WaypointSyncEnabled = PreferenceToggle("WaypointSyncEnabled", 0f);
         ShowSquadWaypoints = PreferenceToggle("ShowSquadWaypoints", 1f);
+
+        ExplosiveBullets = Toggle("ExplosiveBullets");
+        Hitmarkers = PreferenceToggle("Hitmarkers", 1f);
+        WeightlessGuns = Toggle("WeightlessGuns");
+        InfiniteAirJump = Toggle("InfiniteAirJump");
+
+        EspTracers = PreferenceToggle("EspTracers", 0f);
+        EspNpcs = PreferenceToggle("EspNpcs", 0f);
+        EspWeapons = PreferenceToggle("EspWeapons", 0f);
+
+        HeadFlashlight = Toggle("HeadFlashlight");
+        FlashlightIntensity = Number("FlashlightIntensity", 1.8f, .5f, 5f, .25f);
+
+        FollowPlayer = Toggle("FollowPlayer");
+        FollowOrbit = Toggle("FollowOrbit");
+        FollowDistance = Number("FollowDistance", 3f, 1f, 12f, .5f);
+
+        HudToasts = PreferenceToggle("HudToasts", 1f);
+        QuickBinds = PreferenceToggle("QuickBinds", 1f);
+        MenuAccentColor = PreferenceNumber("MenuAccentColor", 0f, 0f, 5f, 1f); // 0=Blue, 1=Cyan, 2=Purple, 3=Crimson, 4=Emerald, 5=Gold
+        ActiveProfile = PreferenceNumber("ActiveProfile", 1f, 1f, 3f, 1f);
 
         favoriteBarcodesEntry = category.CreateEntry("FavoriteSpawnBarcodes", "");
         for (var i = 0; i < 5; i++)
             loadoutEntries[i] = category.CreateEntry($"Loadout_{i + 1}", "");
         for (var i = 0; i < 4; i++)
             presetEntries[i] = category.CreateEntry($"SpawnPreset_{i + 1}", "");
+        for (var i = 0; i < 3; i++)
+            profileEntries[i] = category.CreateEntry($"ConfigProfile_{i + 1}", "");
         recentSpawnsEntry = category.CreateEntry("RecentSpawns", "");
         LoadFavorites();
     }
@@ -147,6 +176,32 @@ internal sealed class HubSettings
         var idx = Math.Clamp(slot - 1, 0, 3);
         presetEntries[idx].Value = data ?? "";
         Save();
+    }
+
+    internal string SaveProfile(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 2);
+        var list = new List<string>(gameplayEntries.Count);
+        foreach (var entry in gameplayEntries)
+            list.Add(entry.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        profileEntries[idx].Value = string.Join(";", list);
+        Save();
+        return $"Profile #{slot} saved.";
+    }
+
+    internal string LoadProfile(int slot)
+    {
+        var idx = Math.Clamp(slot - 1, 0, 2);
+        var raw = profileEntries[idx].Value ?? "";
+        if (string.IsNullOrWhiteSpace(raw)) return $"Profile #{slot} is empty.";
+        var parts = raw.Split(';', StringSplitOptions.RemoveEmptyEntries);
+        for (var i = 0; i < Math.Min(parts.Length, gameplayEntries.Count); i++)
+        {
+            if (float.TryParse(parts[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var val))
+                gameplayEntries[i].Value = val;
+        }
+        Save();
+        return $"Profile #{slot} loaded.";
     }
 
     internal string RecentSpawnsRaw
