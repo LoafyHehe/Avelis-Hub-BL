@@ -623,10 +623,10 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                     batchMesh!.AddSegment(pA, pB, camPos, boneW, accent32, boneOutline, OutlineDark);
                 }
 
-                if (jointPositions[4].HasValue)
+                if (jointPositions[4] is { } headJointPos)
                 {
                     var headRadius = Math.Clamp(dist * 0.006f, 0.016f, 0.095f);
-                    batchMesh!.AddDiamond(jointPositions[4]!.Value, right, up, headRadius, accent32, boneOutline * 0.65f, OutlineDark);
+                    batchMesh!.AddDiamond(headJointPos, right, up, headRadius, accent32, boneOutline * 0.65f, OutlineDark);
                 }
             }
 
@@ -1056,7 +1056,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         }
     }
 
-    private static void BackupRenderer(byte smallId, Component avatar, Renderer r, SkinnedMeshRenderer smr)
+    private void BackupRenderer(byte smallId, Component avatar, Renderer r, SkinnedMeshRenderer smr)
     {
         var current = r.sharedMaterials;
         if (current == null || current.Length == 0) return;

@@ -169,28 +169,34 @@ internal static class EspMath
         outJoints[1] ??= headPos - up * (h * 0.37f);
         var hipsPos = outJoints[0] ??= headPos - up * (h * 0.52f);
 
-        if (!outJoints[5].HasValue) outJoints[5] = chestPos - right * (h * 0.13f);
-        if (!outJoints[6].HasValue && outJoints[7].HasValue)
-            outJoints[6] = Vector3.Lerp(outJoints[5].Value, outJoints[7].Value, 0.52f);
+        var leftUpperArm = outJoints[5] ?? (outJoints[5] = chestPos - right * (h * 0.13f));
+        if (!outJoints[6].HasValue && outJoints[7] is { } leftHand)
+            outJoints[6] = Vector3.Lerp(leftUpperArm, leftHand, 0.52f);
 
-        if (!outJoints[8].HasValue) outJoints[8] = chestPos + right * (h * 0.13f);
-        if (!outJoints[9].HasValue && outJoints[10].HasValue)
-            outJoints[9] = Vector3.Lerp(outJoints[8].Value, outJoints[10].Value, 0.52f);
+        var rightUpperArm = outJoints[8] ?? (outJoints[8] = chestPos + right * (h * 0.13f));
+        if (!outJoints[9].HasValue && outJoints[10] is { } rightHand)
+            outJoints[9] = Vector3.Lerp(rightUpperArm, rightHand, 0.52f);
 
         var hasAnyLeftLeg = outJoints[11].HasValue || outJoints[12].HasValue || outJoints[13].HasValue;
         if (!hasAnyLeftLeg)
         {
-            outJoints[11] = hipsPos - right * (h * 0.085f);
-            outJoints[12] = outJoints[11]!.Value - up * (h * 0.23f);
-            outJoints[13] = outJoints[12]!.Value - up * (h * 0.22f);
+            var lHip = hipsPos - right * (h * 0.085f);
+            var lKnee = lHip - up * (h * 0.23f);
+            var lFoot = lKnee - up * (h * 0.22f);
+            outJoints[11] = lHip;
+            outJoints[12] = lKnee;
+            outJoints[13] = lFoot;
         }
 
         var hasAnyRightLeg = outJoints[14].HasValue || outJoints[15].HasValue || outJoints[16].HasValue;
         if (!hasAnyRightLeg)
         {
-            outJoints[14] = hipsPos + right * (h * 0.085f);
-            outJoints[15] = outJoints[14]!.Value - up * (h * 0.23f);
-            outJoints[16] = outJoints[15]!.Value - up * (h * 0.22f);
+            var rHip = hipsPos + right * (h * 0.085f);
+            var rKnee = rHip - up * (h * 0.23f);
+            var rFoot = rKnee - up * (h * 0.22f);
+            outJoints[14] = rHip;
+            outJoints[15] = rKnee;
+            outJoints[16] = rFoot;
         }
 
         return true;
@@ -227,8 +233,8 @@ internal static class EspMath
 
         for (var i = 0; i < joints.Length; i++)
         {
-            if (!joints[i].HasValue) continue;
-            var d = joints[i]!.Value - headPos;
+            if (joints[i] is not { } jointPos) continue;
+            var d = jointPos - headPos;
             var px = Vector3.Dot(d, right);
             var py = Vector3.Dot(d, up);
             if (px < minX) minX = px;
