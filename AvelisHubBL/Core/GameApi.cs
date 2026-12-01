@@ -90,7 +90,7 @@ internal static class GameApi
         return Expression.Lambda<Action<object>>(Expression.Block(call, Expression.Empty()), target).Compile();
     }
 
-    internal static Func<GameObject, object?>? ComponentLookup(Type? type, bool parents = false)
+    internal static Func<GameObject, object?>? ComponentLookup(Type? type, bool parents = false, bool includeInactive = false)
     {
         if (type == null || !typeof(Component).IsAssignableFrom(type))
             return null;
@@ -102,7 +102,7 @@ internal static class GameApi
         var wrap = Expression.Lambda<Func<IntPtr, object>>(Expression.Convert(Expression.New(ctor, pointer), typeof(object)), pointer).Compile();
         return target =>
         {
-            var component = parents ? target.GetComponentInParent(native, false) : target.GetComponentInChildren(native, false);
+            var component = parents ? target.GetComponentInParent(native, includeInactive) : target.GetComponentInChildren(native, includeInactive);
             return component == null ? null : wrap(component.Pointer);
         };
     }
