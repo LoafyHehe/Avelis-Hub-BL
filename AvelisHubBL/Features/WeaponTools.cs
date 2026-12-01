@@ -19,17 +19,13 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private Func<object?, object>? inventoryInstance, magState, cartridge, projectile;
     private Func<object?, object>? lightGroup, mediumGroup, heavyGroup;
     private Func<object?, Transform>? firePoint;
-    private MethodInfo? addCartridge, getCartridgeCount, fireMethod, getBoneTransform;
+    private MethodInfo? addCartridge, getCartridgeCount, fireMethod;
     private Func<object?, int>? ammo, gunAmmo;
     private Func<object?, float>? damage, roundsPerMinute, roundsPerSecond, fireDuration, startSpeed;
     private Action<object, float>? setDamage, setRoundsPerMinute, setRoundsPerSecond, setFireDuration, setStartSpeed;
     private Action<object>? refill;
     private Func<object?, bool>? puppetIsDead;
-    private Func<object?, object>? puppetTargetAnimator;
-    private Func<object?, bool>? animIsActive, animIsHuman, animIsInitialized, animHasTransformHierarchy;
-    private Func<object?, object>? animAvatar;
     private Il2CppSystem.Type? puppetNativeType;
-    private object? headBoneArg;
     private GameObject? leftObject, rightObject;
     private Component? leftGun, rightGun;
     private float nextAutoFire, nextTargetScan, nextSlowFusionScan;
@@ -110,19 +106,6 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         {
             puppetNativeType = Il2CppType.From(puppetType);
             puppetIsDead = GameApi.Read<bool>(puppetType, "isDead");
-            puppetTargetAnimator = GameApi.Read<object>(puppetType, "targetAnimator");
-            var animType = GameApi.Find("UnityEngine.Animator");
-            var bonesEnum = GameApi.Find("UnityEngine.HumanBodyBones");
-            if (animType != null && bonesEnum != null)
-            {
-                animIsActive = GameApi.Read<bool>(animType, "isActiveAndEnabled");
-                animIsHuman = GameApi.Read<bool>(animType, "isHuman");
-                animIsInitialized = GameApi.Read<bool>(animType, "isInitialized");
-                animHasTransformHierarchy = GameApi.Read<bool>(animType, "hasTransformHierarchy");
-                animAvatar = GameApi.Read<object>(animType, "avatar");
-                getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
-                headBoneArg = Enum.ToObject(bonesEnum, 10); // HumanBodyBones.Head
-            }
         }
 
         attackTypeClass = GameApi.Marrow("Combat.Attack");
@@ -277,23 +260,17 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         Transform? headTr = null;
         try
         {
-            if (getBoneTransform != null && headBoneArg != null && puppetTargetAnimator?.Invoke(puppet) is { } anim && GameApi.Alive(anim)
-                && (animIsActive == null || animIsActive(anim))
-                && (animIsHuman == null || animIsHuman(anim))
-                && (animIsInitialized == null || animIsInitialized(anim))
-                && (animHasTransformHierarchy == null || animHasTransformHierarchy(anim))
-                && (animAvatar == null || GameApi.Alive(animAvatar(anim))))
+            var children = puppet.GetComponentsInChildren<Transform>(false);
+            if (children != null)
             {
-                headTr = getBoneTransform.Invoke(anim, new[] { headBoneArg }) as Transform;
-            }
-            if (!GameApi.Alive(headTr))
-            {
-                foreach (var child in puppet.GetComponentsInChildren<Transform>(false))
+                for (var i = 0; i < children.Count; i++)
                 {
-                    if (child == null) continue;
-                    var n = child.name;
+                    var child = children[i];
+                    if (!GameApi.Alive(child)) continue;
+                    var n = child!.name;
                     if (n.Equals("Head", StringComparison.OrdinalIgnoreCase)
-                        || n.EndsWith("Head", StringComparison.OrdinalIgnoreCase))
+                        || n.EndsWith("Head", StringComparison.OrdinalIgnoreCase)
+                        || EspMath.MatchBoneSlot(n) == 4)
                     {
                         headTr = child;
                         break;

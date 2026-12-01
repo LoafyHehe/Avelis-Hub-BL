@@ -279,23 +279,40 @@ internal static class EspMath
         if (n.Contains("thumb") || n.Contains("index") || n.Contains("middle") || n.Contains("ring")
             || n.Contains("pinky") || n.Contains("little") || n.Contains("toe") || n.Contains("eye")
             || n.Contains("jaw") || n.Contains("twist") || n.Contains("target") || n.Contains("ik")
-            || n.Contains("pole") || n.Contains("end") || n.Contains("nub") || n.Contains("collider")
-            || n.Contains("trigger") || n.Contains("clavicle") || n.Contains("collar") || n.Contains("scapula"))
+            || n.Contains("pole") || n.EndsWith("end") || n.Contains("_end") || n.Contains("nub")
+            || n.Contains("collider") || n.Contains("trigger") || n.Contains("clavicle")
+            || n.Contains("collar") || n.Contains("scapula") || n.Contains("roll") || n.Contains("helper")
+            || n.Contains("attach") || n.Contains("holster") || n.Contains("mount") || n.Contains("grip")
+            || n.Contains("skirt") || n.Contains("hair") || n.Contains("tail") || n.Contains("wing")
+            || n.Contains("cape") || n.Contains("spring") || n.Contains("jiggle") || n.Contains("breast")
+            || n.Contains("boob") || n.Contains("ear") || n.Contains("cheek") || n.Contains("tongue"))
             return -1;
 
         var isLeft = n.Contains("left") || n.Contains("_l_") || n.Contains(".l") || n.EndsWith("_l")
             || n.EndsWith("-l") || n.StartsWith("l_") || n.StartsWith("l-") || n.Contains(" l ")
-            || n.EndsWith(" l") || n.StartsWith("l ") || n.Contains(":l_") || n.Contains("_l.");
+            || n.EndsWith(" l") || n.StartsWith("l ") || n.Contains(":l_") || n.Contains("_l.")
+            || n.EndsWith("_lf") || n.EndsWith(".lf") || n.EndsWith("-lf") || n.EndsWith(" lf")
+            || n.Contains("_lf_") || n.StartsWith("lf_") || n.StartsWith("lf-")
+            || n.EndsWith("armlf") || n.EndsWith("handlf") || n.EndsWith("leglf") || n.EndsWith("footlf")
+            || n.EndsWith("thighlf") || n.EndsWith("kneelf") || n.EndsWith("calflf");
+
         var isRight = !isLeft && (n.Contains("right") || n.Contains("_r_") || n.Contains(".r") || n.EndsWith("_r")
             || n.EndsWith("-r") || n.StartsWith("r_") || n.StartsWith("r-") || n.Contains(" r ")
-            || n.EndsWith(" r") || n.StartsWith("r ") || n.Contains(":r_") || n.Contains("_r."));
+            || n.EndsWith(" r") || n.StartsWith("r ") || n.Contains(":r_") || n.Contains("_r.")
+            || n.EndsWith("_rt") || n.EndsWith(".rt") || n.EndsWith("-rt") || n.EndsWith(" rt")
+            || n.Contains("_rt_") || n.StartsWith("rt_") || n.StartsWith("rt-")
+            || n.EndsWith("armrt") || n.EndsWith("handrt") || n.EndsWith("legrt") || n.EndsWith("footrt")
+            || n.EndsWith("thighrt") || n.EndsWith("kneert") || n.EndsWith("calfrt"));
 
         if (!isLeft && !isRight)
         {
-            if (n.Contains("hips") || n == "hip" || n.EndsWith(":hips") || n.Contains("pelvis") || n == "j_bip_c_hips") return 0;
-            if (n.Contains("upperchest") || n.Contains("upper_chest") || n.Contains("chest") || n.Contains("spine2")
-                || n.Contains("spine_2") || n.Contains("spine_02") || n.Contains("spine_03") || n.Contains("spine1")
-                || n.Contains("thorax") || n == "torso" || n == "j_bip_c_chest" || n == "j_bip_c_upperchest") return 2;
+            if (n.Contains("hips") || n == "hip" || n.EndsWith(":hips") || n.EndsWith(".hips")
+                || n.Contains("pelvis") || n == "j_bip_c_hips") return 0;
+            if (n.Contains("upperchest") || n.Contains("upper_chest") || n.Contains("chest")
+                || n.Contains("spine2") || n.Contains("spine_2") || n.Contains("spine_02") || n.Contains("spine02")
+                || n.Contains("spine3") || n.Contains("spine_3") || n.Contains("spine_03") || n.Contains("spine03")
+                || n.Contains("thorax") || n == "torso" || n == "j_bip_c_chest" || n == "j_bip_c_upperchest"
+                || n.Contains("upperbody") || n.Contains("upper_body")) return 2;
             if (n.Contains("spine") || n == "j_bip_c_spine") return 1;
             if (n.Contains("neck") || n == "j_bip_c_neck") return 3;
             if (n.Contains("head") || n.Contains("skull") || n == "j_bip_c_head") return 4;
