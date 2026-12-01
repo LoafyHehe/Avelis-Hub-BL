@@ -10,22 +10,22 @@ internal static class EspMath
 
     internal static readonly (int A, int B, int FallbackA)[] BoneConnections =
     {
-        (4, 3, -1),  // Head -> Neck
-        (3, 2, 4),   // Neck -> Chest (fallback Head -> Chest)
-        (2, 1, -1),  // Chest -> Spine
-        (1, 0, -1),  // Spine -> Hips
-        (2, 5, -1),  // Chest -> LeftUpperArm
-        (5, 6, -1),  // LeftUpperArm -> LeftLowerArm
-        (6, 7, -1),  // LeftLowerArm -> LeftHand
-        (2, 8, -1),  // Chest -> RightUpperArm
-        (8, 9, -1),  // RightUpperArm -> RightLowerArm
-        (9, 10, -1), // RightLowerArm -> RightHand
-        (0, 11, -1), // Hips -> LeftUpperLeg
-        (11, 12, -1),// LeftUpperLeg -> LeftLowerLeg
-        (12, 13, -1),// LeftLowerLeg -> LeftFoot
-        (0, 14, -1), // Hips -> RightUpperLeg
-        (14, 15, -1),// RightUpperLeg -> RightLowerLeg
-        (15, 16, -1),// RightLowerLeg -> RightFoot
+        (4, 3, -1),
+        (3, 2, 4),
+        (2, 1, -1),
+        (1, 0, -1),
+        (2, 5, -1),
+        (5, 6, -1),
+        (6, 7, -1),
+        (2, 8, -1),
+        (8, 9, -1),
+        (9, 10, -1),
+        (0, 11, -1),
+        (11, 12, -1),
+        (12, 13, -1),
+        (0, 14, -1),
+        (14, 15, -1),
+        (15, 16, -1),
     };
 
     private static readonly string[] CachedMeterStrings = BuildMeterCache();
@@ -119,12 +119,12 @@ internal static class EspMath
 
         up = Vector3.up;
         towardCam = -dirXZ;
-        // Unity left-handed cross(up, dirXZ) gives camera-right vector
         right = new Vector3(dirXZ.z, 0f, -dirXZ.x);
     }
 
+    // FIX: accept null bones + handle per-bone failures gracefully
     internal static bool ResolveSkeletonJoints(
-        Transform?[] rawBones,
+        Transform?[]? rawBones,
         Transform headTr,
         float avatarHeight,
         Vector3?[] outJoints,
@@ -133,20 +133,25 @@ internal static class EspMath
         Array.Clear(outJoints, 0, outJoints.Length);
         hasRealBodyBones = false;
 
-        var headPos = headTr.position;
-        if (!IsFinite(headPos))
-            return false;
+        if (!Core.GameApi.Alive(headTr)) return false;
+
+        Vector3 headPos;
+        try { headPos = headTr.position; }
+        catch { return false; }
+        if (!IsFinite(headPos)) return false;
 
         var h = Math.Clamp(float.IsFinite(avatarHeight) ? avatarHeight : 1.68f, 0.45f, 4.0f);
         var maxSpan = MathF.Max(4.5f, h * 2.5f);
         var maxSpanSq = maxSpan * maxSpan;
 
-        var count = Math.Min(rawBones.Length, JointCount);
+        var count = rawBones != null ? Math.Min(rawBones.Length, JointCount) : 0;
         for (var i = 0; i < count; i++)
         {
-            var bone = rawBones[i];
+            var bone = rawBones![i];
             if (!Core.GameApi.Alive(bone)) continue;
-            var pos = bone!.position;
+            Vector3 pos;
+            try { pos = bone!.position; }
+            catch { continue; }
             if (!IsFinite(pos)) continue;
             var d = pos - headPos;
             if (d.sqrMagnitude > maxSpanSq) continue;
@@ -157,8 +162,11 @@ internal static class EspMath
 
         outJoints[4] ??= headPos;
 
+        Vector3 fwdRaw;
+        try { fwdRaw = headTr.forward; }
+        catch { fwdRaw = Vector3.forward; }
+
         var up = Vector3.up;
-        var fwdRaw = headTr.forward;
         var fwd = IsFinite(fwdRaw) ? new Vector3(fwdRaw.x, 0f, fwdRaw.z) : Vector3.forward;
         if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
         fwd.Normalize();
@@ -181,26 +189,20 @@ internal static class EspMath
         if (!outJoints[9].HasValue && outJoints[10] is { } rightHand)
             outJoints[9] = Vector3.Lerp(rightUpperArm, rightHand, 0.52f);
 
-        var hasAnyLeftLeg = outJoints[11].HasValue || outJoints[12].HasValue || outJoints[13].HasValue;
-        if (!hasAnyLeftLeg)
+        if (!(outJoints[11].HasValue || outJoints[12].HasValue || outJoints[13].HasValue))
         {
             var lHip = hipsPos - right * (h * 0.085f);
-            var lKnee = lHip - up * (h * 0.23f);
-            var lFoot = lKnee - up * (h * 0.22f);
             outJoints[11] = lHip;
-            outJoints[12] = lKnee;
-            outJoints[13] = lFoot;
+            outJoints[12] = lHip - up * (h * 0.23f);
+            outJoints[13] = lHip - up * (h * 0.45f);
         }
 
-        var hasAnyRightLeg = outJoints[14].HasValue || outJoints[15].HasValue || outJoints[16].HasValue;
-        if (!hasAnyRightLeg)
+        if (!(outJoints[14].HasValue || outJoints[15].HasValue || outJoints[16].HasValue))
         {
             var rHip = hipsPos + right * (h * 0.085f);
-            var rKnee = rHip - up * (h * 0.23f);
-            var rFoot = rKnee - up * (h * 0.22f);
             outJoints[14] = rHip;
-            outJoints[15] = rKnee;
-            outJoints[16] = rFoot;
+            outJoints[15] = rHip - up * (h * 0.23f);
+            outJoints[16] = rHip - up * (h * 0.45f);
         }
 
         return true;
@@ -263,17 +265,12 @@ internal static class EspMath
         var rawW = maxX - minX;
         var rawH = maxY - minY;
 
-        var minH = Math.Max(0.45f, h * 0.34f);
-        var maxH = Math.Clamp(h * 1.45f, 0.9f, 5.0f);
-        height = Math.Clamp(rawH, minH, maxH);
+        height = Math.Clamp(rawH, Math.Max(0.45f, h * 0.34f), Math.Clamp(h * 1.45f, 0.9f, 5.0f));
+        width = Math.Clamp(MathF.Max(rawW, height * 0.38f),
+                           Math.Clamp(h * 0.32f, 0.28f, 1.6f),
+                           Math.Clamp(h * 1.35f, 0.85f, 4.8f));
 
-        var minW = Math.Clamp(h * 0.32f, 0.28f, 1.6f);
-        var maxW = Math.Clamp(h * 1.35f, 0.85f, 4.8f);
-        width = Math.Clamp(MathF.Max(rawW, height * 0.38f), minW, maxW);
-
-        var midX = (minX + maxX) * 0.5f;
-        var midY = (minY + maxY) * 0.5f;
-        center = headPos + right * midX + up * midY;
+        center = headPos + right * ((minX + maxX) * 0.5f) + up * ((minY + maxY) * 0.5f);
     }
 
     internal static int MatchBoneSlot(string rawName)
