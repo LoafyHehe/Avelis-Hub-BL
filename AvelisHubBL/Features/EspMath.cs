@@ -169,11 +169,11 @@ internal static class EspMath
         outJoints[1] ??= headPos - up * (h * 0.37f);
         var hipsPos = outJoints[0] ??= headPos - up * (h * 0.52f);
 
-        var leftUpperArm = outJoints[5] ?? (outJoints[5] = chestPos - right * (h * 0.13f));
+        Vector3 leftUpperArm = outJoints[5] ??= chestPos - right * (h * 0.13f);
         if (!outJoints[6].HasValue && outJoints[7] is { } leftHand)
             outJoints[6] = Vector3.Lerp(leftUpperArm, leftHand, 0.52f);
 
-        var rightUpperArm = outJoints[8] ?? (outJoints[8] = chestPos + right * (h * 0.13f));
+        Vector3 rightUpperArm = outJoints[8] ??= chestPos + right * (h * 0.13f);
         if (!outJoints[9].HasValue && outJoints[10] is { } rightHand)
             outJoints[9] = Vector3.Lerp(rightUpperArm, rightHand, 0.52f);
 
