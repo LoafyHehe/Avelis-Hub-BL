@@ -1,0 +1,546 @@
+﻿[02:57:34.262] Initialized JNI
+[02:57:34.578] ------------------------------
+[02:57:34.579] MelonLoader v0.6.5 Open-Beta
+[02:57:34.583] OS: Android 14
+[02:57:34.583] Hash Code: 5CD70450DB040884645CC87694335EB2DEFBB8CE840FC149EED709EAD3D2B03F
+[02:57:34.583] ------------------------------
+[02:57:34.584] Game Type: Il2cpp
+[02:57:34.584] Game Arch: x64
+[02:57:34.584] ------------------------------
+[02:57:34.586] Command-Line: 
+[02:57:34.586] ------------------------------
+[02:57:34.587] Core::BasePath = /storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB
+[02:57:34.587] Game::BasePath = /storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB
+[02:57:34.587] Game::DataPath = bin/Data/
+[02:57:34.588] Game::ApplicationPath = /system/bin/app_process64
+[02:57:34.588] Runtime Type: net8
+[02:57:34.983] ------------------------------
+[02:57:34.984] Game Name: BONELAB
+[02:57:34.984] Game Developer: Stress Level Zero
+[02:57:34.994] Unity Version: 2021.3.16f1
+[02:57:34.994] Game Version: 1.2974.57485
+[02:57:34.994] ------------------------------
+
+[02:57:36.226] DotnetAssemblyLoadContextFix Exception: System.NullReferenceException: Null method for MelonLoader
+   at HarmonyLib.PatchProcessor.Patch()
+   at HarmonyLib.Harmony.Patch(MethodBase original, HarmonyMethod prefix, HarmonyMethod postfix, HarmonyMethod transpiler, HarmonyMethod finalizer, HarmonyMethod ilmanipulator)
+   at MelonLoader.Fixes.DotnetAssemblyLoadContextFix.Install()
+[02:57:36.769] HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> HarmonyLib.HarmonyException: IL Compile Error (unknown location)
+ ---> System.MissingMethodException: Method not found: void Il2CppInterop.Runtime.Injection.RegisterTypeOptions.set_LogSuccess(bool)
+   at System.RuntimeMethodHandle.GetFunctionPointer()
+   at MonoMod.Core.Platforms.Runtimes.MonoRuntime.Compile(MethodBase method)
+   at MonoMod.Core.Platforms.PlatformTriple.Compile(MethodBase method)
+   at MonoMod.RuntimeDetour.DetourManager.ManagedDetourState.UpdateEndOfChain()
+   at MonoMod.RuntimeDetour.DetourManager.ManagedDetourState.AddILHook(SingleILHookState ilhook, Boolean takeLock)
+   at MonoMod.RuntimeDetour.ILHook.Apply()
+   at HarmonyLib.Public.Patching.ManagedMethodPatcher.DetourTo(MethodBase replacement)
+   --- End of inner exception stack trace ---
+   at HarmonyLib.Public.Patching.ManagedMethodPatcher.DetourTo(MethodBase replacement)
+   at HarmonyLib.PatchFunctions.UpdateWrapper(MethodBase original, PatchInfo patchInfo)
+   --- End of inner exception stack trace ---
+   at HarmonyLib.PatchFunctions.UpdateWrapper(MethodBase original, PatchInfo patchInfo)
+   at HarmonyLib.PatchProcessor.Patch()
+   at HarmonyLib.Harmony.Patch(MethodBase original, HarmonyMethod prefix, HarmonyMethod postfix, HarmonyMethod transpiler, HarmonyMethod finalizer, HarmonyMethod ilmanipulator)
+   at MelonLoader.Fixes.Il2CppInteropFixes.Install()
+[02:57:37.086] Preferences Loaded!
+
+[02:57:37.280] Loading UserLibs from '/storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/UserLibs'...
+[02:57:37.280] ------------------------------
+[02:57:37.296] Melon Assembly loaded: './UserLibs/System.Speech.dll'
+[02:57:37.296] SHA256 Hash: '09ED245882F438A164D20C2FA59ABAEBDC1FEAACC32BA9756DB731E388EA45A6'
+
+[02:57:37.303] Loading Plugins from '/storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/Plugins'...
+[02:57:37.305] ------------------------------
+[02:57:37.308] Melon Assembly loaded: './Plugins/ThunderstoreModAssistantPlugin.dll'
+[02:57:37.308] SHA256 Hash: 'B60F4E52164ED4729038EAF7A3DD359CBAEBCFDA9083869B5E420C0A474E0D78'
+
+[02:57:37.430] ------------------------------
+[02:57:37.432] ThunderstoreModAssistantPlugin v1.0.0
+[02:57:37.432] by notnotnotswipez
+[02:57:37.433] Assembly: ThunderstoreModAssistantPlugin.dll
+[02:57:37.433] ------------------------------
+[02:57:37.434] ------------------------------
+[02:57:37.434] 1 Plugin loaded.
+[02:57:39.429] Loading Il2CppAssemblyGenerator...
+[02:57:39.484] [Il2CppAssemblyGenerator] Contacting RemoteAPI...
+[02:57:39.820] [Il2CppAssemblyGenerator] Game Not Found on RemoteAPI Host (https://api.melonloader.com/api/v1/game/bonelab)
+[02:57:39.820] [Il2CppAssemblyGenerator] RemoteAPI.DumperVersion = null
+[02:57:39.820] [Il2CppAssemblyGenerator] RemoteAPI.ObfuscationRegex = null
+[02:57:39.821] [Il2CppAssemblyGenerator] RemoteAPI.MappingURL = null
+[02:57:39.821] [Il2CppAssemblyGenerator] RemoteAPI.MappingFileSHA512 = null
+[02:57:39.835] [Il2CppAssemblyGenerator] Using Cpp2IL Version: 2022.1.0-pre-release.16
+[02:57:39.835] [Il2CppAssemblyGenerator] Using Il2CppInterop Version = 1.4.6+5c0c44bfc31bc50023fb7426fc4a32b2086f672b
+[02:57:39.835] [Il2CppAssemblyGenerator] Using Unity Dependencies Version = 2021.3.16
+[02:57:39.835] [Il2CppAssemblyGenerator] Using Deobfuscation Regex = null
+[02:57:39.836] [Il2CppAssemblyGenerator] UnityDependencies is up to date.
+[02:57:39.836] [Il2CppAssemblyGenerator] Checking GameAssembly...
+[02:57:40.225] [Il2CppAssemblyGenerator] Assembly is up to date. No Generation Needed.
+
+[02:57:40.227] Loading Mods from '/storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/Mods'...
+[02:57:40.232] ------------------------------
+[02:57:40.240] Melon Assembly loaded: './Mods/MoreItemsInDevTools.dll'
+[02:57:40.241] SHA256 Hash: 'EFD4CE624C68768A58314A60A22998E5C08781DDF958AD0FE332A7F9DE1872AE'
+[02:57:40.249] Melon Assembly loaded: './Mods/AvelisHubBL.dll'
+[02:57:40.249] SHA256 Hash: '937C134B28128E6FC171A3B445A745DB8B011ADF68B8E0695702FCBA90A9AC3F'
+[02:57:40.646] Melon Assembly loaded: './Mods/LabFusion.dll'
+[02:57:40.646] SHA256 Hash: '696D715C524508AD555C804F55F7831A596000B8F10AF156A3E5CD49D7CE3633'
+[02:57:40.649] Melon Assembly loaded: './Mods/NoAutoEjectMag.dll'
+[02:57:40.650] SHA256 Hash: 'C0AE439F6F60E414CC0DD2E26D66E292278D3568F33F6D35154281FC9CA9174D'
+[02:57:40.656] Melon Assembly loaded: './Mods/TheBoneworksAmmoHud.dll'
+[02:57:40.656] SHA256 Hash: '87DD341874D4956CF4D7A88D8F9AC10FAECEC955B116A91D80985F9F2292C343'
+[02:57:40.682] Melon Assembly loaded: './Mods/ThunderstoreModAssistant.dll'
+[02:57:40.682] SHA256 Hash: '13D32ED6D7EBFAE2FA573973EBA22E9884343C2C829D31DFFDFB422CD0C20471'
+[02:57:40.703] Melon Assembly loaded: './Mods/FusionGuard.dll'
+[02:57:40.703] SHA256 Hash: '0CE328B719BA8DCED265074DC635AB6C8DDDE64D5665BE5392A6093C16714DDB'
+[02:57:40.707] Melon Assembly loaded: './Mods/OneLastLibPt2.dll'
+[02:57:40.708] SHA256 Hash: '059560B836F972827AC7AF777DFA16C8C467EAEEC4FEE1171215C3D598BF3B56'
+[02:57:40.710] Melon Assembly loaded: './Mods/FusionHealthBars.dll'
+[02:57:40.710] SHA256 Hash: '974E816872A3011D7DF9D902118F5D9F5400FED10B1CB86B17E0B2E4063C9349'
+[02:57:40.712] Melon Assembly loaded: './Mods/RagdollPlayer.dll'
+[02:57:40.712] SHA256 Hash: '6C6078229707B48F968857B3DE0D9C2FC18DEEA893758FD6398AC5A8BCBFD656'
+[02:57:40.714] Melon Assembly loaded: './Mods/AnyMagazine.dll'
+[02:57:40.714] SHA256 Hash: '5A916011504AC8C99317CC6ED21E083B9F303B0F1879DEBA2006E5FFF0EFD3B0'
+[02:57:40.748] Melon Assembly loaded: './Mods/ModioModNetworker.dll'
+[02:57:40.748] SHA256 Hash: 'B9E0184CDE3898E7FA1AE0EFE76F8175504833147F8673D6783A8DB1DAB94025'
+[02:57:40.752] Melon Assembly loaded: './Mods/BoneFPS.dll'
+[02:57:40.752] SHA256 Hash: '3ED73E36BA9146EE676B30658F99C8813401D6EEF591681BA2E610A3BA4BABE7'
+[02:57:40.800] Melon Assembly loaded: './Mods/BoneLib.dll'
+[02:57:40.800] SHA256 Hash: '6E347AD57342979B22AB24D83F468DCCE3B201D56B9BA15CDC1F0301DD14A97A'
+[02:57:40.804] Melon Assembly loaded: './Mods/HandUnstuck.dll'
+[02:57:40.804] SHA256 Hash: '21C38776EF321481E41A748E6915788645810492B9C56174533950DACC6907D3'
+
+[02:57:41.149] ------------------------------
+[02:57:41.150] BoneLib v3.2.2
+[02:57:41.150] by The BONELAB Modding Community
+[02:57:41.150] Assembly: BoneLib.dll
+[02:57:41.150] ------------------------------
+[02:57:41.174] [LabFusion] Data is at /storage/emulated/0/Android/data/com.StressLevelZero.BONELAB/files/Fusion/.
+[02:57:41.176] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.lib.Facepunch.Steamworks.Win64.dll...
+[02:57:41.177] [LabFusion] Done!
+[02:57:41.180] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.lib.arm64.libEOSSDK.so...
+[02:57:41.248] [LabFusion] Done!
+[02:57:41.524] [LabFusion] EOSSDK already exists, skipping extraction.
+[02:57:41.590] [LabFusion] Successfully loaded EOSSDK into the application!
+[02:57:41.596] ------------------------------
+[02:57:41.597] LabFusion v1.14.2
+[02:57:41.597] by Lakatrazz
+[02:57:41.597] Assembly: LabFusion.dll
+[02:57:41.597] ------------------------------
+[02:57:41.601] ------------------------------
+[02:57:41.601] AnyMagazine v1.0.1
+[02:57:41.601] by Rexmeck
+[02:57:41.602] Assembly: AnyMagazine.dll
+[02:57:41.602] ------------------------------
+[02:57:41.609] ------------------------------
+[02:57:41.609] Avelis Hub BL v1.0.2
+[02:57:41.609] by Avelis
+[02:57:41.609] Assembly: AvelisHubBL.dll
+[02:57:41.610] ------------------------------
+[02:57:41.614] ------------------------------
+[02:57:41.614] BoneFPS v1.2.5
+[02:57:41.614] by Zooks
+[02:57:41.614] Assembly: BoneFPS.dll
+[02:57:41.615] ------------------------------
+[02:57:41.618] ------------------------------
+[02:57:41.619] BoneworksAmmoHud v1.0.0
+[02:57:41.619] by notnotnotswipez
+[02:57:41.619] Assembly: TheBoneworksAmmoHud.dll
+[02:57:41.619] ------------------------------
+[02:57:41.624] ------------------------------
+[02:57:41.624] Hand Unstuck v1.2.1
+[02:57:41.624] by andre
+[02:57:41.624] Assembly: HandUnstuck.dll
+[02:57:41.624] ------------------------------
+[02:57:41.629] ------------------------------
+[02:57:41.629] FusionGuard Quest v8.6.9
+[02:57:41.629] by DragonBird
+[02:57:41.629] Assembly: FusionGuard.dll
+[02:57:41.629] ------------------------------
+[02:57:41.634] ------------------------------
+[02:57:41.634] FusionHpDisplay v1.2.0
+[02:57:41.634] by Moris
+[02:57:41.635] Assembly: FusionHealthBars.dll
+[02:57:41.635] ------------------------------
+[02:57:41.639] ------------------------------
+[02:57:41.640] ModioModNetworker v2.8.1
+[02:57:41.640] by notnotnotswipez
+[02:57:41.640] Assembly: ModioModNetworker.dll
+[02:57:41.640] ------------------------------
+[02:57:41.644] ------------------------------
+[02:57:41.644] More Items in Dev Tools v4.0.0
+[02:57:41.644] by doge15567
+[02:57:41.645] Assembly: MoreItemsInDevTools.dll
+[02:57:41.645] ------------------------------
+[02:57:41.649] ------------------------------
+[02:57:41.649] No Auto Eject Mag v1.2.0
+[02:57:41.649] by MVR
+[02:57:41.650] Assembly: NoAutoEjectMag.dll
+[02:57:41.650] ------------------------------
+[02:57:41.654] ------------------------------
+[02:57:41.654] One Last Lib Pt.2 v1.0.0
+[02:57:41.655] by Mabel Amber
+[02:57:41.655] Assembly: OneLastLibPt2.dll
+[02:57:41.655] ------------------------------
+[02:57:41.659] ------------------------------
+[02:57:41.659] Ragdoll Player v1.3.0
+[02:57:41.659] by Lakatrazz
+[02:57:41.660] Assembly: RagdollPlayer.dll
+[02:57:41.660] ------------------------------
+[02:57:41.664] ------------------------------
+[02:57:41.665] ThunderstoreModAssistant v1.2.1
+[02:57:41.665] by notnotnotswipez
+[02:57:41.665] Assembly: ThunderstoreModAssistant.dll
+[02:57:41.665] ------------------------------
+[02:57:41.665] ------------------------------
+[02:57:41.666] 15 Mods loaded.
+
+[02:57:42.372] [Il2CppInterop] Registered mono type Il2CppInterop.Runtime.DelegateSupport+Il2CppToMonoDelegateReference in il2cpp domain
+[02:57:42.468] [Il2CppInterop] Registered mono type MelonLoader.Support.MonoEnumeratorWrapper in il2cpp domain
+[02:57:42.477] [Il2CppInterop] Registered mono type MelonLoader.Support.SM_Component in il2cpp domain
+[02:57:42.514] Support Module Loaded: /storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/MelonLoader/Dependencies/SupportModules/Il2Cpp.dll
+[02:57:42.617] [Il2CppInterop] Registered mono type LabFusion.Voice.VoiceSource in il2cpp domain
+[02:57:42.631] [Il2CppInterop] Registered mono type LabFusion.UI.FusionUIMachine in il2cpp domain
+[02:57:42.639] [Il2CppInterop] Registered mono type LabFusion.UI.CupBoard in il2cpp domain
+[02:57:42.644] [Il2CppInterop] Registered mono type LabFusion.UI.FusionPanelView in il2cpp domain
+[02:57:42.653] [Il2CppInterop] Registered mono type LabFusion.UI.CupBoardPanelView in il2cpp domain
+[02:57:42.658] [Il2CppInterop] Registered mono type LabFusion.UI.FusionUITrigger in il2cpp domain
+[02:57:42.662] [Il2CppInterop] Registered mono type LabFusion.UI.InfoBox in il2cpp domain
+[02:57:42.669] [Il2CppInterop] Registered mono type LabFusion.UI.InfoBoxPanelView in il2cpp domain
+[02:57:42.705] [Il2CppInterop] Registered mono type LabFusion.SDK.MonoBehaviours.GamemodeItem in il2cpp domain
+[02:57:42.708] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.AntiHasher in il2cpp domain
+[02:57:42.711] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.CollisionSyncer in il2cpp domain
+[02:57:42.714] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.DestroyOnDisconnect in il2cpp domain
+[02:57:42.717] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.DestroySensor in il2cpp domain
+[02:57:42.720] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.MirrorIdentifier in il2cpp domain
+[02:57:42.724] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.NotifyOnEnable in il2cpp domain
+[02:57:42.733] [Il2CppInterop] Registered mono type LabFusion.MonoBehaviours.TimedDespawner in il2cpp domain
+[02:57:42.739] [Il2CppInterop] Registered mono type LabFusion.Audio.AudioStreamFilter in il2cpp domain
+[02:57:42.747] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.AnimatorSyncer in il2cpp domain
+[02:57:42.756] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.AvatarCosmeticPoint in il2cpp domain
+[02:57:42.769] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.CosmeticRoot in il2cpp domain
+[02:57:42.775] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.DeathTrigger in il2cpp domain
+[02:57:42.778] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.Desyncer in il2cpp domain
+[02:57:42.781] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.CelebrationEvents in il2cpp domain
+[02:57:42.786] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.OwnershipEvents in il2cpp domain
+[02:57:42.793] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.PlayerEvents in il2cpp domain
+[02:57:42.800] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.ServerEvents in il2cpp domain
+[02:57:42.812] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.BitTransactor in il2cpp domain
+[02:57:42.818] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeCrateSpawner in il2cpp domain
+[02:57:42.823] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeDropper in il2cpp domain
+[02:57:42.847] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeDropperSettings in il2cpp domain
+[02:57:42.850] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeEvents in il2cpp domain
+[02:57:42.855] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeMarker in il2cpp domain
+[02:57:42.866] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeMusicSettings in il2cpp domain
+[02:57:42.871] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodePlayerSettings in il2cpp domain
+[02:57:42.876] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.GamemodeTeamSettings in il2cpp domain
+[02:57:42.890] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCEvent in il2cpp domain
+[02:57:42.896] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCVariable in il2cpp domain
+[02:57:42.902] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCVector3 in il2cpp domain
+[02:57:42.906] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCString in il2cpp domain
+[02:57:42.911] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCBool in il2cpp domain
+[02:57:42.915] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCFloat in il2cpp domain
+[02:57:42.919] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.RPCInt in il2cpp domain
+[02:57:42.943] [Il2CppInterop] Registered mono type LabFusion.Marrow.Integration.VoiceProxy in il2cpp domain
+[02:57:42.958] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.Keyboard in il2cpp domain
+[02:57:42.965] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.KeyboardButton in il2cpp domain
+[02:57:42.968] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.AchievementBoard in il2cpp domain
+[02:57:43.003] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BitMart in il2cpp domain
+[02:57:43.006] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.InfoBoard in il2cpp domain
+[02:57:43.013] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.MenuElement in il2cpp domain
+[02:57:43.133] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BitCatalogElement in il2cpp domain
+[02:57:43.146] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BitMartElement in il2cpp domain
+[02:57:43.156] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BitResultElement in il2cpp domain
+[02:57:43.162] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BitWelcomeElement in il2cpp domain
+[02:57:43.171] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.GamemodeResultElement in il2cpp domain
+[02:57:43.177] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LevelResultElement in il2cpp domain
+[02:57:43.186] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LevelRotationResultElement in il2cpp domain
+[02:57:43.196] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LabelElement in il2cpp domain
+[02:57:43.200] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.ButtonElement in il2cpp domain
+[02:57:43.205] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.BoolElement in il2cpp domain
+[02:57:43.210] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.GroupElement in il2cpp domain
+[02:57:43.216] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.DropdownElement in il2cpp domain
+[02:57:43.221] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.ValueElement in il2cpp domain
+[02:57:43.225] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.EnumElement in il2cpp domain
+[02:57:43.233] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.FloatElement in il2cpp domain
+[02:57:43.236] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.FunctionElement in il2cpp domain
+[02:57:43.244] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.IntElement in il2cpp domain
+[02:57:43.255] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.PageArrowsElement in il2cpp domain
+[02:57:43.262] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.PageElement in il2cpp domain
+[02:57:43.270] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.StringElement in il2cpp domain
+[02:57:43.305] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LobbyElement in il2cpp domain
+[02:57:43.318] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LobbyResultElement in il2cpp domain
+[02:57:43.347] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.PlayerElement in il2cpp domain
+[02:57:43.359] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.PlayerResultElement in il2cpp domain
+[02:57:43.369] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.NotificationElement in il2cpp domain
+[02:57:43.371] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LevelNameLabel in il2cpp domain
+[02:57:43.382] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.MenuPage in il2cpp domain
+[02:57:43.387] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.MenuPopups in il2cpp domain
+[02:57:43.389] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.MenuToolbar in il2cpp domain
+[02:57:43.391] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.ScrollButtonProxy in il2cpp domain
+[02:57:43.404] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.LevelDownloadUI in il2cpp domain
+[02:57:43.406] [Il2CppInterop] Registered mono type LabFusion.Marrow.Proxies.UIPanel in il2cpp domain
+[02:57:43.424] [Il2CppInterop] Method System.Collections.Generic.List`1[ThunderstoreModAssistant.CodeModInfo] GetInstalledCodeModList() on type ThunderstoreModAssistant.Behaviors.AssistantMenuController has unsupported return type System.Collections.Generic.List`1[ThunderstoreModAssistant.CodeModInfo]
+[02:57:43.425] [Il2CppInterop] Method Void SetKeyAction(System.String, System.Action) on type ThunderstoreModAssistant.Behaviors.AssistantMenuController has unsupported parameter System.Action action of type System.Action
+[02:57:43.425] [Il2CppInterop] Method Void UpdateModDisplay(ThunderstoreModAssistant.CodeModInfo, Boolean) on type ThunderstoreModAssistant.Behaviors.AssistantMenuController has unsupported parameter ThunderstoreModAssistant.CodeModInfo info of type ThunderstoreModAssistant.CodeModInfo
+[02:57:43.445] [Il2CppInterop] Registered mono type ThunderstoreModAssistant.Behaviors.AssistantMenuController in il2cpp domain
+[02:57:43.446] [Il2CppInterop] Method Void SetModInfo(ThunderstoreModAssistant.CodeModInfo) on type ThunderstoreModAssistant.Behaviors.CodeModInfoDisplay has unsupported parameter ThunderstoreModAssistant.CodeModInfo modInfo of type ThunderstoreModAssistant.CodeModInfo
+[02:57:43.459] [Il2CppInterop] Registered mono type ThunderstoreModAssistant.Behaviors.CodeModInfoDisplay in il2cpp domain
+[02:57:43.464] [Il2CppInterop] Method Void SetModInfo(ModioModNetworker.Data.ModInfo) on type ModIoModNetworker.Ui.ModInfoDisplay has unsupported parameter ModioModNetworker.Data.ModInfo modInfo of type ModioModNetworker.Data.ModInfo
+[02:57:43.469] [Il2CppInterop] Registered mono type ModIoModNetworker.Ui.ModInfoDisplay in il2cpp domain
+[02:57:43.472] [Il2CppInterop] Method Void TriggerModInfoPopup(Boolean, ModioModNetworker.Data.ModInfo) on type ModIoModNetworker.Ui.NetworkerMenuController has unsupported parameter ModioModNetworker.Data.ModInfo modInfo of type ModioModNetworker.Data.ModInfo
+[02:57:43.472] [Il2CppInterop] Method UnityEngine.GameObject MakeModInfoObject(UnityEngine.Transform, ModioModNetworker.Data.ModInfo, Boolean) on type ModIoModNetworker.Ui.NetworkerMenuController has unsupported parameter ModioModNetworker.Data.ModInfo modInfo of type ModioModNetworker.Data.ModInfo
+[02:57:43.473] [Il2CppInterop] Method Void SetKeyAction(System.String, System.Action) on type ModIoModNetworker.Ui.NetworkerMenuController has unsupported parameter System.Action action of type System.Action
+[02:57:43.505] [Il2CppInterop] Registered mono type ModIoModNetworker.Ui.NetworkerMenuController in il2cpp domain
+[02:57:43.510] [Il2CppInterop] Registered mono type BoneLib.MonoBehaviours.PopupBox in il2cpp domain
+[02:57:43.558] [Il2CppInterop] Method Void DrawHeader(BoneLib.BoneMenu.Page) on type BoneLib.BoneMenu.UI.GUIMenu has unsupported parameter BoneLib.BoneMenu.Page page of type BoneLib.BoneMenu.Page
+[02:57:43.558] [Il2CppInterop] Method Void DrawBackground(BoneLib.BoneMenu.Page) on type BoneLib.BoneMenu.UI.GUIMenu has unsupported parameter BoneLib.BoneMenu.Page page of type BoneLib.BoneMenu.Page
+[02:57:43.558] [Il2CppInterop] Method Void DrawFooter(BoneLib.BoneMenu.Page) on type BoneLib.BoneMenu.UI.GUIMenu has unsupported parameter BoneLib.BoneMenu.Page page of type BoneLib.BoneMenu.Page
+[02:57:43.559] [Il2CppInterop] Method Void DrawElements(BoneLib.BoneMenu.Page) on type BoneLib.BoneMenu.UI.GUIMenu has unsupported parameter BoneLib.BoneMenu.Page page of type BoneLib.BoneMenu.Page
+[02:57:46.185] [ModioModNetworker] HarmonyLib.HarmonyException: Patching exception in method null
+ ---> System.ArgumentException: Undefined target method for patch method static void ModioModNetworker.Patches.LevelLoadPatch+SendLevelPatchClass::Prefix(string barcode, string loadBarcode, ulong userId)
+   at HarmonyLib.PatchClassProcessor.PatchWithAttributes(MethodBase& lastOriginal, Boolean unpatch)
+   at HarmonyLib.PatchClassProcessor.Patch()
+   --- End of inner exception stack trace ---
+   at HarmonyLib.PatchClassProcessor.ReportException(Exception exception, MethodBase original)
+   at HarmonyLib.PatchClassProcessor.Patch()
+   at HarmonyLib.Harmony.<PatchAll>b__11_0(Type type)
+   at HarmonyLib.CollectionExtensions.Do[Type](IEnumerable`1 sequence, Action`1 action)
+   at HarmonyLib.Harmony.PatchAll(Assembly assembly)
+   at MelonLoader.MelonMod.HarmonyInit()
+   at MelonLoader.MelonEvent.<>c.<Invoke>b__1_0(LemonAction x)
+   at MelonLoader.MelonEventBase`1[[MelonLoader.LemonAction, MelonLoader, Version=0.6.5.0, Culture=neutral, PublicKeyToken=null]].Invoke(Action`1 delegateInvoker)
+[02:57:49.368] [BoneLib] BoneLib loaded
+[02:57:49.390] [LabFusion] PermissionList was found, attempting to read it!
+[02:57:49.474] [LabFusion] Contacts was found, attempting to read it!
+[02:57:49.771] [LabFusion] Loading embedded resource text LabFusion.dependencies.resources.text.raw_changelog.txt...
+[02:57:49.777] [LabFusion] Done!
+[02:57:49.778] [LabFusion] Loading embedded resource text LabFusion.dependencies.resources.text.credits.raw_credits_01.txt...
+[02:57:49.779] [LabFusion] Done!
+[02:57:49.779] [LabFusion] Loading embedded resource text LabFusion.dependencies.resources.text.credits.raw_credits_02.txt...
+[02:57:49.779] [LabFusion] Done!
+[02:57:49.779] [LabFusion] Loading embedded resource text LabFusion.dependencies.resources.text.credits.raw_credits_03.txt...
+[02:57:49.779] [LabFusion] Done!
+[02:57:49.785] [LabFusion] ListFetcher - Fetching profanityList.json from url https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/profanityList.json...
+[02:57:49.794] [LabFusion] ListFetcher - Fetching globalModBlacklist.json from url https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/globalModBlacklist.json...
+[02:57:49.796] [LabFusion] ListFetcher - Fetching urlWhitelist.json from url https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/urlWhitelist.json...
+[02:57:49.810] [LabFusion] --==== Loaded Fusion Module ====--
+[02:57:49.811] [LabFusion] Fusion SDK - v1.14.2
+[02:57:49.811] [LabFusion] by Lakatrazz
+[02:57:49.811] [LabFusion] --=============================--
+[02:57:49.824] [LabFusion] --==== Loaded Fusion Module ====--
+[02:57:49.824] [LabFusion] Marrow - v1.14.2
+[02:57:49.824] [LabFusion] by Lakatrazz
+[02:57:49.824] [LabFusion] --=============================--
+[02:57:49.878] [LabFusion] Loading embedded resource data LabFusion.SupportModules.BonelabSupport.dll...
+[02:57:49.882] [LabFusion] Done!
+[02:57:49.889] [LabFusion] --==== Loaded Fusion Module ====--
+[02:57:49.890] [LabFusion] BONELAB - v1.14.2
+[02:57:49.890] [LabFusion] by Lakatrazz
+[02:57:49.890] [LabFusion] --=============================--
+[02:57:54.433] [Avelis_Hub_BL] Avelis Defense: active Fusion hooks=10/10 (preset=Balanced Shield).
+[02:57:54.434] [Avelis_Hub_BL] Avelis: LabFusion bound (LabFusion): networkSpawn=True, networkDespawn=True, localFactory=True, players=True, despawnAll=True, ownership=True.
+[02:57:54.564] [Avelis_Hub_BL] Avelis V2 dashboard ready: open http://127.0.0.1:6720/ in this device's browser (Quest Browser works in-headset).
+[02:57:54.565] [Avelis_Hub_BL] Avelis Hub BL 1.0.2: godGuard=True, jump=True, flight=True, ragdoll=True, weaponHooks=True, warehouse=True, pooledSpawn=True, fusion=True, fusionSpawn=True, defenseHooks=10/10, XR=True.
+[02:57:54.566] [BoneFPS] 
+[02:57:54.566] [BoneFPS]   ==========================================================
+[02:57:54.566] [BoneFPS]   ██████╗  ██████╗ ███╗   ██╗███████╗███████╗██████╗ ███████╗
+[02:57:54.567] [BoneFPS]   ██╔══██╗██╔═══██╗████╗  ██║██╔════╝██╔════╝██╔══██╗██╔════╝
+[02:57:54.567] [BoneFPS]   ██████╔╝██║   ██║██╔██╗ ██║█████╗  █████╗  ██████╔╝███████╗
+[02:57:54.567] [BoneFPS]   ██╔══██╗██║   ██║██║╚██╗██║██╔══╝  ██╔══╝  ██╔═══╝ ╚════██║
+[02:57:54.567] [BoneFPS]   ██████╔╝╚██████╔╝██║ ╚████║███████╗██║     ██║     ███████║
+[02:57:54.567] [BoneFPS]   ╚═════╝  ╚═════╝ ╚═╝  ╚═══╝╚══════╝╚═╝     ╚═╝     ╚══════╝
+[02:57:54.567] [BoneFPS]                         v1.2.5                                 
+[02:57:54.567] [BoneFPS]   ==========================================================
+[02:57:54.567] [BoneFPS]                  High FPS  - by Zooks
+[02:57:54.568] [BoneFPS]   ==========================================================
+[02:57:54.568] [BoneFPS] 
+[02:57:54.592] [BoneFPS] [BoneFPS] Ready!
+[02:57:54.600] [FusionGuard_Quest] Fusion version detected: Fusion EOS (Epic/Quest)
+[02:57:54.600] [FusionGuard_Quest] Platform: Quest standalone (Android / LemonLoader)
+[02:57:54.619] [FusionGuard_Quest] [Guard] patch spawn Fusion OK
+[02:57:54.626] [FusionGuard_Quest] [Guard] anti-spawn host OK
+[02:57:54.641] [FusionGuard_Quest] [Guard] particle tracking OK
+[02:57:54.653] [FusionGuard_Quest] [Guard] spawn effect limit OK
+[02:57:54.664] [FusionGuard_Quest] [Security] cheat damage guard OK
+[02:57:54.673] [FusionGuard_Quest] [Security] host damage guard (relay) OK
+[02:57:54.691] [FusionGuard_Quest] [Security] fake kick guard OK
+[02:57:54.718] [FusionGuard_Quest] [Security] god mode detector OK
+[02:57:54.752] [FusionGuard_Quest] [Security] hijack / despawn / avatar spam guard OK
+[02:57:54.806] [FusionGuard_Quest] [Security] Epic exploits: fixed (packets True, sender True, disconnect True)
+[02:57:54.819] [FusionGuard_Quest] [Security] P2P refusal for banned players: OK
+[02:57:54.852] [FusionGuard_Quest] [Security] native sender check (Epic): re-enabled
+[02:57:54.950] [FusionGuard_Quest] [Security] lockdown / bans / anti-rejoin / voice OK
+[02:57:54.958] [FusionGuard_Quest] [Bans] 9 FusionGuard ban(s) loaded
+[02:57:54.975] [FusionGuard_Quest] [Security] corrupted position guard OK
+[02:57:55.029] [FusionGuard_Quest] [Security] remote fire / forced slow-mo guard OK
+[02:57:55.091] [FusionGuard_Quest] [Security] Combat Guard OK (warnings: modded guns, infinite ammo)
+[02:57:55.097] [FusionGuard_Quest] [Security] network log [NET] OK
+[02:57:55.112] [FusionGuard_Quest] [Security] vanish OK
+[02:57:55.146] [FusionGuard_Quest] [Security] fair play (your own hits) OK
+[02:57:55.158] [FusionGuard_Quest] [Security] vanish no-grab: Grip.OnGrabConfirm OK
+[02:57:55.170] [FusionGuard_Quest] [Security] vanish no-grab: Grip.Snatch OK
+[02:57:55.183] [FusionGuard_Quest] [Security] megaphone OK
+[02:57:55.215] [FusionGuard_Quest] [Security] watchlist lobbies + freeze OK
+[02:57:55.234] [FusionGuard_Quest] [Security] FusionGuard info in the lobby list OK
+[02:57:55.247] [FusionGuard_Quest] [Security] fake gamemode event guard OK
+[02:57:55.253] [FusionGuard_Quest] [Security] fake teleport guard OK
+[02:57:55.266] [FusionGuard_Quest] [Security] fake rank guard OK
+[02:57:55.275] [FusionGuard_Quest] [Security] anti-kick host OK
+[02:57:55.365] [FusionGuard_Quest] [Save] 6 setting(s) restored from the last session
+[02:57:55.383] [FusionGuard_Quest] [Trusted] 1 trusted player(s) loaded
+[02:57:55.399] [FusionGuard_Quest] FusionGuard Quest 8.6.9 loaded. Hand menu: Stick + Y on the left hand
+[02:57:55.404] [FusionHpDisplay] FusionHpDisplay v1.2.0 initialized!
+[02:57:55.413] MelonPreferences Loaded from /storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/UserData/ModioModNetworker.cfg
+[02:57:55.684] [ModioModNetworker] Loaded blacklist with 0 entries.
+[02:57:55.721] [ModioModNetworker] Loading internal module...
+[02:57:55.722] [LabFusion] --==== Loaded Fusion Module ====--
+[02:57:55.722] [LabFusion] ModIoModNetworkerModule - v2.8.1
+[02:57:55.722] [LabFusion] by notnotnotswipez
+[02:57:55.722] [LabFusion] --=============================--
+[02:57:55.729] [More_Items_in_Dev_Tools] Initalising Mod
+[02:57:55.871] [No_Auto_Eject_Mag] NoAutoEjectMod loaded!
+[02:57:55.878] MelonPreferences Loaded from /storage/emulated/0/MelonLoader/com.StressLevelZero.BONELAB/UserData/WeatherElectric.cfg
+[02:57:57.873] [BoneFPS] [BoneFPS] Scene: scene_GameBootstrap
+[02:57:58.516] [Hand_Unstuck] [NoBreaks] Timeline not found
+[02:57:58.610] [LabFusion] ListFetcher - Finished fetching https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/profanityList.json!
+[02:57:58.620] [LabFusion] ListFetcher - Finished fetching https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/globalModBlacklist.json!
+[02:57:58.639] [LabFusion] ListFetcher - Finished fetching https://raw.githubusercontent.com/Lakatrazz/Fusion-Lists/main/urlWhitelist.json!
+[02:57:58.666] [ModioModNetworker] Populating currently installed mods via this mod.
+[02:57:59.220] [ModioModNetworker] Checking mod.io account subscriptions
+[02:57:59.223] [ModioModNetworker] Registered on mod.io with auth key!
+[02:58:00.058] [ModioModNetworker] Total subscriptions: 75
+[02:58:00.080] [ModioModNetworker] Finished refreshing mod.io subscriptions!
+[02:58:00.092] [ModioModNetworker] Downloading mod milltina-vrchat
+[02:58:01.408] [ModioModNetworker] Extracting /storage/emulated/0/Android/data/com.StressLevelZero.BONELAB/files/temp.zip to /storage/emulated/0/Android/data/com.StressLevelZero.BONELAB/files/Mods/tempfolder
+[02:58:01.419] [ModioModNetworker] Error while downloading mod milltina-vrchat: System.IO.InvalidDataException: End of Central Directory record could not be found.
+   at System.IO.Compression.ZipArchive.ReadEndOfCentralDirectory()
+   at System.IO.Compression.ZipArchive..ctor(Stream stream, ZipArchiveMode mode, Boolean leaveOpen, Encoding entryNameEncoding)
+   at System.IO.Compression.ZipFile.Open(String archiveFileName, ZipArchiveMode mode, Encoding entryNameEncoding)
+   at System.IO.Compression.ZipFile.Open(String archiveFileName, ZipArchiveMode mode)
+   at System.IO.Compression.ZipFile.OpenRead(String archiveFileName)
+   at DownloadAction.<>c.<Handle>b__3_0()
+[02:58:01.801] [BoneFPS] [BoneFPS] Applying...
+[02:58:01.904] [BoneFPS] [BoneFPS] Building caches...
+[02:58:01.933] [BoneFPS]   Shadow renderers (env only): 6
+[02:58:01.936] [BoneFPS]   Animators: 0
+[02:58:01.945] [BoneFPS]   Lights: 0
+[02:58:01.946] [BoneFPS]   Cameras: 0
+[02:58:01.947] [BoneFPS]   Particles: 0
+[02:58:01.954] [BoneFPS]   Trails: 0
+[02:58:01.958] [BoneFPS]   LODs: 0
+[02:58:01.959] [BoneFPS] [BoneFPS] Cache complete!
+[02:58:01.959] [BoneFPS] [BoneFPS] Done!
+[02:59:02.300] [BoneFPS] [BoneFPS] Scene: scene_BoneLab_Loading
+[02:59:44.856] [BoneFPS] [BoneFPS] Applying...
+[02:59:44.873] [BoneFPS] [BoneFPS] Building caches...
+[02:59:44.885] [BoneFPS]   Shadow renderers (env only): 33
+[02:59:44.893] [BoneFPS]   Animators: 1
+[02:59:44.894] [BoneFPS]   Lights: 0
+[02:59:44.895] [BoneFPS]   Cameras: 0
+[02:59:44.895] [BoneFPS]   Particles: 0
+[02:59:44.896] [BoneFPS]   Trails: 0
+[02:59:44.896] [BoneFPS]   LODs: 0
+[02:59:44.897] [BoneFPS] [BoneFPS] Cache complete!
+[02:59:44.897] [BoneFPS] [BoneFPS] Done!
+[02:59:48.726] [BoneFPS] [BoneFPS] Scene: scene_Menu_VoidG114
+[02:59:50.076] [BoneLib] Finding player object references
+[02:59:57.979] [BoneFPS] [BoneFPS] Applying...
+[02:59:58.302] [BoneFPS] [BoneFPS] Building caches...
+[02:59:58.546] [BoneFPS]   Shadow renderers (env only): 634
+[02:59:58.548] [BoneFPS]   Animators: 4
+[02:59:58.569] [BoneFPS]   Lights: 18
+[02:59:58.570] [BoneFPS]   Cameras: 0
+[02:59:58.572] [BoneFPS]   Particles: 17
+[02:59:58.572] [BoneFPS]   Trails: 0
+[02:59:58.575] [BoneFPS]   LODs: 7
+[02:59:58.575] [BoneFPS] [BoneFPS] Cache complete!
+[02:59:58.575] [BoneFPS] [BoneFPS] Done!
+[03:00:02.440] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.dex.classes.dex...
+[03:00:02.535] [LabFusion] Done!
+[03:00:02.656] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.dex.classes2.dex...
+[03:00:02.684] [LabFusion] Done!
+[03:00:02.686] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.dex.classes3.dex...
+[03:00:02.686] [LabFusion] Done!
+[03:00:02.686] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.dex.classes4.dex...
+[03:00:02.691] [LabFusion] Done!
+[03:00:02.693] [LabFusion] Loading embedded resource data LabFusion.dependencies.resources.dex.classes5.dex...
+[03:00:02.705] [LabFusion] Done!
+[03:00:04.760] [LabFusion] EOS initialized with ProductUserId 00021d5c90004e1985fa6116548e228e!
+[03:00:11.535] [Avelis_Hub_BL] Avelis ESP: initialized 24-slot VR renderer (quad=Sprites/Default, chams=unavailable).
+[03:00:11.561] [FusionGuard_Quest] [NET] STATUS: client | Fusion EOS (Epic/Quest) | 0 players | Epic native check ON | anti-spoof ON | own packets 0 | anti-kick ON/ON | blocked: 0 damage, 0 kicks, 0 spoof, 0 ghosts, 0 flood, 0 gamemode, 0 TP, 0 joins
+[03:00:14.446] [FusionGuard_Quest] [NET] MAP loaded by (server / no sender) : Cheezy.HoodCorner.Level.GmHoodCorner
+[03:00:14.453] [FusionGuard_Quest] [NET] ServerSettings received from (server / no sender)
+[03:00:14.474] [FusionGuard_Quest] [NET] ServerSettings received from ~[ynb] imfuckingLOCO #0
+[03:00:14.480] [FusionGuard_Quest] [NET] DISCONNECT sent by (server / no sender) for ~jojo #1 : Kicked from Server
+[03:00:15.924] [LabFusion] Unhandled exception in coroutine. It will not continue executing.
+System.NullReferenceException: Object reference not set to an instance of an object
+   at LabFusion.Entities.NetworkPlayer.<WaitAndCreateRig>g__IsPlayerLoading|131_0()
+   at LabFusion.Entities.NetworkPlayer.WaitAndCreateRig()+MoveNext()
+   at MelonLoader.Support.MonoEnumeratorWrapper.MoveNext()
+[03:00:19.611] [LabFusion] Failed downloading avatar for rig 0!
+[03:00:58.436] [FusionGuard_Quest] [NET] MAP loaded by (server / no sender) : Cheezy.HoodCorner.Level.GmHoodCorner
+[03:00:58.437] [FusionGuard_Quest] [NET] ServerSettings received from (server / no sender)
+[03:00:58.442] [FusionGuard_Quest] [NET] ServerSettings received from ~[ynb] imfuckingLOCO #0
+[03:00:58.446] [FusionGuard_Quest] [NET] DISCONNECT sent by (server / no sender) for ~jojo #1 : Kicked from Server
+[03:00:59.846] [LabFusion] Unhandled exception in coroutine. It will not continue executing.
+System.NullReferenceException: Object reference not set to an instance of an object
+   at LabFusion.Entities.NetworkPlayer.<WaitAndCreateRig>g__IsPlayerLoading|131_0()
+   at LabFusion.Entities.NetworkPlayer.WaitAndCreateRig()+MoveNext()
+   at MelonLoader.Support.MonoEnumeratorWrapper.MoveNext()
+[03:01:03.507] [LabFusion] Failed downloading avatar for rig 0!
+[03:01:29.926] [FusionGuard_Quest] [NET] MAP loaded by (server / no sender) : Cheezy.HoodCorner.Level.GmHoodCorner
+[03:01:29.928] [FusionGuard_Quest] [NET] ServerSettings received from (server / no sender)
+[03:01:29.936] [FusionGuard_Quest] [NET] ServerSettings received from ~lil aj #0
+[03:01:29.958] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : c1534c5a-aade-4fa1-8f4b-d4c547756e4d
+[03:01:30.111] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : c1534c5a-ea97-495d-b0bf-ac955269666c
+[03:01:30.167] [FusionGuard_Quest] [NET] + ~nuttybuddy #1 | ? | rank Default | ID 0002c48aa09f484591077b976842bfaa
+[03:01:30.170] [FusionGuard_Quest] [NET] + ~jojo #2 | ? | rank Default | ID 00021d5c90004e1985fa6116548e228e (you)
+[03:01:30.171] [FusionGuard_Quest] [NET] + ~lil aj #0 | ? | rank Owner | ID 0002ba1f403d40b8a9bac626189cfe2a HOST
+[03:01:30.180] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : SLZ.BONELAB.Content.Spawnable.RifleMK18HoloForegrip
+[03:01:30.274] [BoneFPS] [BoneFPS] Scene: loadingScene_mods
+[03:01:30.651] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : c1534c5a-a6b5-4177-beb8-04d947756e41
+[03:01:30.652] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : Loading = true
+[03:01:30.660] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : LevelBarcode = Cheezy.HoodCorner.Level.GmHoodCorner
+[03:01:30.661] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : c1534c5a-571f-43dc-8bc6-8e9553686f74
+[03:01:30.662] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : c1534c5a-3e35-4aeb-b1ec-4a95534d474d
+[03:02:11.453] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : FXDux.MichaelMyerspack.Spawnable.PitchforkHTG
+[03:02:11.456] [FusionGuard_Quest] [NET] SPAWN from ~lil aj #0 : NormalPapa.NormalPapasAvatar.Spawnable.NormalPapaChillNpc
+[03:02:11.900] [BoneFPS] [BoneFPS] Applying...
+[03:02:11.905] [BoneFPS] [BoneFPS] Building caches...
+[03:02:11.923] [BoneFPS]   Shadow renderers (env only): 4
+[03:02:11.923] [BoneFPS]   Animators: 0
+[03:02:11.924] [BoneFPS]   Lights: 0
+[03:02:11.924] [BoneFPS]   Cameras: 0
+[03:02:11.924] [BoneFPS]   Particles: 0
+[03:02:11.925] [BoneFPS]   Trails: 0
+[03:02:11.925] [BoneFPS]   LODs: 0
+[03:02:11.925] [BoneFPS] [BoneFPS] Cache complete!
+[03:02:11.925] [BoneFPS] [BoneFPS] Done!
+[03:02:11.943] [FusionGuard_Quest] [NET] ~ ~lil aj #0 : 994 msg (99/s), 192 KB (19 KB/s) | spawns 21 | top: EntityPoseUpdate 707, PlayerVoiceChat 170, PlayerPoseUpdate 89, SpawnResponse 21
+[03:02:11.943] [FusionGuard_Quest] [NET] ~ ~nuttybuddy #1 : 218 msg (22/s), 122 KB (12 KB/s) | top: PlayerVoiceChat 124, PlayerPoseUpdate 87, PlayerRepAction 3, PlayerSettings 1
+[03:02:11.943] [FusionGuard_Quest] [NET] ~ (server / no sender) : 6 msg (1/s), 3 KB (0 KB/s) | top: ConnectionResponse 3, LevelLoad 1, DynamicsAssign 1, ServerSettings 1
+[03:02:12.230] [FusionGuard_Quest] [NET] SPAWN from ~nuttybuddy #1 : c1534c5a-de30-4591-8dd2-53954d616761
+[03:02:12.631] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : FusionGuard = FG|8.6.9|QUEST
+[03:02:13.399] [BoneFPS] [BoneFPS] Scene: Gm_HoodCorner Night
+[03:02:17.015] [BoneLib] Finding player object references
+[03:02:17.382] [BoneFPS] [BoneFPS] Applying...
+[03:02:17.619] [BoneFPS] [BoneFPS] Building caches...
+[03:02:17.847] [BoneFPS]   Shadow renderers (env only): 558
+[03:02:17.848] [BoneFPS]   Animators: 2
+[03:02:17.877] [BoneFPS]   Lights: 67
+[03:02:17.878] [BoneFPS]   Cameras: 0
+[03:02:17.879] [BoneFPS]   Particles: 10
+[03:02:17.879] [BoneFPS]   Trails: 0
+[03:02:17.880] [BoneFPS]   LODs: 0
+[03:02:17.880] [BoneFPS] [BoneFPS] Cache complete!
+[03:02:17.880] [BoneFPS] [BoneFPS] Done!
+[03:02:18.065] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : AvatarTitle = PolyBlank
+[03:02:18.066] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : AvatarModID = -1
+[03:02:18.954] [FusionGuard_Quest] [NET] METADATA applied by ~lil aj #0 : Loading = false
+[03:02:21.023] [FusionGuard_Quest] [NET] STATUS: client | Fusion EOS (Epic/Quest) | 3 players | Epic native check ON | anti-spoof ON | own packets 0 | anti-kick ON/ON | blocked: 0 damage, 0 kicks, 0 spoof, 0 ghosts, 0 flood, 0 gamemode, 0 TP, 0 joins
+[03:02:21.772] [Avelis_Hub_BL] Avelis ESP: active frame rendered (2 player(s), chams=False).
+[03:02:21.916] [FusionGuard_Quest] [NET] ~ ~lil aj #0 : 10169 msg (1017/s), 1972 KB (197 KB/s) | spawns 1 | top: EntityPoseUpdate 7619, PlayerVoiceChat 1493, PlayerPoseUpdate 949, Module 30
+[03:02:21.916] [FusionGuard_Quest] [NET] ~ ~nuttybuddy #1 : 1878 msg (188/s), 750 KB (75 KB/s) | top: PlayerPoseUpdate 946, PlayerVoiceChat 619, EntityPoseUpdate 267, PhysicsRigState 18
+[03:02:23.537] [FusionGuard_Quest] [Log] ~lil aj: modified health (max health x15.2 for his avatar)
+[03:02:23.538] [FusionGuard_Quest] /!\ ~lil aj has modified health (cheat)

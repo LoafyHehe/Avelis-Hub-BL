@@ -58,8 +58,11 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private bool strengthDirty, jumped, flightApplied, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden, regenOverridden;
     private Vector3 smoothedFlightVel;
     private float qsLastCheckedScale = 1f;
-    private bool qsPreviousEnabled, qsHasHooks;
+    private bool qsPreviousEnabled, qsHasHooks, qsHooksAttempted;
     private static bool qsReturnScaled, qsForceDefaultTime;
+    private HarmonyLib.Harmony? harmonyInstance;
+    private Type? boundHealthType;
+    private bool healthGuardAvailable, healthGuardsInstalled, healthGuardsAttempted;
     private Rigidbody? teleBody;
     private bool teleSavedGravity, teleWasHeld;
     private float teleDistance = 3f;
@@ -157,6 +160,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     internal void Bind(global::HarmonyLib.Harmony harmony)
     {
         active = this;
+        harmonyInstance = harmony;
         var rigType = GameApi.Marrow("RigManager");
         var physicsType = GameApi.Marrow("PhysicsRig");
         var controller = GameApi.MemberType(typeof(Player), "LeftController");
@@ -289,8 +293,9 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             }
         }
 
-        PatchHealthGuards(harmony, healthType);
-        PatchQuicksilverHooks(harmony);
+        boundHealthType = healthType;
+        healthGuardAvailable = HasHealthGuardTargets(healthType);
+        HasDamageGuard = healthGuardAvailable;
 
         var timeMgrType = GameApi.Marrow("TimeManager")
             ?? GameApi.Marrow("Utilities.TimeManager")
@@ -312,6 +317,30 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         }
     }
 
+    private static bool HasHealthGuardTargets(Type? healthType)
+    {
+        if (healthType == null) return false;
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
+        for (var type = healthType; type != null && type != typeof(object); type = type.BaseType)
+        {
+            foreach (var method in type.GetMethods(flags | BindingFlags.DeclaredOnly))
+            {
+                if (!method.IsGenericMethodDefinition && !method.IsSpecialName
+                    && method.Name is ("OnReceivedDamage" or "TAKEDAMAGE" or "ApplyKillDamage" or "Dying"))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private void EnsureHealthGuards()
+    {
+        if (healthGuardsInstalled || healthGuardsAttempted || harmonyInstance == null || boundHealthType == null)
+            return;
+        healthGuardsAttempted = true;
+        PatchHealthGuards(harmonyInstance, boundHealthType);
+    }
+
     private void PatchHealthGuards(global::HarmonyLib.Harmony harmony, Type? healthType)
     {
         if (healthType == null) return;
@@ -321,6 +350,8 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
         for (var type = healthType; type != null && type != typeof(object); type = type.BaseType)
         {
+            if (type.Namespace != null && type.Namespace.StartsWith("UnityEngine", StringComparison.Ordinal))
+                break;
             foreach (var method in type.GetMethods(flags | BindingFlags.DeclaredOnly))
             {
                 if (method.IsGenericMethodDefinition || method.IsSpecialName) continue;
@@ -338,7 +369,8 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             }
         }
 
-        HasDamageGuard = patched > 0;
+        healthGuardsInstalled = patched > 0;
+        HasDamageGuard = healthGuardsInstalled || healthGuardAvailable;
     }
 
     private object? CurrentHealth() => rig != null ? getHealth?.Invoke(rig) : null;
@@ -730,6 +762,8 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             return;
         }
 
+        EnsureHealthGuards();
+
         var health = getHealth?.Invoke(rig);
         if (!GameApi.Alive(health))
         {
@@ -919,9 +953,13 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             if (beacon.GetComponent<Collider>() is { } col) col.enabled = false;
             if (beacon.GetComponent<MeshRenderer>() is { } mr)
             {
-                var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default"));
-                mat.color = new Color(.22f, .85f, 1f, .92f);
-                mr.material = mat;
+                var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+                if (shader != null)
+                {
+                    var mat = new Material(shader);
+                    mat.color = new Color(.22f, .85f, 1f, .92f);
+                    mr.material = mat;
+                }
             }
         }
 
@@ -1452,6 +1490,12 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             if (qsPreviousEnabled) RestoreQuicksilver();
             qsPreviousEnabled = false;
             return;
+        }
+
+        if (!qsHasHooks && !qsHooksAttempted && harmonyInstance != null)
+        {
+            qsHooksAttempted = true;
+            PatchQuicksilverHooks(harmonyInstance);
         }
 
         if (readBallLoco != null && !readBallLoco(physicsRig))

@@ -103,6 +103,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private readonly Dictionary<Renderer, ChamBackup> chamBackups = new();
     private readonly List<Renderer> staleRenderers = new();
     private readonly EspSlot[] slots = new EspSlot[MaxSlots];
+    private readonly Vector3?[] jointPositions = new Vector3?[17];
 
     private GameObject? poolRoot;
     private Mesh? unitQuad;
@@ -286,22 +287,26 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
         if (settings.EspTracers.On)
         {
+            var tracerMat = snap.IsHost ? hostAccentMat : accentMat;
             if (slot.Tracer == null)
             {
                 var tracerGo = new GameObject("TracerLine");
                 tracerGo.transform.SetParent(slot.Root.transform, false);
                 slot.Tracer = tracerGo.AddComponent<LineRenderer>();
-                slot.Tracer.sharedMaterial = accentMat;
                 slot.Tracer.useWorldSpace = true;
                 slot.Tracer.positionCount = 2;
+                slot.Tracer.shadowCastingMode = ShadowCastingMode.Off;
+                slot.Tracer.receiveShadows = false;
             }
+            if (tracerMat != null && slot.Tracer.sharedMaterial != tracerMat)
+                slot.Tracer.sharedMaterial = tracerMat;
             slot.Tracer.enabled = true;
             var trWidth = Mathf.Clamp(dist * .0007f, .002f, .010f);
             slot.Tracer.startWidth = trWidth;
             slot.Tracer.endWidth = trWidth * .5f;
             var tracerCol = snap.IsHost ? HostGold : ThemeColors[themeIdx];
-            slot.Tracer.startColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .75f);
-            slot.Tracer.endColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .15f);
+            slot.Tracer.startColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .82f);
+            slot.Tracer.endColor = new Color(tracerCol.r, tracerCol.g, tracerCol.b, .20f);
             slot.Tracer.SetPosition(0, camPos - Vector3.up * .12f);
             slot.Tracer.SetPosition(1, center);
         }
@@ -416,7 +421,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     private void UpdateSkeleton(EspSlot slot, FusionTools.EspPlayerSnapshot snap, Vector3 camPos, float dist, bool showSkeleton)
     {
-        if (!showSkeleton)
+        if (!showSkeleton || !GameApi.Alive(snap.Head))
         {
             if (slot.SkeletonRoot.activeSelf) slot.SkeletonRoot.SetActive(false);
             return;
@@ -424,25 +429,81 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         if (!slot.SkeletonRoot.activeSelf) slot.SkeletonRoot.SetActive(true);
 
         var skelMat = snap.IsHost ? hostAccentMat! : accentMat!;
-        var width = Mathf.Clamp(dist * .0022f, .005f, .034f);
+        var width = Mathf.Clamp(dist * .0024f, .006f, .036f);
         var bones = snap.Bones;
+
+        for (var i = 0; i < 17; i++)
+        {
+            var b = bones[i];
+            if (GameApi.Alive(b))
+            {
+                var pos = b!.position;
+                jointPositions[i] = float.IsFinite(pos.x) && float.IsFinite(pos.y) && float.IsFinite(pos.z) ? pos : null;
+            }
+            else
+            {
+                jointPositions[i] = null;
+            }
+        }
+
+        var headTr = snap.Head!;
+        var headPos = headTr.position;
+        if (!float.IsFinite(headPos.x) || !float.IsFinite(headPos.y) || !float.IsFinite(headPos.z))
+        {
+            if (slot.SkeletonRoot.activeSelf) slot.SkeletonRoot.SetActive(false);
+            return;
+        }
+
+        jointPositions[4] ??= headPos;
+        var h = Mathf.Clamp(snap.AvatarHeight, .55f, 3.8f);
+        var up = Vector3.up;
+        var fwd = Vector3.ProjectOnPlane(headTr.forward, up);
+        if (fwd.sqrMagnitude < .001f) fwd = Vector3.forward;
+        fwd.Normalize();
+        var right = Vector3.Cross(up, fwd).normalized;
+
+        jointPositions[3] ??= headPos - up * (h * .08f); // Neck
+        var chestPos = jointPositions[2] ??= headPos - up * (h * .22f); // Chest
+        jointPositions[1] ??= headPos - up * (h * .37f); // Spine
+        var hipsPos = jointPositions[0] ??= headPos - up * (h * .52f); // Hips
+
+        if (!jointPositions[5].HasValue) jointPositions[5] = chestPos - right * (h * .13f);
+        if (!jointPositions[6].HasValue && jointPositions[7].HasValue)
+            jointPositions[6] = Vector3.Lerp(jointPositions[5].Value, jointPositions[7].Value, .52f);
+
+        if (!jointPositions[8].HasValue) jointPositions[8] = chestPos + right * (h * .13f);
+        if (!jointPositions[9].HasValue && jointPositions[10].HasValue)
+            jointPositions[9] = Vector3.Lerp(jointPositions[8].Value, jointPositions[10].Value, .52f);
+
+        if (!jointPositions[11].HasValue && !jointPositions[12].HasValue && !jointPositions[13].HasValue)
+        {
+            jointPositions[11] = hipsPos - right * (h * .085f);
+            jointPositions[12] = jointPositions[11]!.Value - up * (h * .23f);
+            jointPositions[13] = jointPositions[12]!.Value - up * (h * .22f);
+        }
+        if (!jointPositions[14].HasValue && !jointPositions[15].HasValue && !jointPositions[16].HasValue)
+        {
+            jointPositions[14] = hipsPos + right * (h * .085f);
+            jointPositions[15] = jointPositions[14]!.Value - up * (h * .23f);
+            jointPositions[16] = jointPositions[15]!.Value - up * (h * .22f);
+        }
 
         for (var i = 0; i < BoneSegments; i++)
         {
             var seg = slot.BoneLines[i];
             var (idxA, idxB, fallbackA) = BoneConnections[i];
-            var tA = bones[idxA];
-            if (!GameApi.Alive(tA) && fallbackA >= 0) tA = bones[fallbackA];
-            var tB = bones[idxB];
+            var optA = jointPositions[idxA];
+            if (!optA.HasValue && fallbackA >= 0) optA = jointPositions[fallbackA];
+            var optB = jointPositions[idxB];
 
-            if (!GameApi.Alive(tA) || !GameApi.Alive(tB))
+            if (!optA.HasValue || !optB.HasValue)
             {
                 if (seg.gameObject.activeSelf) seg.gameObject.SetActive(false);
                 continue;
             }
 
-            var pA = tA!.position;
-            var pB = tB!.position;
+            var pA = optA.Value;
+            var pB = optB.Value;
             var delta = pB - pA;
             var sqrLen = delta.sqrMagnitude;
             if (!float.IsFinite(sqrLen) || sqrLen < 0.0001f || sqrLen > 16f)
@@ -452,17 +513,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             }
 
             var len = MathF.Sqrt(sqrLen);
-            var up = delta / len;
+            var segUp = delta / len;
             var mid = (pA + pB) * .5f;
             var toCam = camPos - mid;
-            var right = Vector3.Cross(up, toCam);
-            if (right.sqrMagnitude < 1e-6f) right = Vector3.Cross(up, Vector3.right);
-            if (right.sqrMagnitude < 1e-6f) right = Vector3.forward;
-            var forward = Vector3.Cross(right.normalized, up);
+            var segRight = Vector3.Cross(segUp, toCam);
+            if (segRight.sqrMagnitude < 1e-6f) segRight = Vector3.Cross(segUp, Vector3.right);
+            if (segRight.sqrMagnitude < 1e-6f) segRight = Vector3.forward;
+            var segForward = Vector3.Cross(segRight.normalized, segUp);
 
             if (!seg.gameObject.activeSelf) seg.gameObject.SetActive(true);
             if (seg.sharedMaterial != skelMat) seg.sharedMaterial = skelMat;
-            seg.transform.SetPositionAndRotation(mid, Quaternion.LookRotation(forward, up));
+            seg.transform.SetPositionAndRotation(mid, Quaternion.LookRotation(segForward, segUp));
             seg.transform.localScale = new Vector3(width, len, 1f);
         }
     }
@@ -494,11 +555,11 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         {
             foreach (var snap in snapshots)
             {
-                var avatar = snap.Avatar;
+                var avatar = GameApi.Alive(snap.Avatar) ? snap.Avatar : snap.RigManager;
                 if (!GameApi.Alive(avatar)) continue;
 
                 var idKey = (int)snap.SmallId;
-                if (!trackedAvatars.TryGetValue(idKey, out var entry) || !GameApi.Alive(entry.Avatar) || entry.Avatar != avatar)
+                if (!trackedAvatars.TryGetValue(idKey, out var entry) || !GameApi.Alive(entry.Avatar) || entry.Avatar != avatar || entry.Renderers.Length == 0)
                 {
                     var skinned = avatar!.GetComponentsInChildren<SkinnedMeshRenderer>(false);
                     var statics = avatar.GetComponentsInChildren<MeshRenderer>(false);
@@ -761,10 +822,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     {
         try
         {
-            // Match the Quest-verified shaders used by VrPanel (never Hidden/Internal-Colored on URP SkinnedMeshRenderer).
-            var quadShader = FindShader("Sprites/Default")
-                ?? FindShader("Universal Render Pipeline/Unlit")
-                ?? FindShader("Unlit/Color");
+            // Overlay ESP quads/lines: Hidden/Internal-Colored supports _ZTest = Always on Quest URP;
+            // GUI/Text Shader also has ZTest Always built in so boxes/skeletons/tracers draw through walls.
+            var quadShader = FindAnyShader(
+                "Hidden/Internal-Colored",
+                "GUI/Text Shader",
+                "Sprites/Default",
+                "Universal Render Pipeline/Unlit",
+                "Unlit/Color") ?? FindBuiltinTextShader();
 
             if (quadShader == null)
             {
@@ -773,34 +838,26 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 return;
             }
 
-            // Chams strictly require a URP-compatible shader for SkinnedMeshRenderer + Single-Pass Stereo on Quest.
-            var chamShader = FindShader("Universal Render Pipeline/Unlit");
+            // Chams use a skinned/URP-compatible shader (avoid Hidden/Internal-Colored on SkinnedMeshRenderer).
+            var chamShader = FindChamShader();
 
             poolRoot = new GameObject("Avelis Hub BL · Visuals ESP");
             Object.DontDestroyOnLoad(poolRoot);
 
             unitQuad = CreateUnitQuad();
-            fillMat = MakeMat(quadShader, new Color(.015f, .020f, .032f, .22f), 3000);
-            shadowMat = MakeMat(quadShader, new Color(.01f, .01f, .015f, .92f), 3002);
-            accentMat = MakeMat(quadShader, ThemeColors[0], 3004);
-            hostAccentMat = MakeMat(quadShader, HostGold, 3005);
-            hpBgMat = MakeMat(quadShader, new Color(.015f, .018f, .025f, .92f), 3002);
-            hpGreenMat = MakeMat(quadShader, new Color(.18f, .90f, .44f, .96f), 3004);
-            hpYellowMat = MakeMat(quadShader, new Color(.96f, .78f, .20f, .96f), 3004);
-            hpRedMat = MakeMat(quadShader, new Color(.96f, .24f, .28f, .96f), 3004);
+            fillMat = MakeMat(quadShader, new Color(.015f, .020f, .032f, .24f), 4500, overlay: true);
+            shadowMat = MakeMat(quadShader, new Color(.01f, .01f, .015f, .92f), 4501, overlay: true);
+            accentMat = MakeMat(quadShader, ThemeColors[0], 4503, overlay: true);
+            hostAccentMat = MakeMat(quadShader, HostGold, 4504, overlay: true);
+            hpBgMat = MakeMat(quadShader, new Color(.015f, .018f, .025f, .92f), 4501, overlay: true);
+            hpGreenMat = MakeMat(quadShader, new Color(.18f, .90f, .44f, .96f), 4503, overlay: true);
+            hpYellowMat = MakeMat(quadShader, new Color(.96f, .78f, .20f, .96f), 4503, overlay: true);
+            hpRedMat = MakeMat(quadShader, new Color(.96f, .24f, .28f, .96f), 4503, overlay: true);
 
             if (chamShader != null)
             {
-                chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, 1f), 4000);
-                chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, 1f), 4000);
-                try
-                {
-                    chamPlayerMat.SetInt("_ZTest", 8); // Always
-                    chamPlayerMat.SetInt("_ZWrite", 0);
-                    chamHostMat.SetInt("_ZTest", 8); // Always
-                    chamHostMat.SetInt("_ZWrite", 0);
-                }
-                catch { }
+                chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, 1f), 3950, overlay: true, emissive: true);
+                chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, 1f), 3950, overlay: true, emissive: true);
             }
 
             for (var i = 0; i < MaxSlots; i++)
@@ -847,6 +904,16 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         slot.HpFill = MakeQuad(slot.Tr, "HpFill", hpGreenMat!);
         slot.NameText = MakeText(slot.Tr, "Name", TextAnchor.LowerCenter, out slot.NameRenderer);
         slot.InfoText = MakeText(slot.Tr, "Info", TextAnchor.UpperCenter, out slot.InfoRenderer);
+        if (slot.NameRenderer != null && slot.NameRenderer.material != null)
+        {
+            slot.NameRenderer.material.renderQueue = 4510;
+            assets.Add(slot.NameRenderer.material);
+        }
+        if (slot.InfoRenderer != null && slot.InfoRenderer.material != null)
+        {
+            slot.InfoRenderer.material.renderQueue = 4510;
+            assets.Add(slot.InfoRenderer.material);
+        }
         return slot;
     }
 
@@ -886,24 +953,47 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private void ApplyThemeColors(Color color)
     {
         SetMatColor(accentMat, color);
-        SetMatColor(chamPlayerMat, new Color(color.r, color.g, color.b, 1f));
+        SetMatColor(chamPlayerMat, new Color(color.r, color.g, color.b, 1f), emissive: true);
         SetMatColor(statsBorderMat, new Color(color.r, color.g, color.b, .42f));
     }
 
-    private Material MakeMat(Shader shader, Color color, int queue)
+    private Material MakeMat(Shader shader, Color color, int queue, bool overlay = false, bool emissive = false)
     {
         var mat = new Material(shader);
         assets.Add(mat);
         mat.renderQueue = queue;
-        SetMatColor(mat, color);
+        if (overlay)
+        {
+            try
+            {
+                if (shader.name.Contains("Text", StringComparison.OrdinalIgnoreCase) && mat.HasProperty("_MainTex"))
+                    mat.mainTexture = Texture2D.whiteTexture;
+                if (mat.HasProperty("_ZTest")) mat.SetInt("_ZTest", (int)CompareFunction.Always);
+                if (mat.HasProperty("_ZWrite")) mat.SetInt("_ZWrite", 0);
+                if (mat.HasProperty("_Cull")) mat.SetInt("_Cull", (int)CullMode.Off);
+                if (mat.HasProperty("_SrcBlend")) mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
+                if (mat.HasProperty("_DstBlend")) mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+            }
+            catch { }
+        }
+        SetMatColor(mat, color, emissive);
         return mat;
     }
 
-    private static void SetMatColor(Material? mat, Color color)
+    private static void SetMatColor(Material? mat, Color color, bool emissive = false)
     {
         if (mat == null) return;
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+        if (emissive && mat.HasProperty("_EmissionColor"))
+        {
+            try
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", color * 1.4f);
+            }
+            catch { }
+        }
     }
 
     private static Shader? FindShader(string name)
@@ -911,9 +1001,82 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         try
         {
             var shader = Shader.Find(name);
-            return shader != null && shader.isSupported ? shader : null;
+            if (shader != null && shader.isSupported)
+                return shader;
+
+            var loaded = Resources.FindObjectsOfTypeAll<Shader>();
+            if (loaded != null)
+            {
+                for (var i = 0; i < loaded.Length; i++)
+                {
+                    var s = loaded[i];
+                    if (s != null && s.isSupported && string.Equals(s.name, name, StringComparison.OrdinalIgnoreCase))
+                        return s;
+                }
+            }
         }
-        catch { return null; }
+        catch { }
+        return null;
+    }
+
+    private static Shader? FindAnyShader(params string[] names)
+    {
+        for (var i = 0; i < names.Length; i++)
+        {
+            var s = FindShader(names[i]);
+            if (s != null) return s;
+        }
+        return null;
+    }
+
+    private static Shader? FindBuiltinTextShader()
+    {
+        try
+        {
+            var font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            if (font != null && font.material != null && font.material.shader != null && font.material.shader.isSupported)
+                return font.material.shader;
+        }
+        catch { }
+        return null;
+    }
+
+    private static Shader? FindChamShader()
+    {
+        var direct = FindAnyShader(
+            "Universal Render Pipeline/Unlit",
+            "URP/Unlit",
+            "Unlit/Color",
+            "Universal Render Pipeline/Simple Lit",
+            "Universal Render Pipeline/Lit",
+            "Sprites/Default",
+            "SLZ/LitMAS/LitMAS",
+            "Marrow/Lit");
+        if (direct != null) return direct;
+
+        try
+        {
+            var shaders = Resources.FindObjectsOfTypeAll<Shader>();
+            if (shaders != null)
+            {
+                for (var i = 0; i < shaders.Length; i++)
+                {
+                    var s = shaders[i];
+                    if (s == null || !s.isSupported) continue;
+                    var n = s.name;
+                    if (string.IsNullOrEmpty(n)) continue;
+                    if (n.Contains("Internal-Colored", StringComparison.OrdinalIgnoreCase)
+                        || n.Contains("Text Shader", StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    if (n.Contains("Unlit", StringComparison.OrdinalIgnoreCase)
+                        || n.Contains("Universal Render Pipeline", StringComparison.OrdinalIgnoreCase)
+                        || n.Contains("LitMAS", StringComparison.OrdinalIgnoreCase))
+                        return s;
+                }
+            }
+        }
+        catch { }
+        return null;
     }
 
     private Mesh CreateUnitQuad()
@@ -1020,7 +1183,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             {
                 statsTextMr.shadowCastingMode = ShadowCastingMode.Off;
                 statsTextMr.receiveShadows = false;
-                statsTextMr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                var textShader = FindAnyShader("GUI/Text Shader", "Universal Render Pipeline/Unlit");
+                if (textShader != null) statsTextMr.material.shader = textShader;
             }
         }
         catch (Exception ex)
@@ -1148,7 +1312,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             {
                 alertTextMr.shadowCastingMode = ShadowCastingMode.Off;
                 alertTextMr.receiveShadows = false;
-                alertTextMr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                var textShader = FindAnyShader("GUI/Text Shader", "Universal Render Pipeline/Unlit");
+                if (textShader != null) alertTextMr.material.shader = textShader;
             }
         }
         catch (Exception ex)
@@ -1273,6 +1438,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             wpRemoteMat = MakeMat(quadShader, new Color(.20f, .88f, 1.00f, .52f), 2980);
             wpSelfMat = MakeMat(quadShader, new Color(.24f, .96f, .58f, .52f), 2980);
 
+            var wpTextShader = FindAnyShader("GUI/Text Shader", "Universal Render Pipeline/Unlit");
             for (var i = 0; i < MaxWaypoints; i++)
             {
                 var go = new GameObject($"Waypoint_{i}");
@@ -1283,8 +1449,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slot.Beam = MakeStatsQuad(slot.Tr, "Beam", waypointQuad, wpRemoteMat!, 0f);
                 slot.Marker = MakeStatsQuad(slot.Tr, "Marker", waypointQuad, wpRemoteMat!, 0f);
                 slot.Label = MakeText(slot.Tr, "Label", TextAnchor.LowerCenter, out var mr);
-                if (mr != null)
-                    mr.material.shader = Shader.Find("GUI/Text Shader") ?? Shader.Find("Universal Render Pipeline/Unlit");
+                if (mr != null && wpTextShader != null)
+                    mr.material.shader = wpTextShader;
                 slot.Label.fontSize = 36;
                 waypointSlots[i] = slot;
             }

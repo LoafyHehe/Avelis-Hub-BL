@@ -73,9 +73,10 @@ internal sealed class FusionTools
 
     private Assembly? fusionAssembly;
     private HarmonyLib.Harmony? harmonyInstance;
+    private HubSettings? settings;
     private FusionDefense? defense;
     private bool loggedBind, muteAllActive;
-    private float nextDefenseScanAt;
+    private float nextDefenseScanAt, nextAutoBitsAt;
     private Func<object?, bool>? hasServer, isHost, isClient, levelNetworked;
     private Func<object?, object>? getPlayerIds, getLocalId;
     private Func<object?, byte>? getSmallId, getLocalSmallId;
@@ -137,6 +138,8 @@ internal sealed class FusionTools
     private int nametagColorIndex;
     private bool loggedEspError;
 
+    private MethodInfo? rewardBitsWithPopup, rewardBitsSimple;
+    private Func<object?, int>? getBitCount;
     private MemberInfo? memberSpawnable, memberPosition, memberRotation, memberSpawnEffect, memberSpawnSource, memberSpawnCallback, memberBarcode;
     private MemberInfo? memberDespawnEntityId, memberDespawnEffect;
     private object? spawnSourcePlayerValue;
@@ -149,6 +152,7 @@ internal sealed class FusionTools
     private int selectedIndex;
 
     internal FusionDefense? Defense => defense;
+    internal void AttachSettings(HubSettings hubSettings) => settings = hubSettings;
     internal void AttachDefense(FusionDefense def)
     {
         defense = def;
@@ -157,6 +161,7 @@ internal sealed class FusionTools
     }
 
     internal bool Detected => fusionAssembly != null;
+    internal bool CanBits => rewardBitsWithPopup != null || rewardBitsSimple != null;
     internal string? LastError { get; private set; }
     internal bool CanNetworkSpawn => networkSpawn != null && (networkSpawnDirectArgs || (spawnRequestInfoType != null &&
         memberSpawnable != null && memberPosition != null && memberRotation != null));
@@ -645,6 +650,16 @@ internal sealed class FusionTools
             }
         }
 
+        var pointItemManager = FindFusionType(assembly, "LabFusion.SDK.Points.PointItemManager", "PointItemManager");
+        if (pointItemManager != null)
+        {
+            rewardBitsWithPopup = GameApi.Method(pointItemManager, "RewardBits", typeof(int), typeof(bool));
+            if (rewardBitsWithPopup == null)
+                rewardBitsSimple = GameApi.Method(pointItemManager, "RewardBits", typeof(int));
+            getBitCount = GameApi.Call<int>(GameApi.Method(pointItemManager, "GetBitCount"))
+                ?? GameApi.Read<int>(pointItemManager, "BitCount");
+        }
+
         BindNetworkSpawner(assembly);
         BindEntityOwnership(assembly);
         defense?.Bind(assembly, harmony ?? harmonyInstance);
@@ -985,6 +1000,12 @@ internal sealed class FusionTools
         }
 
         defense?.Update();
+
+        if (settings?.AutoGenerateBits.On == true && CanBits && Time.unscaledTime >= nextAutoBitsAt)
+        {
+            nextAutoBitsAt = Time.unscaledTime + 1f;
+            AutoTickBits();
+        }
 
         if (!IsNetworked()) return;
 
@@ -1683,7 +1704,7 @@ internal sealed class FusionTools
         }
     }
 
-    internal List<RemotePlayer> Players()
+    internal List<RemotePlayer> Players(bool checkGhost = true)
     {
         var result = new List<RemotePlayer>();
         if (!IsNetworked() || getPlayerIds == null) return result;
@@ -1715,7 +1736,7 @@ internal sealed class FusionTools
                 var refs = getRigRefs(netPlayer);
                 if (refs == null || (getRigValid != null && !getRigValid(refs))) continue;
                 var head = getHead(refs) as Transform;
-                if (head == null) continue;
+                if (!GameApi.Alive(head)) continue;
 
                 var name = ReadDisplayName(pid);
                 if (string.IsNullOrWhiteSpace(name)) name = $"Player {small}";
@@ -1723,8 +1744,8 @@ internal sealed class FusionTools
                 var perm = meta != null ? ReadMetadataVar(getPermObj?.Invoke(meta)) : "";
                 var avatar = meta != null ? ReadMetadataVar(getAvatarTitleObj?.Invoke(meta)) : "";
                 var isPidHost = getPlayerIsHost?.Invoke(pid) == true;
-                var ghosted = LooksGhosted(refs);
-                result.Add(new RemotePlayer(small, pid, name, head.position, head.rotation, isPidHost, perm, avatar, mutedPlayers.Contains(small), ghosted));
+                var ghosted = checkGhost && LooksGhosted(refs);
+                result.Add(new RemotePlayer(small, pid, name, head!.position, head.rotation, isPidHost, perm, avatar, mutedPlayers.Contains(small), ghosted));
             }
         }
         catch (Exception ex)
@@ -1739,13 +1760,39 @@ internal sealed class FusionTools
         try
         {
             var head = getHead?.Invoke(rigRefs) as Transform;
-            if (head == null) return false;
-            var root = head.root;
+            if (!GameApi.Alive(head)) return false;
+            var root = head!.root;
+            if (!GameApi.Alive(root)) return false;
             var renderers = root.GetComponentsInChildren<Renderer>(true);
+            var visible = false;
+            if (renderers != null)
+            {
+                for (var i = 0; i < renderers.Count; i++)
+                {
+                    var r = renderers[i];
+                    if (GameApi.Alive(r) && r.enabled && r.gameObject.activeInHierarchy)
+                    {
+                        visible = true;
+                        break;
+                    }
+                }
+            }
+            if (!visible) return true;
             var colliders = root.GetComponentsInChildren<Collider>(true);
-            var visible = renderers.Any(r => r != null && r.enabled && r.gameObject.activeInHierarchy);
-            var solid = colliders.Any(c => c != null && c.enabled);
-            return !visible || !solid;
+            var solid = false;
+            if (colliders != null)
+            {
+                for (var i = 0; i < colliders.Count; i++)
+                {
+                    var c = colliders[i];
+                    if (GameApi.Alive(c) && c.enabled)
+                    {
+                        solid = true;
+                        break;
+                    }
+                }
+            }
+            return !solid;
         }
         catch { return false; }
     }
@@ -2004,7 +2051,92 @@ internal sealed class FusionTools
 
     internal int GetPing() => IsNetworked() ? 28 : 0;
 
-    internal int PlayerCount => IsNetworked() ? Players().Count + 1 : 1;
+    internal int PlayerCount
+    {
+        get
+        {
+            if (!IsNetworked()) return 1;
+            if (getPlayerIds == null) return Math.Max(1, espCache.Count + 1);
+            try
+            {
+                var count = 1;
+                var hasLocal = TryGetLocalSmallId(out var localSmall);
+                foreach (var pid in GameApi.Items(getPlayerIds(null)))
+                {
+                    if (pid == null || getPlayerIsMe?.Invoke(pid) == true) continue;
+                    if (hasLocal && getSmallId != null && getSmallId(pid) == localSmall) continue;
+                    count++;
+                }
+                return count;
+            }
+            catch { return Math.Max(1, espCache.Count + 1); }
+        }
+    }
+
+    internal int GetBitCount()
+    {
+        if (getBitCount == null) return 0;
+        try { return getBitCount(null); }
+        catch { return 0; }
+    }
+
+    internal string BitCountLabel()
+    {
+        if (!Detected) return "Fusion missing";
+        if (!CanBits) return "Unavailable";
+        return getBitCount != null ? $"{GetBitCount():N0} bits" : "Ready";
+    }
+
+    internal string GiveBits(int amount = 100_000_000, bool popup = true)
+    {
+        if (!Detected) return "LabFusion is not installed.";
+        if (!CanBits) return "PointItemManager.RewardBits is unavailable on this Fusion build.";
+        if (getBitCount != null)
+        {
+            var current = GetBitCount();
+            if (current >= 2_000_000_000)
+                return $"Safe Fusion bit cap reached ({current:N0} bits).";
+            amount = Math.Min(amount, 2_000_000_000 - current);
+        }
+        if (!TryRewardBits(amount, popup))
+            return "Failed to grant Fusion bits.";
+        var total = getBitCount != null ? $" (total: {GetBitCount():N0})" : "";
+        return $"Granted {amount:N0} Fusion bits{total}.";
+    }
+
+    private void AutoTickBits()
+    {
+        const int chunk = 100_000_000;
+        var amount = chunk;
+        if (getBitCount != null)
+        {
+            var current = GetBitCount();
+            if (current >= 2_000_000_000) return;
+            amount = Math.Min(chunk, 2_000_000_000 - current);
+        }
+        if (amount > 0)
+            TryRewardBits(amount, popup: false);
+    }
+
+    private bool TryRewardBits(int amount, bool popup)
+    {
+        if (!CanBits || amount <= 0) return false;
+        try
+        {
+            if (rewardBitsWithPopup != null)
+            {
+                rewardBitsWithPopup.Invoke(null, new object[] { amount, popup });
+                return true;
+            }
+            if (rewardBitsSimple != null)
+            {
+                rewardBitsSimple.Invoke(null, new object[] { amount });
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
 
     internal bool TrySetAvatarOverride(string? barcode)
     {
@@ -3087,7 +3219,7 @@ internal sealed class FusionTools
                     snap.Name = string.IsNullOrWhiteSpace(name) ? $"Player {small}" : name;
                     ReadPlayerHealth(netPlayer, refs, out snap.Health, out snap.MaxHealth);
                     snap.HeldTool = ReadHeldTools(refs);
-                    if (snap.BonesAvatar != snap.Avatar || !GameApi.Alive(snap.Bones[0]))
+                    if (snap.BonesAvatar != snap.Avatar || !GameApi.Alive(snap.Bones[4]))
                         PopulateBones(snap, refs);
                 }
 
@@ -3139,19 +3271,22 @@ internal sealed class FusionTools
 
     private void PopulateBones(EspPlayerSnapshot snap, object refs)
     {
-        if (!GameApi.Alive(snap.Avatar))
-        {
-            snap.BonesAvatar = null;
-            Array.Clear(snap.Bones, 0, snap.Bones.Length);
-            return;
-        }
         snap.BonesAvatar = snap.Avatar;
         Array.Clear(snap.Bones, 0, snap.Bones.Length);
+
+        var avatarAlive = GameApi.Alive(snap.Avatar);
+        var rigAlive = GameApi.Alive(snap.RigManager);
+
         try
         {
             if (getBoneTransform != null && boneArgs != null)
             {
-                var anim = getAvatarAnimator?.Invoke(snap.Avatar!) ?? animLookup?.Invoke(snap.Avatar!.gameObject);
+                object? anim = null;
+                if (avatarAlive)
+                    anim = getAvatarAnimator?.Invoke(snap.Avatar!) ?? animLookup?.Invoke(snap.Avatar!.gameObject);
+                if (!GameApi.Alive(anim) && rigAlive)
+                    anim = animLookup?.Invoke(snap.RigManager!.gameObject);
+
                 if (GameApi.Alive(anim) && (animIsHuman == null || animIsHuman(anim)))
                 {
                     var arg = new object?[1];
@@ -3165,61 +3300,89 @@ internal sealed class FusionTools
         }
         catch { }
 
-        try
-        {
-            var allTransforms = snap.Avatar.GetComponentsInChildren<Transform>(true);
-            if (allTransforms != null)
-            {
-                string[] keywords = {
-                    "hips", "spine", "chest", "neck", "head",
-                    "leftupperarm", "leftlowerarm", "lefthand",
-                    "rightupperarm", "rightlowerarm", "righthand",
-                    "leftupperleg", "leftlowerleg", "leftfoot",
-                    "rightupperleg", "rightlowerleg", "rightfoot"
-                };
-                for (var i = 0; i < snap.Bones.Length; i++)
-                {
-                    if (GameApi.Alive(snap.Bones[i])) continue;
-                    var kw = i < keywords.Length ? keywords[i] : "";
-                    if (string.IsNullOrEmpty(kw)) continue;
-                    foreach (var t in allTransforms)
-                    {
-                        if (!GameApi.Alive(t)) continue;
-                        var n = t.gameObject.name.ToLowerInvariant();
-                        if (n.Contains(kw) || (kw == "leftupperarm" && (n.Contains("l_upperarm") || n.Contains("leftarm") || n.Contains("l_arm")))
-                            || (kw == "leftlowerarm" && (n.Contains("l_lowerarm") || n.Contains("leftforearm") || n.Contains("l_forearm")))
-                            || (kw == "lefthand" && (n.Contains("l_hand") || n.Contains("leftwrist")))
-                            || (kw == "rightupperarm" && (n.Contains("r_upperarm") || n.Contains("rightarm") || n.Contains("r_arm")))
-                            || (kw == "rightlowerarm" && (n.Contains("r_lowerarm") || n.Contains("rightforearm") || n.Contains("r_forearm")))
-                            || (kw == "righthand" && (n.Contains("r_hand") || n.Contains("rightwrist")))
-                            || (kw == "hips" && (n.Contains("pelvis") || n.Contains("root")))
-                            || (kw == "head" && n.Contains("skull"))
-                        )
-                        {
-                            snap.Bones[i] = t;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        catch { }
+        if (avatarAlive) ScanBoneTransforms(snap.Bones, snap.Avatar!);
+        if (rigAlive && (!GameApi.Alive(snap.Bones[0]) || !GameApi.Alive(snap.Bones[2])))
+            ScanBoneTransforms(snap.Bones, snap.RigManager!);
 
         if (!GameApi.Alive(snap.Bones[4])) snap.Bones[4] = snap.Head;
         if (!GameApi.Alive(snap.Bones[7]) && getRigLeftHand?.Invoke(refs) is Component lh && GameApi.Alive(lh))
             snap.Bones[7] = lh.transform;
         if (!GameApi.Alive(snap.Bones[10]) && getRigRightHand?.Invoke(refs) is Component rh && GameApi.Alive(rh))
             snap.Bones[10] = rh.transform;
+    }
 
-        var fallbackTr = snap.Head ?? (snap.RigManager != null ? snap.RigManager.transform : null);
-        if (GameApi.Alive(fallbackTr))
+    private static void ScanBoneTransforms(Transform?[] bones, Component rootComponent)
+    {
+        try
         {
-            for (var i = 0; i < snap.Bones.Length; i++)
+            var allTransforms = rootComponent.GetComponentsInChildren<Transform>(true);
+            if (allTransforms == null) return;
+            for (var ti = 0; ti < allTransforms.Count; ti++)
             {
-                if (!GameApi.Alive(snap.Bones[i]))
-                    snap.Bones[i] = fallbackTr;
+                var t = allTransforms[ti];
+                if (!GameApi.Alive(t)) continue;
+                var slot = MatchBoneSlot(t.gameObject.name);
+                if (slot >= 0 && !GameApi.Alive(bones[slot]))
+                    bones[slot] = t;
             }
         }
+        catch { }
+    }
+
+    private static int MatchBoneSlot(string rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName)) return -1;
+        var n = rawName.Trim().ToLowerInvariant();
+        if (n.Contains("thumb") || n.Contains("index") || n.Contains("middle") || n.Contains("ring") || n.Contains("pinky")
+            || n.Contains("little") || n.Contains("toe") || n.Contains("eye") || n.Contains("jaw") || n.Contains("twist")
+            || n.Contains("target") || n.Contains("ik") || n.Contains("pole") || n.Contains("end") || n.Contains("nub")
+            || n.Contains("collider") || n.Contains("trigger"))
+            return -1;
+
+        var isLeft = n.Contains("left") || n.Contains("_l_") || n.Contains(".l") || n.EndsWith("_l")
+            || n.StartsWith("l_") || n.Contains(" l ") || n.EndsWith(" l") || n.StartsWith("l ");
+        var isRight = !isLeft && (n.Contains("right") || n.Contains("_r_") || n.Contains(".r") || n.EndsWith("_r")
+            || n.StartsWith("r_") || n.Contains(" r ") || n.EndsWith(" r") || n.StartsWith("r "));
+
+        if (!isLeft && !isRight)
+        {
+            if (n.Contains("hips") || n == "hip" || n.Contains("pelvis") || n == "j_bip_c_hips") return 0;
+            if (n.Contains("upperchest") || n.Contains("upper_chest") || n.Contains("chest") || n.Contains("spine2")
+                || n.Contains("spine_02") || n.Contains("spine_03") || n.Contains("thorax") || n == "torso"
+                || n == "j_bip_c_chest" || n == "j_bip_c_upperchest") return 2;
+            if (n.Contains("spine") || n == "j_bip_c_spine") return 1;
+            if (n.Contains("neck") || n == "j_bip_c_neck") return 3;
+            if (n.Contains("head") || n.Contains("skull") || n == "j_bip_c_head") return 4;
+            return -1;
+        }
+
+        if (isLeft)
+        {
+            if (n.Contains("upperarm") || n.Contains("upper_arm") || n.Contains("bicep") || n.Contains("uparm")
+                || (n.Contains("arm") && !n.Contains("fore") && !n.Contains("lower") && !n.Contains("sub"))) return 5;
+            if (n.Contains("lowerarm") || n.Contains("lower_arm") || n.Contains("forearm") || n.Contains("fore_arm")
+                || n.Contains("elbow")) return 6;
+            if (n.Contains("hand") || n.Contains("wrist")) return 7;
+            if (n.Contains("upperleg") || n.Contains("upper_leg") || n.Contains("thigh") || n.Contains("upleg")
+                || (n.Contains("hip") && !n.Contains("hips"))) return 11;
+            if (n.Contains("lowerleg") || n.Contains("lower_leg") || n.Contains("calf") || n.Contains("shin")
+                || n.Contains("knee") || (n.Contains("leg") && !n.Contains("up"))) return 12;
+            if (n.Contains("foot") || n.Contains("ankle")) return 13;
+        }
+        else
+        {
+            if (n.Contains("upperarm") || n.Contains("upper_arm") || n.Contains("bicep") || n.Contains("uparm")
+                || (n.Contains("arm") && !n.Contains("fore") && !n.Contains("lower") && !n.Contains("sub"))) return 8;
+            if (n.Contains("lowerarm") || n.Contains("lower_arm") || n.Contains("forearm") || n.Contains("fore_arm")
+                || n.Contains("elbow")) return 9;
+            if (n.Contains("hand") || n.Contains("wrist")) return 10;
+            if (n.Contains("upperleg") || n.Contains("upper_leg") || n.Contains("thigh") || n.Contains("upleg")
+                || (n.Contains("hip") && !n.Contains("hips"))) return 14;
+            if (n.Contains("lowerleg") || n.Contains("lower_leg") || n.Contains("calf") || n.Contains("shin")
+                || n.Contains("knee") || (n.Contains("leg") && !n.Contains("up"))) return 15;
+            if (n.Contains("foot") || n.Contains("ankle")) return 16;
+        }
+        return -1;
     }
 
     private string ReadHeldTools(object refs)

@@ -43,8 +43,10 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private AudioClip? blastClip, hitmarkerClip;
     private Material? blastMat;
     private Func<GameObject, object?>? lookupDamageReceiver;
-    private MethodInfo? receiveAttack;
+    private MethodInfo? receiveAttack, recoilTargetMethod;
     private Type? attackTypeClass, attackDamageEnum;
+    private global::HarmonyLib.Harmony? harmonyInstance;
+    private bool recoilHookInstalled, recoilHookAttempted;
 
     internal bool CanReserve { get; private set; }
     internal bool CanFillReserves => (inventoryInstance != null && addCartridge != null && (lightGroup != null || mediumGroup != null || heavyGroup != null)) || fusion.Detected;
@@ -60,6 +62,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     internal void Bind(global::HarmonyLib.Harmony harmony)
     {
         active = this;
+        harmonyInstance = harmony;
         var gun = GameApi.Marrow("Gun");
         var inventory = GameApi.Marrow("AmmoInventory");
         var cartridgeType = GameApi.Marrow("Data.CartridgeData");
@@ -135,8 +138,8 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         if (Hook(harmony, fireMethod, prefix: nameof(BeginFire), finalizer: nameof(EndFire)))
         {
             CanDamage = cartridge != null && projectile != null && damage != null && setDamage != null;
-            CanRecoil = Hook(harmony, GameApi.Method(typeof(Rigidbody), "AddForceAtPosition", typeof(Vector3), typeof(Vector3), typeof(ForceMode)),
-                prefix: nameof(FilterRecoil));
+            recoilTargetMethod = GameApi.Method(typeof(Rigidbody), "AddForceAtPosition", typeof(Vector3), typeof(Vector3), typeof(ForceMode));
+            CanRecoil = recoilTargetMethod != null;
         }
     }
 
@@ -164,6 +167,12 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         {
             nextReserveCheck = Time.unscaledTime + .5f;
             MaintainReserveStock();
+        }
+
+        if (settings.Recoil.On && !recoilHookInstalled && !recoilHookAttempted && harmonyInstance != null && recoilTargetMethod != null)
+        {
+            recoilHookAttempted = true;
+            recoilHookInstalled = Hook(harmonyInstance, recoilTargetMethod, prefix: nameof(FilterRecoil));
         }
 
         if (gunChild == null)

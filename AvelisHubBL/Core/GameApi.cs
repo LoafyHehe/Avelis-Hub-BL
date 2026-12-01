@@ -136,5 +136,12 @@ internal static class GameApi
         }
     }
 
-    internal static bool Alive(object? value) => value != null && (value is not UnityEngine.Object unity || unity != null);
+    internal static bool Alive(object? value)
+    {
+        if (value == null) return false;
+        if (value is Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase il2cpp
+            && (il2cpp.WasCollected || il2cpp.Pointer == IntPtr.Zero))
+            return false;
+        return value is not UnityEngine.Object unity || unity != null;
+    }
 }
