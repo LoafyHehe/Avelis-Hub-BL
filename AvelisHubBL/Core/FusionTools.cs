@@ -46,6 +46,7 @@ internal sealed class FusionTools
         internal float Health = 100f;
         internal float MaxHealth = 100f;
         internal string HeldTool = "";
+        internal bool IsLoading;
         internal Component? BonesAvatar;
         internal bool BonesComplete;
         internal int BoneRetryCount;
@@ -110,9 +111,9 @@ internal sealed class FusionTools
     private MethodInfo? preventSpawnGun, modBlacklistCheck, globalBlacklistCheck;
     private Func<object?, object>? getAvatarSetter, getHealthBar, getRigLeftHand, getRigRightHand, getRigHealth;
     private Func<object?, Component>? getRigManager, getRigAvatar;
-    private Func<object?, object>? getAvatarAnimator;
+    private Func<object?, object>? getAvatarAnimator, animAvatar;
     private Func<GameObject, object?>? animLookup;
-    private Func<object?, bool>? animIsHuman;
+    private Func<object?, bool>? animIsHuman, animIsActive, animIsInitialized, animHasTransformHierarchy;
     private MethodInfo? getBoneTransform;
     private object?[]? boneArgs;
     private Func<object?, string>? getSetterBarcode;
@@ -413,8 +414,12 @@ internal sealed class FusionTools
             if (animType != null && bonesEnum != null)
             {
                 getAvatarAnimator = GameApi.Read<object>(rigAvatarType, "animator");
-                animLookup = GameApi.ComponentLookup(animType, parents: false, includeInactive: true);
+                animLookup = GameApi.ComponentLookup(animType, parents: false, includeInactive: false);
                 animIsHuman = GameApi.Read<bool>(animType, "isHuman");
+                animIsActive = GameApi.Read<bool>(animType, "isActiveAndEnabled");
+                animIsInitialized = GameApi.Read<bool>(animType, "isInitialized");
+                animHasTransformHierarchy = GameApi.Read<bool>(animType, "hasTransformHierarchy");
+                animAvatar = GameApi.Read<object>(animType, "avatar");
                 getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
                 if (getBoneTransform != null)
                 {
@@ -1069,14 +1074,19 @@ internal sealed class FusionTools
                 var ghosted = false;
                 var avHeight = 1.68f;
 
-                if (GetNetworkPlayerByByte(small) is { } netPlayer && getRigRefs?.Invoke(netPlayer) is { } refs)
+                if (!loading
+                    && GetNetworkPlayerByByte(small) is { } netPlayer
+                    && (getHasRig == null || getHasRig(netPlayer))
+                    && getRigRefs?.Invoke(netPlayer) is { } refs
+                    && (getRigValid == null || getRigValid(refs)))
                 {
                     ghosted = LooksGhosted(refs);
                     var rigMgr = getRigManager?.Invoke(refs);
-                    if (GameApi.Alive(rigMgr) && getRigAvatar != null && getAvatarHeight != null)
+                    if (GameApi.Alive(rigMgr) && rigMgr!.gameObject.activeInHierarchy && getRigAvatar != null && getAvatarHeight != null)
                     {
-                        var av = getRigAvatar(rigMgr!);
-                        if (GameApi.Alive(av)) avHeight = getAvatarHeight(av!);
+                        var av = getRigAvatar(rigMgr);
+                        if (GameApi.Alive(av) && av!.gameObject.activeInHierarchy)
+                            avHeight = getAvatarHeight(av);
                     }
                 }
 
@@ -3169,7 +3179,7 @@ internal sealed class FusionTools
                 for (var i = 0; i < activeEspCache.Count; i++)
                 {
                     var cached = activeEspCache[i];
-                    if (!GameApi.Alive(cached.Head))
+                    if (!GameApi.Alive(cached.Head) || (cached.BonesAvatar != null && !GameApi.Alive(cached.BonesAvatar)))
                     {
                         allAlive = false;
                         break;
@@ -3223,16 +3233,17 @@ internal sealed class FusionTools
                 snap.LastPid = pid;
                 snap.Head = head;
                 snap.IsHost = getPlayerIsHost?.Invoke(pid) == true;
+                snap.IsLoading = IsPlayerLoading(pid);
 
                 var rigMgr = getRigManager?.Invoke(refs);
                 snap.RigManager = GameApi.Alive(rigMgr) ? rigMgr : null;
                 Component? av = null;
-                if (snap.RigManager != null && getRigAvatar != null)
+                if (snap.RigManager != null && getRigAvatar != null && !snap.IsLoading)
                 {
                     try { av = getRigAvatar(snap.RigManager); }
                     catch { av = null; }
                 }
-                snap.Avatar = GameApi.Alive(av) ? av : null;
+                snap.Avatar = GameApi.Alive(av) && av!.gameObject.activeInHierarchy ? av : null;
                 if (snap.Avatar != null && getAvatarHeight != null)
                 {
                     try
@@ -3249,17 +3260,26 @@ internal sealed class FusionTools
                 snap.HeldTool = ReadHeldTools(refs);
 
                 var avatarChanged = snap.BonesAvatar != snap.Avatar;
-                if (avatarChanged)
+                if (avatarChanged || snap.IsLoading)
                 {
+                    snap.BonesAvatar = null;
+                    Array.Clear(snap.Bones, 0, snap.Bones.Length);
                     snap.BonesComplete = false;
                     snap.BoneRetryCount = 0;
                     snap.NextBoneRetryAt = 0f;
                 }
 
-                var missingCore = !GameApi.Alive(snap.Bones[0]) || !GameApi.Alive(snap.Bones[2]);
-                var canRetry = !snap.BonesComplete && now >= snap.NextBoneRetryAt && snap.BoneRetryCount < 10;
-                if (avatarChanged || missingCore || canRetry)
-                    PopulateBones(snap, refs, now);
+                if (!snap.IsLoading && snap.Avatar != null)
+                {
+                    var missingCore = !GameApi.Alive(snap.Bones[0]) || !GameApi.Alive(snap.Bones[2]);
+                    var canRetry = !snap.BonesComplete && now >= snap.NextBoneRetryAt && snap.BoneRetryCount < 10;
+                    if (avatarChanged || missingCore || canRetry)
+                        PopulateBones(snap, refs, now);
+                }
+                else
+                {
+                    AssignFallbackHeadAndHands(snap, refs);
+                }
 
                 activeEspCache.Add(snap);
                 output.Add(snap);
@@ -3322,8 +3342,8 @@ internal sealed class FusionTools
         snap.BonesAvatar = snap.Avatar;
         Array.Clear(snap.Bones, 0, snap.Bones.Length);
 
-        var avatarAlive = GameApi.Alive(snap.Avatar);
-        var rigAlive = GameApi.Alive(snap.RigManager);
+        var avatarAlive = GameApi.Alive(snap.Avatar) && snap.Avatar!.gameObject.activeInHierarchy;
+        var rigAlive = GameApi.Alive(snap.RigManager) && snap.RigManager!.gameObject.activeInHierarchy;
 
         try
         {
@@ -3332,10 +3352,10 @@ internal sealed class FusionTools
                 object? anim = null;
                 if (avatarAlive)
                     anim = getAvatarAnimator?.Invoke(snap.Avatar!) ?? animLookup?.Invoke(snap.Avatar!.gameObject);
-                if (!GameApi.Alive(anim) && rigAlive)
+                if (!IsSafeHumanAnimator(anim) && rigAlive)
                     anim = animLookup?.Invoke(snap.RigManager!.gameObject);
 
-                if (GameApi.Alive(anim) && (animIsHuman == null || animIsHuman(anim)))
+                if (IsSafeHumanAnimator(anim))
                 {
                     var arg = new object?[1];
                     for (var i = 0; i < boneArgs.Length; i++)
@@ -3363,6 +3383,26 @@ internal sealed class FusionTools
             snap.NextBoneRetryAt = now + 0.5f;
         }
 
+        AssignFallbackHeadAndHands(snap, refs);
+    }
+
+    private bool IsSafeHumanAnimator(object? anim)
+    {
+        if (!GameApi.Alive(anim)) return false;
+        try
+        {
+            if (animIsActive != null && !animIsActive(anim)) return false;
+            if (animIsHuman != null && !animIsHuman(anim)) return false;
+            if (animIsInitialized != null && !animIsInitialized(anim)) return false;
+            if (animHasTransformHierarchy != null && !animHasTransformHierarchy(anim)) return false;
+            if (animAvatar != null && !GameApi.Alive(animAvatar(anim))) return false;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    private void AssignFallbackHeadAndHands(EspPlayerSnapshot snap, object refs)
+    {
         if (!GameApi.Alive(snap.Bones[4])) snap.Bones[4] = snap.Head;
         if (!GameApi.Alive(snap.Bones[7]) && getRigLeftHand?.Invoke(refs) is Component lh && GameApi.Alive(lh))
             snap.Bones[7] = lh.transform;
@@ -3374,9 +3414,10 @@ internal sealed class FusionTools
     {
         try
         {
-            var allTransforms = rootComponent.GetComponentsInChildren<Transform>(true);
+            var allTransforms = rootComponent.GetComponentsInChildren<Transform>(false);
             if (allTransforms == null) return;
-            for (var ti = 0; ti < allTransforms.Count; ti++)
+            var limit = Math.Min(allTransforms.Count, 768);
+            for (var ti = 0; ti < limit; ti++)
             {
                 var t = allTransforms[ti];
                 if (!GameApi.Alive(t)) continue;

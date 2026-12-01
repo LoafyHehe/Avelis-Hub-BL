@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
@@ -68,8 +69,12 @@ internal sealed class FusionDefense
     private readonly Dictionary<int, List<Collider>> isolatedPlayerColliders = new();
     private readonly object syncLock = new();
 
+    private static readonly long ClockStartTicks = Stopwatch.GetTimestamp();
+    private static float NowSeconds => (float)(Stopwatch.GetTimestamp() - ClockStartTicks) / Stopwatch.Frequency;
+
     private static FusionDefense? active;
 
+    private volatile int mainThreadId;
     private Assembly? patchedAssembly;
     private bool hooksAttempted;
     private int hooksInstalled;
@@ -134,11 +139,13 @@ internal sealed class FusionDefense
     internal int BlockedShieldEffectsCount { get; private set; }
     internal string? ActiveAlertText { get; private set; }
     internal bool HasLocalWaypoint => activeLocalWaypointPos.HasValue;
+    internal bool HasAnyWaypoint { get { lock (syncLock) return remoteWaypoints.Count > 0 || activeLocalWaypointPos.HasValue; } }
 
     internal FusionDefense(HubSettings settings, FusionTools fusion)
     {
         this.settings = settings;
         this.fusion = fusion;
+        mainThreadId = Environment.CurrentManagedThreadId;
         active = this;
     }
 
@@ -645,6 +652,7 @@ internal sealed class FusionDefense
 
     internal void Update()
     {
+        mainThreadId = Environment.CurrentManagedThreadId;
         while (mainThreadQueue.TryDequeue(out var action))
         {
             try { action(); }
@@ -658,7 +666,7 @@ internal sealed class FusionDefense
             return;
         }
 
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
         if (now >= nextDecayAt)
         {
             nextDecayAt = now + 10f;
@@ -734,7 +742,7 @@ internal sealed class FusionDefense
 
     private bool CheckAndRecordWindow(byte smallId, bool isHostRequest, int limit, out int countInWindow)
     {
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
         lock (syncLock)
         {
             var st = GetOrCreateStateLocked(smallId);
@@ -749,7 +757,7 @@ internal sealed class FusionDefense
 
     private void RecordRemoteDamageHit(byte senderId)
     {
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
         bool triggerBurst;
         lock (syncLock)
         {
@@ -768,7 +776,7 @@ internal sealed class FusionDefense
     internal void ObservePlayerScan(byte smallId, string name, string platformId, bool isHost, bool loading, bool ghosted, bool spoofed, float avatarHeight)
     {
         if (isHost) return;
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
 
         lock (syncLock)
         {
@@ -817,7 +825,7 @@ internal sealed class FusionDefense
 
     internal void RecordEvidence(byte smallId, ThreatTier tier, string category, string detail, int points)
     {
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
         PlayerThreatState? alertCandidate = null;
         var autoIsolate = false;
         var autoKick = false;
@@ -888,8 +896,11 @@ internal sealed class FusionDefense
     {
         if (!threats.TryGetValue(smallId, out var st))
         {
-            var name = fusion.ResolvePlayerName(smallId) ?? $"Player {smallId}";
-            st = new PlayerThreatState { SmallId = smallId, PlayerName = name, LastSoftDecayAt = Time.unscaledTime };
+            var fallbackName = $"Player {smallId}";
+            var name = Environment.CurrentManagedThreadId == mainThreadId
+                ? (fusion.ResolvePlayerName(smallId) ?? fallbackName)
+                : fallbackName;
+            st = new PlayerThreatState { SmallId = smallId, PlayerName = name, LastSoftDecayAt = NowSeconds };
             threats[smallId] = st;
         }
         return st;
@@ -1148,7 +1159,7 @@ internal sealed class FusionDefense
         if (!IsFiniteBounded(worldPos))
             return "Cannot share out-of-bounds waypoint coordinates.";
 
-        var now = Time.unscaledTime;
+        var now = NowSeconds;
         if (now - lastWaypointSentAt < WaypointCooldownSeconds)
             return $"Waypoint cooldown ({WaypointCooldownSeconds - (now - lastWaypointSentAt):0.1}s).";
 
@@ -1210,7 +1221,7 @@ internal sealed class FusionDefense
                 output.Add(wp);
         }
         if (activeLocalWaypointPos.HasValue)
-            output.Add(new SharedWaypoint(255, "You", activeLocalWaypointPos.Value, activeLocalWaypoint, waypointSequence, Time.unscaledTime));
+            output.Add(new SharedWaypoint(255, "You", activeLocalWaypointPos.Value, activeLocalWaypoint, waypointSequence, NowSeconds));
     }
 
     internal SharedWaypoint? NearestOrLatestWaypoint()
@@ -1354,7 +1365,7 @@ internal sealed class FusionDefense
 
     private byte? ReadSmallIdFromNetworkPlayer(object? netPlayer)
     {
-        if (!GameApi.Alive(netPlayer)) return null;
+        if (netPlayer == null) return null;
         try
         {
             if (readNetPlayerId != null && readPlayerIdSmallId != null)
@@ -1374,7 +1385,7 @@ internal sealed class FusionDefense
 
     private byte? ReadOwnerIdFromNetworkProp(object? netProp)
     {
-        if (!GameApi.Alive(netProp)) return null;
+        if (netProp == null) return null;
         try
         {
             if (readPropNetEntity != null && readEntityOwnerId != null && readPlayerIdSmallId != null)

@@ -26,6 +26,8 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private Action<object>? refill;
     private Func<object?, bool>? puppetIsDead;
     private Func<object?, object>? puppetTargetAnimator;
+    private Func<object?, bool>? animIsActive, animIsHuman, animIsInitialized, animHasTransformHierarchy;
+    private Func<object?, object>? animAvatar;
     private Il2CppSystem.Type? puppetNativeType;
     private object? headBoneArg;
     private GameObject? leftObject, rightObject;
@@ -113,6 +115,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
             var bonesEnum = GameApi.Find("UnityEngine.HumanBodyBones");
             if (animType != null && bonesEnum != null)
             {
+                animIsActive = GameApi.Read<bool>(animType, "isActiveAndEnabled");
+                animIsHuman = GameApi.Read<bool>(animType, "isHuman");
+                animIsInitialized = GameApi.Read<bool>(animType, "isInitialized");
+                animHasTransformHierarchy = GameApi.Read<bool>(animType, "hasTransformHierarchy");
+                animAvatar = GameApi.Read<object>(animType, "avatar");
                 getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
                 headBoneArg = Enum.ToObject(bonesEnum, 10); // HumanBodyBones.Head
             }
@@ -270,8 +277,15 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         Transform? headTr = null;
         try
         {
-            if (getBoneTransform != null && headBoneArg != null && puppetTargetAnimator?.Invoke(puppet) is { } anim && GameApi.Alive(anim))
+            if (getBoneTransform != null && headBoneArg != null && puppetTargetAnimator?.Invoke(puppet) is { } anim && GameApi.Alive(anim)
+                && (animIsActive == null || animIsActive(anim))
+                && (animIsHuman == null || animIsHuman(anim))
+                && (animIsInitialized == null || animIsInitialized(anim))
+                && (animHasTransformHierarchy == null || animHasTransformHierarchy(anim))
+                && (animAvatar == null || GameApi.Alive(animAvatar(anim))))
+            {
                 headTr = getBoneTransform.Invoke(anim, new[] { headBoneArg }) as Transform;
+            }
             if (!GameApi.Alive(headTr))
             {
                 foreach (var child in puppet.GetComponentsInChildren<Transform>(false))

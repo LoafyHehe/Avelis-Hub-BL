@@ -39,11 +39,39 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         internal Color32 Col;
     }
 
+    private sealed class MeshBucket
+    {
+        internal readonly Il2CppStructArray<Vector3> Verts;
+        internal readonly Il2CppStructArray<Color32> Colors;
+        internal readonly Il2CppStructArray<Vector2> Uvs;
+        internal readonly Il2CppStructArray<int> Tris;
+        internal int ActiveQuads;
+
+        internal MeshBucket(int capacity)
+        {
+            var vertCount = capacity * 4;
+            Verts = new Il2CppStructArray<Vector3>(vertCount);
+            Colors = new Il2CppStructArray<Color32>(vertCount);
+            Uvs = new Il2CppStructArray<Vector2>(vertCount);
+            Tris = new Il2CppStructArray<int>(capacity * 6);
+
+            for (var q = 0; q < capacity; q++)
+            {
+                var vBase = q * 4;
+                Uvs[vBase] = new Vector2(0f, 0f);
+                Uvs[vBase + 1] = new Vector2(0f, 1f);
+                Uvs[vBase + 2] = new Vector2(1f, 1f);
+                Uvs[vBase + 3] = new Vector2(1f, 0f);
+            }
+        }
+    }
+
     private sealed class BatchMesh
     {
         private const int LayerFill = 0;
         private const int LayerShadow = 1;
         private const int LayerAccent = 2;
+        private static readonly int[] BucketCapacities = { 32, 64, 128, 256, 512, 1024, MaxBatchQuads };
 
         internal readonly GameObject Root;
         internal readonly MeshRenderer Renderer;
@@ -51,10 +79,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         private readonly List<QuadCmd> fills = new(128);
         private readonly List<QuadCmd> shadows = new(512);
         private readonly List<QuadCmd> accents = new(768);
-        private readonly Il2CppStructArray<Vector3> verts;
-        private readonly Il2CppStructArray<Color32> colors;
-        private readonly Il2CppStructArray<Vector2> uvs;
-        private readonly Il2CppStructArray<int> tris;
+        private readonly MeshBucket?[] buckets = new MeshBucket?[BucketCapacities.Length];
 
         internal int TotalQuads => fills.Count + shadows.Count + accents.Count;
 
@@ -71,33 +96,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             Renderer.enabled = false;
 
             Mesh = new Mesh();
-            Mesh.MarkDynamic();
             assetTracker.Add(Mesh);
             mf.sharedMesh = Mesh;
-
-            var maxVerts = MaxBatchQuads * 4;
-            var maxIndices = MaxBatchQuads * 6;
-            verts = new Il2CppStructArray<Vector3>(maxVerts);
-            colors = new Il2CppStructArray<Color32>(maxVerts);
-            uvs = new Il2CppStructArray<Vector2>(maxVerts);
-            tris = new Il2CppStructArray<int>(maxIndices);
-
-            for (var q = 0; q < MaxBatchQuads; q++)
-            {
-                var vBase = q * 4;
-                uvs[vBase] = new Vector2(0f, 0f);
-                uvs[vBase + 1] = new Vector2(0f, 1f);
-                uvs[vBase + 2] = new Vector2(1f, 1f);
-                uvs[vBase + 3] = new Vector2(1f, 0f);
-
-                var iBase = q * 6;
-                tris[iBase] = vBase;
-                tris[iBase + 1] = vBase + 1;
-                tris[iBase + 2] = vBase + 2;
-                tris[iBase + 3] = vBase;
-                tris[iBase + 4] = vBase + 2;
-                tris[iBase + 5] = vBase + 3;
-            }
         }
 
         internal void BeginFrame()
@@ -231,33 +231,62 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
         internal void Flush(Vector3 camPos)
         {
-            var quadCount = TotalQuads;
+            var quadCount = Math.Min(TotalQuads, MaxBatchQuads);
             if (quadCount <= 0)
             {
                 if (Renderer.enabled) Renderer.enabled = false;
                 return;
             }
 
+            var bucketIdx = 0;
+            while (bucketIdx < BucketCapacities.Length - 1 && BucketCapacities[bucketIdx] < quadCount)
+                bucketIdx++;
+
+            var bucket = buckets[bucketIdx] ??= new MeshBucket(BucketCapacities[bucketIdx]);
+
             var v = 0;
-            CopyLayer(fills, ref v);
-            CopyLayer(shadows, ref v);
-            CopyLayer(accents, ref v);
+            CopyLayer(fills, bucket, ref v);
+            CopyLayer(shadows, bucket, ref v);
+            CopyLayer(accents, bucket, ref v);
 
-            var vertCount = quadCount * 4;
-            var triCount = quadCount * 6;
+            var tris = bucket.Tris;
+            if (quadCount > bucket.ActiveQuads)
+            {
+                for (var q = bucket.ActiveQuads; q < quadCount; q++)
+                {
+                    var vBase = q * 4;
+                    var iBase = q * 6;
+                    tris[iBase] = vBase;
+                    tris[iBase + 1] = vBase + 1;
+                    tris[iBase + 2] = vBase + 2;
+                    tris[iBase + 3] = vBase;
+                    tris[iBase + 4] = vBase + 2;
+                    tris[iBase + 5] = vBase + 3;
+                }
+            }
+            else if (quadCount < bucket.ActiveQuads)
+            {
+                var clearStart = quadCount * 6;
+                var clearEnd = bucket.ActiveQuads * 6;
+                for (var i = clearStart; i < clearEnd; i++)
+                    tris[i] = 0;
+            }
+            bucket.ActiveQuads = quadCount;
 
-            Mesh.Clear(true);
-            Mesh.SetVertices(verts, 0, vertCount);
-            Mesh.SetColors(colors, 0, vertCount);
-            Mesh.SetUVs(0, uvs, 0, vertCount);
-            Mesh.SetTriangles(tris, 0, triCount, 0, false, 0);
+            Mesh.Clear(false);
+            Mesh.vertices = bucket.Verts;
+            Mesh.uv = bucket.Uvs;
+            Mesh.colors32 = bucket.Colors;
+            Mesh.triangles = tris;
             Mesh.bounds = new Bounds(camPos, new Vector3(10000f, 10000f, 10000f));
 
             if (!Renderer.enabled) Renderer.enabled = true;
         }
 
-        private void CopyLayer(List<QuadCmd> list, ref int v)
+        private static void CopyLayer(List<QuadCmd> list, MeshBucket bucket, ref int v)
         {
+            var verts = bucket.Verts;
+            var colors = bucket.Colors;
             for (var i = 0; i < list.Count; i++)
             {
                 var q = list[i];
@@ -352,7 +381,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private Shader? overlayShader;
     private Material? batchMat, chamPlayerMat, chamHostMat;
 
-    private bool coreBuilt, coreInitFailed, loggedFirstActive, chamsApplied;
+    private bool coreBuilt, coreInitFailed, loggedFirstActive, chamsApplied, triedTextShaderUpgrade;
     private float nextSlowRefresh, nextNpcScan, nextWeaponScan;
     private float smoothedFps = 90f, nextStatsUpdate;
     private int appliedTheme = -1;
@@ -394,7 +423,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             ApplyThemeColors(ThemeColors[themeIdx]);
         }
 
-        var wantWaypoints = allowed && settings.ShowSquadWaypoints.On && fusion.IsNetworked() && fusion.Defense != null;
+        var wantWaypoints = allowed && settings.ShowSquadWaypoints.On && fusion.IsNetworked() && fusion.Defense != null && fusion.Defense.HasAnyWaypoint;
         var wantNpcs = allowed && settings.EspNpcs.On;
         var wantWeapons = allowed && settings.EspWeapons.On;
         var wantPlayerEsp = allowed && settings.EspEnabled.On && fusion.IsNetworked();
@@ -945,19 +974,19 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     private void SyncChams(float maxRangeSq, Vector3 camPos, float now)
     {
-        if (chamPlayerMat == null || chamHostMat == null) return;
+        if (!GameApi.Alive(chamPlayerMat) || !GameApi.Alive(chamHostMat)) return;
 
         seenChamPlayers.Clear();
 
         for (var i = 0; i < snapshots.Count; i++)
         {
             var snap = snapshots[i];
-            if (!GameApi.Alive(snap.Head)) continue;
+            if (snap.IsLoading || !GameApi.Alive(snap.Head)) continue;
             var distSq = (snap.Head!.position - camPos).sqrMagnitude;
             if (!float.IsFinite(distSq) || distSq > maxRangeSq || distSq < 0.25f) continue;
 
-            var avatar = GameApi.Alive(snap.Avatar) ? snap.Avatar : snap.RigManager;
-            if (!GameApi.Alive(avatar)) continue;
+            var avatar = snap.Avatar;
+            if (!GameApi.Alive(avatar) || !avatar!.gameObject.activeInHierarchy) continue;
 
             var idKey = snap.SmallId;
             seenChamPlayers.Add(idKey);
@@ -1144,7 +1173,10 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             if (orig.Length == 0) return;
             var arr = new Il2CppReferenceArray<Material>(orig.Length);
             for (var m = 0; m < orig.Length; m++)
+            {
+                if (!GameApi.Alive(orig[m])) return;
                 arr[m] = orig[m];
+            }
             backup.Renderer.sharedMaterials = arr;
         }
         catch { }
@@ -1267,6 +1299,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         {
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
+            TryUpgradeShaderFromTextMesh(tm, mr);
             var mat = mr.material;
             if (mat != null)
             {
@@ -1276,6 +1309,40 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         }
         return tm;
     }
+
+    private void TryUpgradeShaderFromTextMesh(TextMesh tm, MeshRenderer mr)
+    {
+        if (triedTextShaderUpgrade || !coreBuilt || overlayShader == null || IsTrueOverlayShader(overlayShader.name))
+            return;
+        triedTextShaderUpgrade = true;
+        try
+        {
+            var candidate = mr.sharedMaterial != null ? mr.sharedMaterial.shader : null;
+            if (!GameApi.Alive(candidate))
+                candidate = tm.font != null && tm.font.material != null ? tm.font.material.shader : null;
+            if (!GameApi.Alive(candidate) || !candidate!.isSupported || !IsTrueOverlayShader(candidate.name))
+                return;
+
+            overlayShader = candidate;
+            var themeColor = ThemeColors[Math.Clamp((int)MathF.Round(settings.EspTheme.Value), 0, ThemeColors.Length - 1)];
+
+            batchMat = MakeOverlayMaterial(candidate, Color.white, 4500);
+            if (batchMesh != null) batchMesh.Renderer.sharedMaterial = batchMat;
+
+            chamPlayerMat = MakeOverlayMaterial(candidate, new Color(themeColor.r, themeColor.g, themeColor.b, 0.78f), 4150);
+            chamHostMat = MakeOverlayMaterial(candidate, new Color(HostGold.r, HostGold.g, HostGold.b, 0.86f), 4150);
+            RestoreAllChams();
+            playerMatArrays.Clear();
+            hostMatArrays.Clear();
+            log.Msg($"Avelis ESP: upgraded overlay shader to {candidate.name}.");
+        }
+        catch { }
+    }
+
+    private static bool IsTrueOverlayShader(string? shaderName) =>
+        !string.IsNullOrEmpty(shaderName)
+        && (string.Equals(shaderName, "Hidden/Internal-Colored", StringComparison.OrdinalIgnoreCase)
+            || shaderName.Contains("Text", StringComparison.OrdinalIgnoreCase));
 
     private void ApplyThemeColors(Color color)
     {
@@ -1318,8 +1385,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false, false);
             var pixels = new byte[4 * 4 * 4];
             Array.Fill(pixels, (byte)255);
-            tex.wrapMode = TextureWrapMode.Repeat;
-            tex.filterMode = FilterMode.Point;
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
             tex.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
             tex.Apply(false, true);
             assets.Add(tex);
@@ -1341,37 +1408,15 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         if (textDirect != null)
             return (textDirect, "GUI/Text-Direct");
 
-        try
-        {
-            var font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            var fontShader = font != null && font.material != null ? font.material.shader : null;
-            if (fontShader != null && fontShader.isSupported)
-                return (fontShader, "Arial-TextShader");
-        }
-        catch { }
+        var uiDefault = FindShader("UI/Default");
+        if (uiDefault != null)
+            return (uiDefault, "UI/Default");
 
-        GameObject? probeGo = null;
-        try
-        {
-            probeGo = new GameObject("Avelis_ShaderProbe");
-            var tm = probeGo.AddComponent<TextMesh>();
-            var mr = probeGo.GetComponent<MeshRenderer>();
-            var probeShader = mr != null && mr.sharedMaterial != null
-                ? mr.sharedMaterial.shader
-                : (tm.font != null && tm.font.material != null ? tm.font.material.shader : null);
-            if (probeShader != null && probeShader.isSupported)
-                return (probeShader, "TextMesh-Probe");
-        }
-        catch { }
-        finally
-        {
-            if (probeGo != null)
-            {
-                try { Object.DestroyImmediate(probeGo); } catch { }
-            }
-        }
+        var sprites = FindShader("Sprites/Default");
+        if (sprites != null)
+            return (sprites, "Sprites/Default");
 
-        var fallback = FindAnyShader("UI/Default", "Sprites/Default", "Universal Render Pipeline/Unlit", "Unlit/Color");
+        var fallback = FindAnyShader("Universal Render Pipeline/Unlit", "Unlit/Color");
         return (fallback, fallback != null ? "Fallback" : "None");
     }
 
@@ -1380,22 +1425,12 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         try
         {
             var shader = Shader.Find(name);
-            if (shader != null && shader.isSupported)
-                return shader;
-
-            var loaded = Resources.FindObjectsOfTypeAll<Shader>();
-            if (loaded != null)
-            {
-                for (var i = 0; i < loaded.Length; i++)
-                {
-                    var s = loaded[i];
-                    if (s != null && s.isSupported && string.Equals(s.name, name, StringComparison.OrdinalIgnoreCase))
-                        return s;
-                }
-            }
+            return shader != null && shader.isSupported ? shader : null;
         }
-        catch { }
-        return null;
+        catch
+        {
+            return null;
+        }
     }
 
     private static Shader? FindAnyShader(params string[] names)
@@ -1748,6 +1783,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
         coreBuilt = false;
         coreInitFailed = false;
+        triedTextShaderUpgrade = false;
         statsRoot = null;
         statsGlow = null;
         statsPanel = null;

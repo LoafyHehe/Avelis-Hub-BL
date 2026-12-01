@@ -102,8 +102,9 @@ internal static class GameApi
         var wrap = Expression.Lambda<Func<IntPtr, object>>(Expression.Convert(Expression.New(ctor, pointer), typeof(object)), pointer).Compile();
         return target =>
         {
+            if (!Alive(target)) return null;
             var component = parents ? target.GetComponentInParent(native, includeInactive) : target.GetComponentInChildren(native, includeInactive);
-            return component == null ? null : wrap(component.Pointer);
+            return !Alive(component) || component.Pointer == IntPtr.Zero ? null : wrap(component.Pointer);
         };
     }
 
