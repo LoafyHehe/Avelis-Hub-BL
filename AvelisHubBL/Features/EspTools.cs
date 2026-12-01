@@ -761,7 +761,6 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             return;
         }
 
-        EnsureWaypointLabels();
         var count = Math.Min(waypointBuffer.Count, MaxWaypoints);
         for (var i = 0; i < count; i++)
         {

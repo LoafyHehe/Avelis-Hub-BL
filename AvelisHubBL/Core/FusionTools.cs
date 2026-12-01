@@ -377,7 +377,8 @@ internal sealed class FusionTools
             var rigMgrType = GameApi.MemberType(rigRefsType, "RigManager") ?? GameApi.Marrow("RigManager");
             getRigAvatar = GameApi.Read<Component>(rigMgrType, "avatar");
             var rigAvatarType = GameApi.MemberType(rigMgrType, "avatar") ?? GameApi.Marrow("SLZ.VRMK.Avatar");
-            avatarLookup = rigAvatarType != null ? GameApi.ComponentLookup(rigAvatarType, parents: false, includeInactive: false) : null;
+            var avLookup = rigAvatarType != null ? GameApi.ComponentLookup(rigAvatarType, parents: false, includeInactive: false) : null;
+            avatarLookup = avLookup != null ? go => avLookup(go) as Component : null;
             getAvatarHeight = GameApi.Read<float>(rigAvatarType, "height");
             getRigPhysics = GameApi.Read<object>(rigMgrType, "physicsRig");
             var physType = GameApi.MemberType(rigMgrType, "physicsRig") ?? GameApi.Marrow("PhysicsRig");
