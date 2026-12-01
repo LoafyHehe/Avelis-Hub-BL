@@ -62,7 +62,16 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 Uvs[vBase + 1] = new Vector2(0f, 1f);
                 Uvs[vBase + 2] = new Vector2(1f, 1f);
                 Uvs[vBase + 3] = new Vector2(1f, 0f);
+
+                var iBase = q * 6;
+                Tris[iBase] = vBase;
+                Tris[iBase + 1] = vBase + 1;
+                Tris[iBase + 2] = vBase + 2;
+                Tris[iBase + 3] = vBase;
+                Tris[iBase + 4] = vBase + 2;
+                Tris[iBase + 5] = vBase + 3;
             }
+            InitializedQuads = capacity;
         }
     }
 
@@ -255,31 +264,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             CopyLayer(shadows, bucket, ref v);
             CopyLayer(accents, bucket, ref v);
 
-            var tris = bucket.Tris;
-            if (quadCount > bucket.InitializedQuads)
-            {
-                for (var q = bucket.InitializedQuads; q < quadCount; q++)
-                {
-                    var vBase = q * 4;
-                    var iBase = q * 6;
-                    tris[iBase] = vBase;
-                    tris[iBase + 1] = vBase + 1;
-                    tris[iBase + 2] = vBase + 2;
-                    tris[iBase + 3] = vBase;
-                    tris[iBase + 4] = vBase + 2;
-                    tris[iBase + 5] = vBase + 3;
-                }
-                bucket.InitializedQuads = quadCount;
-            }
-
             var vertCount = quadCount * 4;
             var indexCount = quadCount * 6;
 
-            Mesh.Clear(true);
-            Mesh.SetVertices(bucket.Verts, 0, vertCount, DynamicUploadFlags);
-            Mesh.SetUVs(0, bucket.Uvs, 0, vertCount, DynamicUploadFlags);
-            Mesh.SetColors(bucket.Colors, 0, vertCount, DynamicUploadFlags);
-            Mesh.SetTriangles(tris, 0, indexCount, 0, false, 0);
+            Mesh.Clear(false);
+            Mesh.SetVertices(bucket.Verts, 0, vertCount);
+            Mesh.SetUVs(0, bucket.Uvs, 0, vertCount);
+            Mesh.SetColors(bucket.Colors, 0, vertCount);
+            Mesh.SetTriangles(bucket.Tris, 0, indexCount, 0, false, 0);
             Mesh.bounds = new Bounds(camPos, new Vector3(10000f, 10000f, 10000f));
 
             if (!Renderer.enabled) Renderer.enabled = true;
@@ -1014,23 +1006,23 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             var distSq = (snap.Head!.position - camPos).sqrMagnitude;
             if (!float.IsFinite(distSq) || distSq > maxRangeSq || distSq < 0.25f) continue;
 
-            var avatar = snap.Avatar;
-            if (!GameApi.Alive(avatar) || !avatar!.gameObject.activeInHierarchy) continue;
+            Component? targetRoot = GameApi.Alive(snap.Avatar) ? (Component)snap.Avatar! : snap.RigManager;
+            if (!GameApi.Alive(targetRoot) || !targetRoot!.gameObject.activeInHierarchy) continue;
 
             var idKey = snap.SmallId;
             seenChamPlayers.Add(idKey);
 
             if (!trackedAvatars.TryGetValue(idKey, out var entry)
                 || !GameApi.Alive(entry.Avatar)
-                || entry.Avatar != avatar
+                || entry.Avatar != targetRoot
                 || entry.Renderers.Length == 0
                 || now >= entry.NextRescanAt)
             {
-                if (entry != null && (!GameApi.Alive(entry.Avatar) || entry.Avatar != avatar))
+                if (entry != null && (!GameApi.Alive(entry.Avatar) || entry.Avatar != targetRoot))
                     RestorePlayerChams(idKey);
 
-                var renderers = CollectAvatarRenderers(avatar!);
-                entry = new TrackedAvatarEntry(avatar!, renderers, now + 1.5f);
+                var renderers = CollectAvatarRenderers(targetRoot!);
+                entry = new TrackedAvatarEntry(targetRoot!, renderers, now + 1.5f);
                 trackedAvatars[idKey] = entry;
             }
 
@@ -1049,7 +1041,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                     if (r.TryCast<SkinnedMeshRenderer>() is { } smr && !smr.updateWhenOffscreen)
                     {
                         if (!chamBackups.ContainsKey(r.GetInstanceID()))
-                            BackupRenderer(idKey, avatar!, r, smr);
+                            BackupRenderer(idKey, targetRoot!, r, smr);
                         smr.updateWhenOffscreen = true;
                     }
 
@@ -1087,7 +1079,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                         var sk = r.TryCast<SkinnedMeshRenderer>();
                         var origOff = sk != null && sk.updateWhenOffscreen;
                         if (sk != null) sk.updateWhenOffscreen = true;
-                        chamBackups[rId] = new ChamBackup(idKey, avatar!, r, orig, sk, origOff);
+                        chamBackups[rId] = new ChamBackup(idKey, targetRoot!, r, orig, sk, origOff);
                     }
 
                     if (!matCache.TryGetValue(current.Length, out var swapped))
@@ -1124,14 +1116,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         }
     }
 
-    private void BackupRenderer(byte smallId, Component avatar, Renderer r, SkinnedMeshRenderer smr)
+    private void BackupRenderer(byte smallId, Component avatar, Renderer r, SkinnedMeshRenderer? smr)
     {
         var current = r.sharedMaterials;
         if (current == null || current.Length == 0) return;
         var orig = new Material[current.Length];
         for (var m = 0; m < current.Length; m++)
             orig[m] = current[m];
-        chamBackups[r.GetInstanceID()] = new ChamBackup(smallId, avatar, r, orig, smr, smr.updateWhenOffscreen);
+        chamBackups[r.GetInstanceID()] = new ChamBackup(smallId, avatar, r, orig, smr, smr != null && smr.updateWhenOffscreen);
     }
 
     private static Renderer[] CollectAvatarRenderers(Component root)
@@ -1467,7 +1459,10 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     private static bool IsTrueOverlayShader(string? shaderName) =>
         !string.IsNullOrEmpty(shaderName)
-        && (string.Equals(shaderName, "Hidden/Internal-Colored", StringComparison.OrdinalIgnoreCase)
+        && (shaderName.Contains("Universal Render Pipeline", StringComparison.OrdinalIgnoreCase)
+            || shaderName.Contains("Sprites", StringComparison.OrdinalIgnoreCase)
+            || shaderName.Contains("Unlit", StringComparison.OrdinalIgnoreCase)
+            || shaderName.Contains("UI", StringComparison.OrdinalIgnoreCase)
             || shaderName.Contains("Text", StringComparison.OrdinalIgnoreCase));
 
     private void ApplyThemeColors(Color color)
@@ -1484,13 +1479,21 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         mat.renderQueue = queue;
         try
         {
-            if (whiteTex != null && (mat.HasProperty("_MainTex") || shader.name.Contains("Text", StringComparison.OrdinalIgnoreCase)))
+            if (whiteTex != null)
+            {
+                if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", whiteTex);
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", whiteTex);
                 mat.mainTexture = whiteTex;
+            }
             if (mat.HasProperty("_ZTest")) mat.SetInt("_ZTest", (int)CompareFunction.Always);
             if (mat.HasProperty("_ZWrite")) mat.SetInt("_ZWrite", 0);
             if (mat.HasProperty("_Cull")) mat.SetInt("_Cull", (int)CullMode.Off);
             if (mat.HasProperty("_SrcBlend")) mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
             if (mat.HasProperty("_DstBlend")) mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
+
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+            if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         }
         catch { }
         SetMatColor(mat, color);
@@ -1500,8 +1503,12 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private static void SetMatColor(Material? mat, Color color)
     {
         if (mat == null) return;
-        if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
-        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+        try
+        {
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+        }
+        catch { }
     }
 
     private Texture2D BuildWhiteTexture()
@@ -1528,23 +1535,27 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     private static (Shader? Shader, string Kind) ResolveOverlayShader()
     {
-        var internalColored = FindShader("Hidden/Internal-Colored");
-        if (internalColored != null)
-            return (internalColored, "Internal-Colored");
-
-        var textDirect = FindShader("GUI/Text Shader");
-        if (textDirect != null)
-            return (textDirect, "GUI/Text-Direct");
-
-        var uiDefault = FindShader("UI/Default");
-        if (uiDefault != null)
-            return (uiDefault, "UI/Default");
+        var urpUnlit = FindShader("Universal Render Pipeline/Unlit");
+        if (urpUnlit != null)
+            return (urpUnlit, "URP-Unlit");
 
         var sprites = FindShader("Sprites/Default");
         if (sprites != null)
             return (sprites, "Sprites/Default");
 
-        var fallback = FindAnyShader("Universal Render Pipeline/Unlit", "Unlit/Color");
+        var unlitColor = FindShader("Unlit/Color");
+        if (unlitColor != null)
+            return (unlitColor, "Unlit/Color");
+
+        var uiDefault = FindShader("UI/Default");
+        if (uiDefault != null)
+            return (uiDefault, "UI/Default");
+
+        var textDirect = FindShader("GUI/Text Shader");
+        if (textDirect != null)
+            return (textDirect, "GUI/Text-Direct");
+
+        var fallback = FindAnyShader("Universal Render Pipeline/Unlit", "Sprites/Default", "Unlit/Color", "UI/Default");
         return (fallback, fallback != null ? "Fallback" : "None");
     }
 

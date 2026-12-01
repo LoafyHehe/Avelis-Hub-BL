@@ -375,11 +375,19 @@ internal sealed class FusionTools
 
             getRigManager = GameApi.Read<Component>(rigRefsType, "RigManager");
             var rigMgrType = GameApi.MemberType(rigRefsType, "RigManager") ?? GameApi.Marrow("RigManager");
-            getRigAvatar = GameApi.Read<Component>(rigMgrType, "avatar");
-            var rigAvatarType = GameApi.MemberType(rigMgrType, "avatar") ?? GameApi.Marrow("SLZ.VRMK.Avatar");
+            getRigAvatar = GameApi.Read<Component>(rigMgrType, "avatar")
+                ?? GameApi.Read<Component>(rigMgrType, "Avatar")
+                ?? GameApi.Read<Component>(rigMgrType, "_avatar");
+            var rigAvatarType = GameApi.MemberType(rigMgrType, "avatar")
+                ?? GameApi.MemberType(rigMgrType, "Avatar")
+                ?? GameApi.Find("Il2CppSLZ.VRMK.Avatar")
+                ?? GameApi.Find("SLZ.VRMK.Avatar")
+                ?? GameApi.Marrow("Avatar");
             var avLookup = rigAvatarType != null ? GameApi.ComponentLookup(rigAvatarType, parents: false, includeInactive: false) : null;
             avatarLookup = avLookup != null ? go => avLookup(go) as Component : null;
-            getAvatarHeight = GameApi.Read<float>(rigAvatarType, "height");
+            getAvatarHeight = GameApi.Read<float>(rigAvatarType, "height")
+                ?? GameApi.Read<float>(rigAvatarType, "Height")
+                ?? GameApi.Read<float>(rigAvatarType, "_height");
             getRigPhysics = GameApi.Read<object>(rigMgrType, "physicsRig");
             var physType = GameApi.MemberType(rigMgrType, "physicsRig") ?? GameApi.Marrow("PhysicsRig");
             getPhysTorso = GameApi.Read<object>(physType, "torso");
@@ -3219,6 +3227,24 @@ internal sealed class FusionTools
                         av = getRigAvatar?.Invoke(snap.RigManager);
                         if (!GameApi.Alive(av) && avatarLookup != null)
                             av = avatarLookup(snap.RigManager.gameObject);
+                        if (!GameApi.Alive(av))
+                        {
+                            var comps = snap.RigManager.GetComponentsInChildren<Component>(false);
+                            if (comps != null)
+                            {
+                                for (var c = 0; c < comps.Count; c++)
+                                {
+                                    var comp = comps[c];
+                                    if (!GameApi.Alive(comp)) continue;
+                                    var tName = comp.GetIl2CppType()?.Name ?? comp.GetType().Name;
+                                    if (tName.Contains("Avatar", StringComparison.OrdinalIgnoreCase) && !tName.Contains("LocalAvatar", StringComparison.OrdinalIgnoreCase))
+                                    {
+                                        av = comp;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
                     }
                     catch { av = null; }
                 }
@@ -3325,9 +3351,11 @@ internal sealed class FusionTools
         var avatarAlive = GameApi.Alive(snap.Avatar) && snap.Avatar!.gameObject.activeInHierarchy;
         if (avatarAlive)
         {
-            ScanSkinnedBones(snap.Bones, snap.Avatar!);
-            if (!GameApi.Alive(snap.Bones[0]) || !GameApi.Alive(snap.Bones[2]) || !GameApi.Alive(snap.Bones[11]) || !GameApi.Alive(snap.Bones[14]))
-                ScanBoneTransforms(snap.Bones, snap.Avatar!);
+            ScanBoneTransforms(snap.Bones, snap.Avatar!);
+        }
+        else if (GameApi.Alive(snap.RigManager) && snap.RigManager!.gameObject.activeInHierarchy)
+        {
+            ScanBoneTransforms(snap.Bones, snap.RigManager!);
         }
 
         AssignPhysicsPelvisFallback(snap);
@@ -3366,32 +3394,6 @@ internal sealed class FusionTools
             snap.Bones[7] = lh.transform;
         if (!GameApi.Alive(snap.Bones[10]) && getRigRightHand?.Invoke(refs) is Component rh && GameApi.Alive(rh))
             snap.Bones[10] = rh.transform;
-    }
-
-    private static void ScanSkinnedBones(Transform?[] bones, Component rootComponent)
-    {
-        try
-        {
-            var renderers = rootComponent.GetComponentsInChildren<SkinnedMeshRenderer>(false);
-            if (renderers == null) return;
-            for (var rIdx = 0; rIdx < renderers.Count; rIdx++)
-            {
-                var smr = renderers[rIdx];
-                if (!GameApi.Alive(smr)) continue;
-                var smrBones = smr!.bones;
-                if (smrBones == null) continue;
-                var limit = Math.Min(smrBones.Length, 256);
-                for (var bIdx = 0; bIdx < limit; bIdx++)
-                {
-                    var t = smrBones[bIdx];
-                    if (!GameApi.Alive(t)) continue;
-                    var slot = EspMath.MatchBoneSlot(t!.name);
-                    if (slot >= 0 && !GameApi.Alive(bones[slot]))
-                        bones[slot] = t;
-                }
-            }
-        }
-        catch { }
     }
 
     private static void ScanBoneTransforms(Transform?[] bones, Component rootComponent)
