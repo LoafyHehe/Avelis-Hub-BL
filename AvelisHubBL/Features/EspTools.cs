@@ -83,8 +83,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         internal readonly MeshRenderer[] AccentLines = new MeshRenderer[8];
         internal MeshRenderer HpBg = null!;
         internal MeshRenderer HpFill = null!;
+        // Modern card stack (photons-style pills + script-style text):
+        //   name  -> glass pill with accent text, above the box
+        //   tool  -> glass pill with amber text, below the box
+        //   dist  -> bare "[123m]" muted text under the tool pill
+        //   dot   -> thin accent ring around the head bone
+        internal MeshRenderer NamePill = null!;
         internal TextMesh NameText = null!;
-        internal TextMesh InfoText = null!;
+        internal MeshRenderer ToolPill = null!;
+        internal TextMesh ToolText = null!;
+        internal TextMesh DistText = null!;
+        internal MeshRenderer HeadDot = null!;
         internal LineRenderer? Tracer;
 
         // Change-gating caches: text/size/material writes only fire when these drift.
@@ -95,32 +104,43 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         internal int LastMeters = -1;
         internal int LastHpBucket = -1;
         internal int LastNameSize = int.MinValue;
-        internal int LastInfoSize = int.MinValue;
+        internal int LastToolSize = int.MinValue;
+        internal int LastDistSize = int.MinValue;
         internal int LastTracerWidth = int.MinValue;
+        internal int LastPillW, LastPillH;
+        internal int LastToolPillW, LastToolPillH;
         internal Material? LastHpMat;
     }
 
     private sealed class WorldTagSlot
     {
         internal GameObject Root = null!;
+        internal MeshRenderer Pill = null!;
         internal TextMesh Label = null!;
         internal Component? Source;
         internal string LastName = "";
         internal int LastMeters = -1;
         internal int LastSize = int.MinValue;
+        internal int LastPillW, LastPillH;
     }
 
+    // Palette from the reference material: photons.solutions design tokens
+    // (red #f24a3e, green #4fbf73, amber #e6ad4f, text #f5f4f2/#bdbab5, glass
+    // surfaces #0b0b0a) plus the Roblox ESP script's conventions (white corner
+    // brackets, amber tool line, grey "[123m]" distance, head dot, fade).
     private static readonly Color[] ThemeColors =
     {
-        new(.18f, .86f, 1.00f, .96f), // Cyan
-        new(.24f, .54f, 1.00f, .96f), // Sapphire
-        new(.98f, .24f, .32f, .96f), // Crimson
-        new(.20f, .92f, .52f, .96f), // Emerald
-        new(.98f, .76f, .20f, .96f), // Amber
+        new(.949f, .290f, .243f, .96f), // Crimson  #f24a3e
+        new(.310f, .749f, .451f, .96f), // Emerald  #4fbf73
+        new(.902f, .678f, .310f, .96f), // Amber    #e6ad4f
+        new(.471f, .784f, .933f, .96f), // Azure    #78c8ee
+        new(.843f, .651f, 1.00f, .96f), // Violet   #d7a6ff
     };
 
-    private static readonly Color HostGold = new(1.00f, .80f, .22f, .98f);
-    private static readonly Color SubInfoColor = new(.84f, .88f, .95f, .96f);
+    private static readonly Color HostGold = new(.910f, .769f, .486f, .98f);   // #e8c47c
+    private static readonly Color TextWhite = new(.961f, .957f, .949f, 1f);   // #f5f4f2
+    private static readonly Color TextMuted = new(.741f, .729f, .710f, .96f); // #bdbab5
+    private static readonly Color ToolAmber = new(1.00f, .784f, .353f, .96f); // script tool line (255,200,90)
 
     private readonly List<FusionTools.EspPlayerSnapshot> snapshots = new(MaxSlots);
     private readonly List<Object> assets = new();
@@ -131,9 +151,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private readonly EspSlot[] slots = new EspSlot[MaxSlots];
 
     private GameObject? poolRoot;
-    private Mesh? unitQuad;
+    private Mesh? unitQuad, unitRing;
     private Shader? quadShader, textShader;
-    private Material? fillMat, shadowMat, accentMat, hostAccentMat, hpBgMat, hpGreenMat, hpYellowMat, hpRedMat;
+    private Material? fillMat, shadowMat, accentMat, hostAccentMat, pillGlassMat, hpBgMat, hpGreenMat, hpYellowMat, hpRedMat;
     private Material? chamPlayerMat, chamHostMat;
     private ChamMode chamMode = ChamMode.None;
     private bool built, initFailed, anyVisible, chamsApplied, chamsDisabled, loggedFirstActive;
@@ -183,9 +203,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             UpdateStatsOverlay(head!);
             UpdateAlertBanner(head!);
             UpdateWaypointBeacons(allowed, head!);
-            if (settings.EspNpcs.On) UpdateWorldTags(npcSlots, activeNpcs, head!.position, ScanNpcs, 1.35f, new Color(1f, .45f, .35f, .95f), .014f, .040f, .0025f);
+            if (settings.EspNpcs.On) UpdateWorldTags(npcSlots, activeNpcs, head!.position, ScanNpcs, 1.35f, new Color(1f, .541f, .502f, .95f), .014f, .040f, .0025f);
             else HideWorldTags(npcSlots);
-            if (settings.EspWeapons.On) UpdateWorldTags(weaponSlots, activeWeapons, head!.position, ScanWeapons, .22f, new Color(.45f, .85f, 1f, .92f), .012f, .036f, .0022f);
+            if (settings.EspWeapons.On) UpdateWorldTags(weaponSlots, activeWeapons, head!.position, ScanWeapons, .22f, new Color(.612f, .765f, 1f, .92f), .012f, .036f, .0022f);
             else HideWorldTags(weaponSlots);
         }
         else
@@ -272,6 +292,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                     slot.Root.SetActive(false);
                 if (slot.SkeletonRoot.activeSelf)
                     slot.SkeletonRoot.SetActive(false);
+                if (slot.HeadDot.gameObject.activeSelf)
+                    slot.HeadDot.gameObject.SetActive(false);
             }
             anyVisible = used > 0;
 
@@ -390,11 +412,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         var charSize = Mathf.Clamp(dist * .0026f, .0065f, .072f);
         var textPad = Mathf.Clamp(dist * .014f, .04f, .35f);
 
-        if (slot.NameText.gameObject.activeSelf != showNames)
-            slot.NameText.gameObject.SetActive(showNames);
+        // ---- Name: glass pill + accent text (photons badge style) ----
+        if (slot.NamePill.gameObject.activeSelf != showNames) slot.NamePill.gameObject.SetActive(showNames);
+        if (slot.NameText.gameObject.activeSelf != showNames) slot.NameText.gameObject.SetActive(showNames);
         if (showNames)
         {
-            slot.NameText.transform.localPosition = new Vector3(0f, halfH + textPad, -.004f);
+            var pillH = charSize * 2.1f;
+            var pillY = halfH + textPad + pillH * .5f;
+            slot.NameText.transform.localPosition = new Vector3(0f, pillY, -.004f);
             var snapSize = Mathf.RoundToInt(charSize * 1000f);
             if (snapSize != slot.LastNameSize)
             {
@@ -407,30 +432,92 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slot.LastName = safeName;
                 slot.LastIsHost = snap.IsHost;
                 slot.NameText.text = snap.IsHost ? $"[HOST] {safeName}" : safeName;
-                slot.NameText.color = snap.IsHost ? HostGold : Color.white;
+                slot.NameText.color = snap.IsHost ? HostGold : TextWhite;
+            }
+            // Pill hugs the text: width tracks name length, change-gated.
+            var nameLen = safeName.Length + (snap.IsHost ? 7 : 0);
+            var pillW = Mathf.Clamp(charSize * (0.62f * nameLen + 1.6f), charSize * 3f, charSize * 24f);
+            var pw = Mathf.RoundToInt(pillW * 500f);
+            var ph = Mathf.RoundToInt(pillH * 500f);
+            if (pw != slot.LastPillW || ph != slot.LastPillH)
+            {
+                slot.LastPillW = pw;
+                slot.LastPillH = ph;
+                slot.NamePill.transform.localPosition = new Vector3(0f, pillY, .002f);
+                slot.NamePill.transform.localScale = new Vector3(pw * .002f, ph * .002f, 1f);
             }
         }
 
-        if (slot.InfoText.gameObject.activeSelf != showToolsDist)
-            slot.InfoText.gameObject.SetActive(showToolsDist);
+        // ---- Tool + distance: stacked below the box (script layout) ----
+        var showTool = showToolsDist && !string.IsNullOrEmpty(snap.HeldTool);
+        if (slot.ToolPill.gameObject.activeSelf != showTool) slot.ToolPill.gameObject.SetActive(showTool);
+        if (slot.ToolText.gameObject.activeSelf != showTool) slot.ToolText.gameObject.SetActive(showTool);
+        if (showTool)
+        {
+            var toolPillH = charSize * 1.75f;
+            var toolPillY = -halfH - textPad - toolPillH * .5f;
+            slot.ToolText.transform.localPosition = new Vector3(0f, toolPillY, -.004f);
+            var toolSize = Mathf.RoundToInt(charSize * 840f);
+            if (toolSize != slot.LastToolSize)
+            {
+                slot.LastToolSize = toolSize;
+                slot.ToolText.characterSize = toolSize * .001f;
+            }
+            var tool = snap.HeldTool ?? "";
+            if (slot.LastSmallId != snap.SmallId || slot.LastTool != tool)
+            {
+                slot.LastTool = tool;
+                slot.ToolText.text = tool;
+                slot.ToolText.color = ToolAmber;
+            }
+            var toolW = Mathf.Clamp(charSize * (0.58f * tool.Length + 1.4f), charSize * 2.5f, charSize * 20f);
+            var tw = Mathf.RoundToInt(toolW * 500f);
+            var th = Mathf.RoundToInt(toolPillH * 500f);
+            if (tw != slot.LastToolPillW || th != slot.LastToolPillH)
+            {
+                slot.LastToolPillW = tw;
+                slot.LastToolPillH = th;
+                slot.ToolPill.transform.localPosition = new Vector3(0f, toolPillY, .002f);
+                slot.ToolPill.transform.localScale = new Vector3(tw * .002f, th * .002f, 1f);
+            }
+        }
+
+        if (slot.DistText.gameObject.activeSelf != showToolsDist)
+            slot.DistText.gameObject.SetActive(showToolsDist);
         if (showToolsDist)
         {
-            slot.InfoText.transform.localPosition = new Vector3(0f, -halfH - textPad, -.004f);
-            var infoSize = Mathf.RoundToInt(charSize * 840f);
-            if (infoSize != slot.LastInfoSize)
+            var distY = -halfH - textPad - (showTool ? charSize * 3.0f : charSize * .9f);
+            slot.DistText.transform.localPosition = new Vector3(0f, distY, -.004f);
+            var distSize = Mathf.RoundToInt(charSize * 800f);
+            if (distSize != slot.LastDistSize)
             {
-                slot.LastInfoSize = infoSize;
-                slot.InfoText.characterSize = infoSize * .001f;
+                slot.LastDistSize = distSize;
+                slot.DistText.characterSize = distSize * .001f;
             }
             var meters = Mathf.RoundToInt(dist);
-            var tool = snap.HeldTool ?? "";
-            if (slot.LastSmallId != snap.SmallId || slot.LastMeters != meters || slot.LastTool != tool)
+            if (slot.LastSmallId != snap.SmallId || slot.LastMeters != meters)
             {
                 slot.LastMeters = meters;
-                slot.LastTool = tool;
-                slot.InfoText.text = string.IsNullOrEmpty(tool) ? $"{meters}m" : $"{tool} · {meters}m";
-                slot.InfoText.color = string.IsNullOrEmpty(tool) ? SubInfoColor : ThemeColors[themeIdx];
+                // "[123m]" muted grey — the script's distance convention.
+                slot.DistText.text = $"[{meters}m]";
+                slot.DistText.color = TextMuted;
             }
+        }
+
+        // ---- Head dot: thin accent ring on the head bone (script's _HeadDotOn) ----
+        if (slot.HeadDot.gameObject.activeSelf != showSkeleton)
+            slot.HeadDot.gameObject.SetActive(showSkeleton);
+        if (showSkeleton)
+        {
+            var headBone = snap.Bones != null && snap.Bones.Length > 4 ? snap.Bones[4] : null;
+            if (GameApi.Alive(headBone))
+            {
+                var dotR = Mathf.Clamp(dist * .0048f, .010f, .09f);
+                slot.HeadDot.transform.SetPositionAndRotation(headBone!.position, rot);
+                slot.HeadDot.transform.localScale = new Vector3(dotR, dotR, 1f);
+            }
+            else if (slot.HeadDot.gameObject.activeSelf)
+                slot.HeadDot.gameObject.SetActive(false);
         }
 
         UpdateSkeleton(slot, snap, camPos, dist, showSkeleton);
@@ -601,8 +688,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             return;
         }
 
-        chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, 1f), 1987);
-        chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, 1f), 1987);
+        // 55% fill alpha — same value as the reference script's _ChamsFillT.
+        chamPlayerMat = MakeMat(chamShader, new Color(ThemeColors[0].r, ThemeColors[0].g, ThemeColors[0].b, .55f), 1987);
+        chamHostMat = MakeMat(chamShader, new Color(HostGold.r, HostGold.g, HostGold.b, .55f), 1987);
         foreach (var m in new[] { chamPlayerMat, chamHostMat })
         {
             m.SetInt("_ZTest", 8);   // Always — pass the depth test even behind walls
@@ -736,6 +824,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slot.SkeletonRoot.SetActive(false);
             if (slot.Tracer != null && slot.Tracer.enabled)
                 slot.Tracer.enabled = false;
+            // Head dot lives under poolRoot, not the slot root — hide it too.
+            if (slot.HeadDot != null && slot.HeadDot.gameObject.activeSelf)
+                slot.HeadDot.gameObject.SetActive(false);
         }
     }
 
@@ -807,6 +898,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slot.Label.text = $"{name} [{meters}m]";
                 slot.Label.color = color;
             }
+
+            // Glass pill behind the tag text, hugging its width (quantized).
+            var pillW = Mathf.Clamp(size * (.55f * (name.Length + 6) + 1.2f), size * 3.5f, size * 26f);
+            var pw = Mathf.RoundToInt(pillW * 500f);
+            var ph = Mathf.RoundToInt(size * 2900f);
+            if (pw != slot.LastPillW || ph != slot.LastPillH)
+            {
+                slot.LastPillW = pw;
+                slot.LastPillH = ph;
+                slot.Pill.transform.localScale = new Vector3(pw * .002f, ph * .002f, 1f);
+            }
             used++;
         }
         for (var i = used; i < slotList.Count; i++)
@@ -826,6 +928,13 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             var root = new GameObject(list == npcSlots ? $"Avelis_NpcTag_{list.Count}" : $"Avelis_WpnTag_{list.Count}");
             root.transform.SetParent(worldTagsRoot.transform, false);
             root.SetActive(false);
+            // Pill quad behind the label (photons badge look).
+            var pillMat = pillGlassMat;
+            if (pillMat == null && quadShader != null)
+                pillMat = MakeMat(quadShader, new Color(.043f, .043f, .041f, .62f), 3001);
+            MeshRenderer? pill = null;
+            if (pillMat != null && unitQuad != null)
+                pill = MakeQuad(root.transform, "Pill", pillMat, unitQuad, .002f);
             var textMesh = root.AddComponent<TextMesh>();
             textMesh.alignment = TextAlignment.Center;
             textMesh.anchor = TextAnchor.MiddleCenter;
@@ -839,7 +948,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                     assets.Add(mr.sharedMaterial);
                 }
             }
-            list.Add(new WorldTagSlot { Root = root, Label = textMesh });
+            list.Add(new WorldTagSlot { Root = root, Pill = pill!, Label = textMesh });
         }
         return list[index];
     }
@@ -995,7 +1104,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 slot.LastText = text;
                 slot.LastIsSelf = isSelf;
                 slot.Label.text = text;
-                slot.Label.color = isSelf ? new Color(.45f, 1.0f, .72f, .98f) : new Color(.45f, .92f, 1.0f, .98f);
+                slot.Label.color = isSelf ? new Color(.310f, .749f, .451f, .98f) : new Color(.949f, .290f, .243f, .98f);
             }
             var labelSize = Mathf.RoundToInt(Mathf.Clamp(dist * .0025f, .007f, .068f) * 1000f);
             if (labelSize != slot.LastLabelSize)
@@ -1029,8 +1138,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             Object.DontDestroyOnLoad(waypointRoot);
             assets.Add(waypointRoot);
 
-            wpRemoteMat = MakeMat(quadShader!, new Color(.20f, .88f, 1.00f, .52f), 2980);
-            wpSelfMat = MakeMat(quadShader!, new Color(.24f, .96f, .58f, .52f), 2980);
+            wpRemoteMat = MakeMat(quadShader!, new Color(.949f, .290f, .243f, .52f), 2980); // #f24a3e
+            wpSelfMat = MakeMat(quadShader!, new Color(.310f, .749f, .451f, .52f), 2980);  // #4fbf73
 
             for (var i = 0; i < MaxWaypoints; i++)
             {
@@ -1120,8 +1229,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             var themeIdx = Math.Clamp((int)MathF.Round(settings.EspTheme.Value), 0, ThemeColors.Length - 1);
             var accent = ThemeColors[themeIdx];
 
-            statsGlowMat = MakeMat(quadShader!, new Color(.008f, .012f, .022f, .30f), 2988);
-            statsGlassMat = MakeMat(quadShader!, new Color(.024f, .030f, .042f, .55f), 2990);
+            // photons glass: warm-black surfaces, hairline accent border.
+            statsGlowMat = MakeMat(quadShader!, new Color(.031f, .031f, .029f, .34f), 2988);
+            statsGlassMat = MakeMat(quadShader!, new Color(.067f, .067f, .063f, .58f), 2990);
             statsBorderMat = MakeMat(quadShader!, new Color(accent.r, accent.g, accent.b, .42f), 2992);
 
             statsRoot = new GameObject("Avelis_StatsOverlay");
@@ -1136,7 +1246,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             statsText = MakeText(statsRoot.transform, "Value", TextAnchor.MiddleCenter, .001f);
             statsText.fontSize = 34;
             statsText.characterSize = .0032f;
-            statsText.color = new Color(.88f, .92f, .99f, .97f);
+            statsText.color = new Color(.961f, .957f, .949f, .97f); // #f5f4f2
             statsTextMr = statsText.gameObject.GetComponent<MeshRenderer>();
         }
         catch (Exception ex)
@@ -1189,9 +1299,10 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
                 return;
             }
 
-            alertGlowMat = MakeMat(quadShader!, new Color(.22f, .02f, .03f, .34f), 2993);
-            alertGlassMat = MakeMat(quadShader!, new Color(.050f, .022f, .028f, .72f), 2995);
-            alertBorderMat = MakeMat(quadShader!, new Color(.98f, .30f, .24f, .86f), 2997);
+            // Threat banner keeps the red family from the site: #e5372c washes.
+            alertGlowMat = MakeMat(quadShader!, new Color(.898f, .216f, .173f, .16f), 2993);   // #e5372c wash
+            alertGlassMat = MakeMat(quadShader!, new Color(.067f, .027f, .024f, .78f), 2995);
+            alertBorderMat = MakeMat(quadShader!, new Color(.949f, .290f, .243f, .88f), 2997); // #f24a3e
 
             alertRoot = new GameObject("Avelis_ThreatBanner");
             Object.DontDestroyOnLoad(alertRoot);
@@ -1283,14 +1394,18 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             Object.DontDestroyOnLoad(poolRoot);
 
             unitQuad = CreateUnitQuad();
-            fillMat = MakeMat(quadShader, new Color(.015f, .020f, .032f, .22f), 3000);
-            shadowMat = MakeMat(quadShader, new Color(.01f, .01f, .015f, .92f), 3002);
+            unitRing = CreateUnitRing(48);
+
+            // photons.solutions surfaces: #0b0b0a glass, hairline edges.
+            fillMat = MakeMat(quadShader, new Color(.043f, .043f, .039f, .14f), 3000);
+            shadowMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 3002);
             accentMat = MakeMat(quadShader, ThemeColors[0], 3004);
             hostAccentMat = MakeMat(quadShader, HostGold, 3005);
-            hpBgMat = MakeMat(quadShader, new Color(.015f, .018f, .025f, .92f), 3002);
-            hpGreenMat = MakeMat(quadShader, new Color(.18f, .90f, .44f, .96f), 3004);
-            hpYellowMat = MakeMat(quadShader, new Color(.96f, .78f, .20f, .96f), 3004);
-            hpRedMat = MakeMat(quadShader, new Color(.96f, .24f, .28f, .96f), 3004);
+            pillGlassMat = MakeMat(quadShader, new Color(.043f, .043f, .041f, .62f), 3001);
+            hpBgMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 3002);
+            hpGreenMat = MakeMat(quadShader, new Color(.310f, .749f, .451f, .96f), 3004); // #4fbf73
+            hpYellowMat = MakeMat(quadShader, new Color(.902f, .678f, .310f, .96f), 3004); // #e6ad4f
+            hpRedMat = MakeMat(quadShader, new Color(.949f, .290f, .243f, .96f), 3004);   // #f24a3e
 
             BuildChamMaterials();
 
@@ -1337,19 +1452,29 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         }
         slot.HpBg = MakeQuad(slot.Tr, "HpBg", hpBgMat!);
         slot.HpFill = MakeQuad(slot.Tr, "HpFill", hpGreenMat!);
-        slot.NameText = MakeText(slot.Tr, "Name", TextAnchor.LowerCenter, -.004f);
-        slot.InfoText = MakeText(slot.Tr, "Info", TextAnchor.UpperCenter, -.004f);
+        // Card stack: glass pills behind text, ring on the head bone.
+        slot.NamePill = MakeQuad(slot.Tr, "NamePill", pillGlassMat!, .002f);
+        slot.NameText = MakeText(slot.Tr, "Name", TextAnchor.MiddleCenter, -.004f);
+        slot.ToolPill = MakeQuad(slot.Tr, "ToolPill", pillGlassMat!, .002f);
+        slot.ToolText = MakeText(slot.Tr, "Tool", TextAnchor.MiddleCenter, -.004f);
+        slot.DistText = MakeText(slot.Tr, "Dist", TextAnchor.UpperCenter, -.004f);
+        slot.HeadDot = MakeQuad(poolRoot!.transform, "HeadDot", accentMat!, unitRing!, 0f);
         return slot;
     }
 
     private MeshRenderer MakeQuad(Transform parent, string name, Material mat, float z = 0f)
+    {
+        return MakeQuad(parent, name, mat, unitQuad!, z);
+    }
+
+    private MeshRenderer MakeQuad(Transform parent, string name, Material mat, Mesh mesh, float z = 0f)
     {
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
         go.transform.localPosition = new Vector3(0f, 0f, z);
         var mf = go.AddComponent<MeshFilter>();
         var mr = go.AddComponent<MeshRenderer>();
-        mf.sharedMesh = unitQuad;
+        mf.sharedMesh = mesh;
         mr.sharedMaterial = mat;
         mr.shadowCastingMode = ShadowCastingMode.Off;
         mr.receiveShadows = false;
@@ -1389,6 +1514,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         SetMatColor(accentMat, color);
         SetMatColor(chamPlayerMat, new Color(color.r, color.g, color.b, 1f));
         SetMatColor(statsBorderMat, new Color(color.r, color.g, color.b, .42f));
+        // Head dot rings share accentMat, so the theme flows through them too.
     }
 
     private Material MakeMat(Shader shader, Color color, int queue)
@@ -1434,6 +1560,38 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         return mesh;
     }
 
+    // Thin ring (annulus) for the head dot — inner/outer radius encoded in UV.x
+    // so any stroke thickness renders with a single scaled quad.
+    private Mesh CreateUnitRing(int segments)
+    {
+        var verts = new List<Vector3>(segments * 2);
+        var uvs = new List<Vector2>(segments * 2);
+        var tris = new List<int>(segments * 6);
+        for (var i = 0; i <= segments; i++)
+        {
+            var a = i / (float)segments * Mathf.PI * 2f;
+            var c = Mathf.Cos(a);
+            var s = Mathf.Sin(a);
+            verts.Add(new Vector3(c * .88f, s * .88f, 0f)); // inner edge
+            verts.Add(new Vector3(c, s, 0f));               // outer edge
+            uvs.Add(new Vector2(0f, 0f));
+            uvs.Add(new Vector2(1f, 0f));
+            if (i < segments)
+            {
+                var b = i * 2;
+                tris.Add(b); tris.Add(b + 2); tris.Add(b + 1);
+                tris.Add(b + 1); tris.Add(b + 2); tris.Add(b + 3);
+            }
+        }
+        var mesh = new Mesh();
+        assets.Add(mesh);
+        mesh.vertices = new Il2CppStructArray<Vector3>(verts.ToArray());
+        mesh.uv = new Il2CppStructArray<Vector2>(uvs.ToArray());
+        mesh.triangles = new Il2CppStructArray<int>(tris.ToArray());
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
     public void Dispose()
     {
         RestoreAllChams();
@@ -1449,6 +1607,8 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         snapshots.Clear();
         waypointBuffer.Clear();
         built = false;
+        unitRing = null;
+        pillGlassMat = null;
         waypointsBuilt = false;
         waypointsInitFailed = false;
         waypointRoot = null;
