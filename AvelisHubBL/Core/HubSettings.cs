@@ -33,7 +33,7 @@ internal sealed class HubSettings
 
     internal Setting ProtectionMode = null!, HudThreatAlerts = null!, ClientSpawnLimit = null!, AntiTeleportShield = null!, AntiBlindShield = null!,
         AntiForcedRagdollShield = null!, AutoLeaveOnCrash = null!, HostSpawnQuota = null!, HostAutoCleanSpam = null!, HostAutoKickOffenders = null!,
-        WaypointSyncEnabled = null!, ShowSquadWaypoints = null!, AutoGenerateBits = null!;
+        WaypointSyncEnabled = null!, ShowSquadWaypoints = null!;
 
     internal string ThemeName => LightTheme.On ? "light" : "dark";
 
@@ -119,7 +119,6 @@ internal sealed class HubSettings
         HostAutoCleanSpam = PreferenceToggle("HostAutoCleanSpam", 1f);
         WaypointSyncEnabled = PreferenceToggle("WaypointSyncEnabled", 0f);
         ShowSquadWaypoints = PreferenceToggle("ShowSquadWaypoints", 1f);
-        AutoGenerateBits = PreferenceToggle("AutoGenerateBits", 0f);
 
         ExplosiveBullets = Toggle("ExplosiveBullets");
         Hitmarkers = PreferenceToggle("Hitmarkers", 1f);

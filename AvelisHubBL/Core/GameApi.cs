@@ -90,7 +90,7 @@ internal static class GameApi
         return Expression.Lambda<Action<object>>(Expression.Block(call, Expression.Empty()), target).Compile();
     }
 
-    internal static Func<GameObject, object?>? ComponentLookup(Type? type, bool parents = false, bool includeInactive = false)
+    internal static Func<GameObject, object?>? ComponentLookup(Type? type, bool parents = false)
     {
         if (type == null || !typeof(Component).IsAssignableFrom(type))
             return null;
@@ -102,9 +102,8 @@ internal static class GameApi
         var wrap = Expression.Lambda<Func<IntPtr, object>>(Expression.Convert(Expression.New(ctor, pointer), typeof(object)), pointer).Compile();
         return target =>
         {
-            if (!Alive(target)) return null;
-            var component = parents ? target.GetComponentInParent(native, includeInactive) : target.GetComponentInChildren(native, includeInactive);
-            return !Alive(component) || component.Pointer == IntPtr.Zero ? null : wrap(component.Pointer);
+            var component = parents ? target.GetComponentInParent(native, false) : target.GetComponentInChildren(native, false);
+            return component == null ? null : wrap(component.Pointer);
         };
     }
 
@@ -137,12 +136,5 @@ internal static class GameApi
         }
     }
 
-    internal static bool Alive(object? value)
-    {
-        if (value == null) return false;
-        if (value is Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase il2cpp
-            && (il2cpp.WasCollected || il2cpp.Pointer == IntPtr.Zero))
-            return false;
-        return value is not UnityEngine.Object unity || unity != null;
-    }
+    internal static bool Alive(object? value) => value != null && (value is not UnityEngine.Object unity || unity != null);
 }

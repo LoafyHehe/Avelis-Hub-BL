@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
@@ -69,12 +68,8 @@ internal sealed class FusionDefense
     private readonly Dictionary<int, List<Collider>> isolatedPlayerColliders = new();
     private readonly object syncLock = new();
 
-    private static readonly long ClockStartTicks = Stopwatch.GetTimestamp();
-    private static float NowSeconds => (float)(Stopwatch.GetTimestamp() - ClockStartTicks) / Stopwatch.Frequency;
-
     private static FusionDefense? active;
 
-    private volatile int mainThreadId;
     private Assembly? patchedAssembly;
     private bool hooksAttempted;
     private int hooksInstalled;
@@ -126,12 +121,20 @@ internal sealed class FusionDefense
     private Type? typeRepTeleportData;
     private FieldInfo? fldTpPos;
 
-    private Func<object?, object>? readRigPelvisPose, readRigTrackedPoints, readEntityBodies;
-    private Func<object?, float>? readRigCrouch, readRigFeetOffset, readRigHealth, readRigMaxHealth;
-    private Func<object?, Vector3>? readTrackedPos, readBodyPos, readBodyVel, readBodyAngVel;
-    private Func<object?, Quaternion>? readTrackedRot, readBodyRot;
-    private Func<object?, object>? readNetPlayerId, readPropNetEntity, readEntityOwnerId;
-    private Func<object?, byte>? readPlayerIdSmallId;
+    private PropertyInfo? propRigPelvisPose;
+    private FieldInfo? fldRigPelvisPose;
+    private FieldInfo? fldRigTrackedPoints;
+    private FieldInfo? fldRigCrouch;
+    private FieldInfo? fldRigFeetOffset;
+    private FieldInfo? fldRigHealth;
+    private FieldInfo? fldRigMaxHealth;
+    private FieldInfo? fldTrackedPos;
+    private FieldInfo? fldTrackedRot;
+    private PropertyInfo? propEntityBodies;
+    private FieldInfo? fldBodyPos;
+    private FieldInfo? fldBodyRot;
+    private FieldInfo? fldBodyVel;
+    private FieldInfo? fldBodyAngVel;
 
     internal int HooksInstalledCount => hooksInstalled;
     internal int BlockedVectorsCount { get; private set; }
@@ -139,13 +142,11 @@ internal sealed class FusionDefense
     internal int BlockedShieldEffectsCount { get; private set; }
     internal string? ActiveAlertText { get; private set; }
     internal bool HasLocalWaypoint => activeLocalWaypointPos.HasValue;
-    internal bool HasAnyWaypoint { get { lock (syncLock) return remoteWaypoints.Count > 0 || activeLocalWaypointPos.HasValue; } }
 
     internal FusionDefense(HubSettings settings, FusionTools fusion)
     {
         this.settings = settings;
         this.fusion = fusion;
-        mainThreadId = Environment.CurrentManagedThreadId;
         active = this;
     }
 
@@ -262,19 +263,15 @@ internal sealed class FusionDefense
 
         var playerIdType = FindType(assembly, "LabFusion.Player.PlayerID");
         propPlayerIdSmallId = playerIdType?.GetProperty("SmallID", flags);
-        readPlayerIdSmallId = GameApi.Read<byte>(playerIdType, "SmallID");
 
         var entityType = FindType(assembly, "LabFusion.Entities.NetworkEntity");
         propEntityOwnerId = entityType?.GetProperty("OwnerID", flags);
-        readEntityOwnerId = GameApi.Read<object>(entityType, "OwnerID");
 
         var netPlayerType = FindType(assembly, "LabFusion.Entities.NetworkPlayer");
         propPlayerNetworkPlayerId = netPlayerType?.GetProperty("PlayerID", flags);
-        readNetPlayerId = GameApi.Read<object>(netPlayerType, "PlayerID");
 
         var netPropType = FindType(assembly, "LabFusion.Entities.NetworkProp");
         propPropNetworkEntity = netPropType?.GetProperty("NetworkEntity", flags);
-        readPropNetEntity = GameApi.Read<object>(netPropType, "NetworkEntity");
 
         typeSerializedSpawnData = FindType(assembly, "LabFusion.Marrow.Serialization.SerializedSpawnData");
         fldSpawnBarcode = typeSerializedSpawnData?.GetField("Barcode", flags);
@@ -320,26 +317,27 @@ internal sealed class FusionDefense
         var rigPoseType = FindType(assembly, "LabFusion.Entities.RigPose");
         if (rigPoseType != null)
         {
-            readRigPelvisPose = GameApi.Read<object>(rigPoseType, "PelvisPose");
-            readRigTrackedPoints = GameApi.Read<object>(rigPoseType, "TrackedPoints");
-            readRigCrouch = GameApi.Read<float>(rigPoseType, "CrouchTarget");
-            readRigFeetOffset = GameApi.Read<float>(rigPoseType, "FeetOffset");
-            readRigHealth = GameApi.Read<float>(rigPoseType, "Health");
-            readRigMaxHealth = GameApi.Read<float>(rigPoseType, "MaxHealth");
+            fldRigPelvisPose = rigPoseType.GetField("PelvisPose", flags);
+            propRigPelvisPose = rigPoseType.GetProperty("PelvisPose", flags);
+            fldRigTrackedPoints = rigPoseType.GetField("TrackedPoints", flags);
+            fldRigCrouch = rigPoseType.GetField("CrouchTarget", flags);
+            fldRigFeetOffset = rigPoseType.GetField("FeetOffset", flags);
+            fldRigHealth = rigPoseType.GetField("Health", flags);
+            fldRigMaxHealth = rigPoseType.GetField("MaxHealth", flags);
         }
 
         var localTransType = FindType(assembly, "LabFusion.Data.SerializedLocalTransform");
-        readTrackedPos = GameApi.Read<Vector3>(localTransType, "position");
-        readTrackedRot = GameApi.Read<Quaternion>(localTransType, "rotation");
+        fldTrackedPos = localTransType?.GetField("position", flags);
+        fldTrackedRot = localTransType?.GetField("rotation", flags);
 
         var entityPoseType = FindType(assembly, "LabFusion.Entities.EntityPose");
-        readEntityBodies = GameApi.Read<object>(entityPoseType, "Bodies");
+        propEntityBodies = entityPoseType?.GetProperty("Bodies", flags);
 
         var bodyPoseType = FindType(assembly, "LabFusion.Entities.BodyPose");
-        readBodyPos = GameApi.Read<Vector3>(bodyPoseType, "Position");
-        readBodyRot = GameApi.Read<Quaternion>(bodyPoseType, "Rotation");
-        readBodyVel = GameApi.Read<Vector3>(bodyPoseType, "Velocity");
-        readBodyAngVel = GameApi.Read<Vector3>(bodyPoseType, "AngularVelocity");
+        fldBodyPos = bodyPoseType?.GetField("Position", flags);
+        fldBodyRot = bodyPoseType?.GetField("Rotation", flags);
+        fldBodyVel = bodyPoseType?.GetField("Velocity", flags);
+        fldBodyAngVel = bodyPoseType?.GetField("AngularVelocity", flags);
     }
 
     private void TryPatch(HarmonyLib.Harmony harmony, Type? targetType, string methodName, Type?[]? argTypes,
@@ -652,7 +650,6 @@ internal sealed class FusionDefense
 
     internal void Update()
     {
-        mainThreadId = Environment.CurrentManagedThreadId;
         while (mainThreadQueue.TryDequeue(out var action))
         {
             try { action(); }
@@ -666,7 +663,7 @@ internal sealed class FusionDefense
             return;
         }
 
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
         if (now >= nextDecayAt)
         {
             nextDecayAt = now + 10f;
@@ -695,8 +692,7 @@ internal sealed class FusionDefense
 
     private void HandleClientSpawnFinished(byte ownerId, ushort entityId, string barcode, GameObject? go)
     {
-        var aliveGo = GameApi.Alive(go);
-        fusion.RecordHookedSpawn(ownerId, entityId, barcode, aliveGo ? go!.name : null);
+        fusion.RecordHookedSpawn(ownerId, entityId, barcode, go?.name);
 
         if (fusion.TryGetLocalSmallId(out var localId) && ownerId == localId)
             return;
@@ -715,10 +711,10 @@ internal sealed class FusionDefense
         }
 
         var isolated = IsPlayerLocallyIsolated(ownerId);
-        if (aliveGo && (isolated || burstExceeded))
+        if (go != null && (isolated || burstExceeded))
         {
             // Hide locally only — NetworkEntity remains registered so Fusion IDs never desync
-            HideSpawnedObjectLocally(go!);
+            HideSpawnedObjectLocally(go);
         }
 
         if (burstExceeded && fusion.IsLocalHost() && settings.HostAutoCleanSpam.On)
@@ -729,20 +725,19 @@ internal sealed class FusionDefense
 
     private static void HideSpawnedObjectLocally(GameObject go)
     {
-        if (!GameApi.Alive(go)) return;
         try
         {
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                if (GameApi.Alive(r)) r.enabled = false;
+                if (r != null) r.enabled = false;
             foreach (var c in go.GetComponentsInChildren<Collider>(true))
-                if (GameApi.Alive(c)) c.enabled = false;
+                if (c != null) c.enabled = false;
         }
         catch { }
     }
 
     private bool CheckAndRecordWindow(byte smallId, bool isHostRequest, int limit, out int countInWindow)
     {
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
         lock (syncLock)
         {
             var st = GetOrCreateStateLocked(smallId);
@@ -757,7 +752,7 @@ internal sealed class FusionDefense
 
     private void RecordRemoteDamageHit(byte senderId)
     {
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
         bool triggerBurst;
         lock (syncLock)
         {
@@ -776,7 +771,7 @@ internal sealed class FusionDefense
     internal void ObservePlayerScan(byte smallId, string name, string platformId, bool isHost, bool loading, bool ghosted, bool spoofed, float avatarHeight)
     {
         if (isHost) return;
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
 
         lock (syncLock)
         {
@@ -825,7 +820,7 @@ internal sealed class FusionDefense
 
     internal void RecordEvidence(byte smallId, ThreatTier tier, string category, string detail, int points)
     {
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
         PlayerThreatState? alertCandidate = null;
         var autoIsolate = false;
         var autoKick = false;
@@ -896,11 +891,8 @@ internal sealed class FusionDefense
     {
         if (!threats.TryGetValue(smallId, out var st))
         {
-            var fallbackName = $"Player {smallId}";
-            var name = Environment.CurrentManagedThreadId == mainThreadId
-                ? (fusion.ResolvePlayerName(smallId) ?? fallbackName)
-                : fallbackName;
-            st = new PlayerThreatState { SmallId = smallId, PlayerName = name, LastSoftDecayAt = NowSeconds };
+            var name = fusion.ResolvePlayerName(smallId) ?? $"Player {smallId}";
+            st = new PlayerThreatState { SmallId = smallId, PlayerName = name, LastSoftDecayAt = Time.unscaledTime };
             threats[smallId] = st;
         }
         return st;
@@ -976,13 +968,13 @@ internal sealed class FusionDefense
             {
                 fusion.SetLocalPlayerMuted(smallId, true);
                 var root = fusion.GetRemotePlayerRoot(smallId);
-                if (GameApi.Alive(root))
+                if (root != null)
                 {
                     var key = (int)smallId;
                     var disabledRenderers = new List<Renderer>();
-                    foreach (var r in root!.GetComponentsInChildren<Renderer>(true))
+                    foreach (var r in root.GetComponentsInChildren<Renderer>(true))
                     {
-                        if (GameApi.Alive(r) && r.enabled)
+                        if (r != null && r.enabled)
                         {
                             r.enabled = false;
                             disabledRenderers.Add(r);
@@ -993,7 +985,7 @@ internal sealed class FusionDefense
                     var disabledColliders = new List<Collider>();
                     foreach (var c in root.GetComponentsInChildren<Collider>(true))
                     {
-                        if (GameApi.Alive(c) && c.enabled)
+                        if (c != null && c.enabled)
                         {
                             c.enabled = false;
                             disabledColliders.Add(c);
@@ -1009,13 +1001,13 @@ internal sealed class FusionDefense
                 if (isolatedPlayerBehaviours.TryGetValue(key, out var renderers))
                 {
                     foreach (var r in renderers)
-                        if (GameApi.Alive(r)) r.enabled = true;
+                        if (r != null) r.enabled = true;
                     isolatedPlayerBehaviours.Remove(key);
                 }
                 if (isolatedPlayerColliders.TryGetValue(key, out var cols))
                 {
                     foreach (var c in cols)
-                        if (GameApi.Alive(c)) c.enabled = true;
+                        if (c != null) c.enabled = true;
                     isolatedPlayerColliders.Remove(key);
                 }
             }
@@ -1159,7 +1151,7 @@ internal sealed class FusionDefense
         if (!IsFiniteBounded(worldPos))
             return "Cannot share out-of-bounds waypoint coordinates.";
 
-        var now = NowSeconds;
+        var now = Time.unscaledTime;
         if (now - lastWaypointSentAt < WaypointCooldownSeconds)
             return $"Waypoint cooldown ({WaypointCooldownSeconds - (now - lastWaypointSentAt):0.1}s).";
 
@@ -1221,7 +1213,7 @@ internal sealed class FusionDefense
                 output.Add(wp);
         }
         if (activeLocalWaypointPos.HasValue)
-            output.Add(new SharedWaypoint(255, "You", activeLocalWaypointPos.Value, activeLocalWaypoint, waypointSequence, NowSeconds));
+            output.Add(new SharedWaypoint(255, "You", activeLocalWaypointPos.Value, activeLocalWaypoint, waypointSequence, Time.unscaledTime));
     }
 
     internal SharedWaypoint? NearestOrLatestWaypoint()
@@ -1241,7 +1233,7 @@ internal sealed class FusionDefense
         }
 
         var activeIds = new HashSet<byte>();
-        foreach (var p in fusion.Players(checkGhost: false))
+        foreach (var p in fusion.Players())
         {
             activeIds.Add(p.SmallId);
             var raw = ReadPlayerMetadataValue(p.PlayerIdObj, WaypointMetadataKey);
@@ -1365,90 +1357,67 @@ internal sealed class FusionDefense
 
     private byte? ReadSmallIdFromNetworkPlayer(object? netPlayer)
     {
-        if (netPlayer == null) return null;
+        if (netPlayer == null || propPlayerNetworkPlayerId == null || propPlayerIdSmallId == null) return null;
         try
         {
-            if (readNetPlayerId != null && readPlayerIdSmallId != null)
-            {
-                var pid = readNetPlayerId(netPlayer);
-                return pid != null ? readPlayerIdSmallId(pid) : null;
-            }
-            if (propPlayerNetworkPlayerId != null && propPlayerIdSmallId != null)
-            {
-                var pid = propPlayerNetworkPlayerId.GetValue(netPlayer);
-                return pid != null ? propPlayerIdSmallId.GetValue(pid) as byte? : null;
-            }
+            var pid = propPlayerNetworkPlayerId.GetValue(netPlayer);
+            return pid != null ? propPlayerIdSmallId.GetValue(pid) as byte? : null;
         }
-        catch { }
-        return null;
+        catch { return null; }
     }
 
     private byte? ReadOwnerIdFromNetworkProp(object? netProp)
     {
-        if (netProp == null) return null;
+        if (netProp == null || propPropNetworkEntity == null || propEntityOwnerId == null || propPlayerIdSmallId == null) return null;
         try
         {
-            if (readPropNetEntity != null && readEntityOwnerId != null && readPlayerIdSmallId != null)
-            {
-                var ent = readPropNetEntity(netProp);
-                var pid = ent != null ? readEntityOwnerId(ent) : null;
-                return pid != null ? readPlayerIdSmallId(pid) : null;
-            }
-            if (propPropNetworkEntity != null && propEntityOwnerId != null && propPlayerIdSmallId != null)
-            {
-                var ent = propPropNetworkEntity.GetValue(netProp);
-                var pid = ent != null ? propEntityOwnerId.GetValue(ent) : null;
-                return pid != null ? propPlayerIdSmallId.GetValue(pid) as byte? : null;
-            }
+            var ent = propPropNetworkEntity.GetValue(netProp);
+            var pid = ent != null ? propEntityOwnerId.GetValue(ent) : null;
+            return pid != null ? propPlayerIdSmallId.GetValue(pid) as byte? : null;
         }
-        catch { }
-        return null;
+        catch { return null; }
     }
 
     private bool IsRigPoseCorrupt(object rigPose, out string detail)
     {
         detail = "";
-        var pelvis = readRigPelvisPose?.Invoke(rigPose);
+        var pelvis = fldRigPelvisPose?.GetValue(rigPose) ?? propRigPelvisPose?.GetValue(rigPose);
         if (pelvis != null && IsBodyPoseCorrupt(pelvis, "Pelvis", out detail))
             return true;
 
-        if (readRigCrouch != null && !float.IsFinite(readRigCrouch(rigPose)))
+        if (fldRigCrouch?.GetValue(rigPose) is float crouch && !float.IsFinite(crouch))
         {
             detail = "RigPose.CrouchTarget non-finite";
             return true;
         }
-        if (readRigFeetOffset != null && !float.IsFinite(readRigFeetOffset(rigPose)))
+        if (fldRigFeetOffset?.GetValue(rigPose) is float feet && !float.IsFinite(feet))
         {
             detail = "RigPose.FeetOffset non-finite";
             return true;
         }
-        if (readRigHealth != null && !float.IsFinite(readRigHealth(rigPose)))
+        if (fldRigHealth?.GetValue(rigPose) is float hp && !float.IsFinite(hp))
         {
             detail = "RigPose.Health non-finite";
             return true;
         }
-        if (readRigMaxHealth != null && !float.IsFinite(readRigMaxHealth(rigPose)))
+        if (fldRigMaxHealth?.GetValue(rigPose) is float mhp && !float.IsFinite(mhp))
         {
             detail = "RigPose.MaxHealth non-finite";
             return true;
         }
 
-        if (readRigTrackedPoints?.Invoke(rigPose) is Array points)
+        if (fldRigTrackedPoints?.GetValue(rigPose) is Array points)
         {
             for (var i = 0; i < points.Length; i++)
             {
                 var pt = points.GetValue(i);
                 if (pt == null) continue;
-                if (readTrackedPos != null)
+                if (fldTrackedPos?.GetValue(pt) is Vector3 lp && (!IsFiniteVec(lp) || lp.sqrMagnitude > 2500f))
                 {
-                    var lp = readTrackedPos(pt);
-                    if (!IsFiniteVec(lp) || lp.sqrMagnitude > 2500f)
-                    {
-                        detail = $"TrackedPoint[{i}] invalid local pos {lp}";
-                        return true;
-                    }
+                    detail = $"TrackedPoint[{i}] invalid local pos {lp}";
+                    return true;
                 }
-                if (readTrackedRot != null && !IsFiniteQuaternion(readTrackedRot(pt)))
+                if (fldTrackedRot?.GetValue(pt) is Quaternion lr && !IsFiniteQuaternion(lr))
                 {
                     detail = $"TrackedPoint[{i}] invalid rotation";
                     return true;
@@ -1461,7 +1430,7 @@ internal sealed class FusionDefense
     private bool IsEntityPoseCorrupt(object entityPose, out string detail)
     {
         detail = "";
-        if (readEntityBodies?.Invoke(entityPose) is Array bodies)
+        if (propEntityBodies?.GetValue(entityPose) is Array bodies)
         {
             for (var i = 0; i < bodies.Length; i++)
             {
@@ -1476,26 +1445,22 @@ internal sealed class FusionDefense
     private bool IsBodyPoseCorrupt(object bodyPose, string tag, out string detail)
     {
         detail = "";
-        if (readBodyPos != null)
+        if (fldBodyPos?.GetValue(bodyPose) is Vector3 pos && !IsFiniteBounded(pos))
         {
-            var pos = readBodyPos(bodyPose);
-            if (!IsFiniteBounded(pos))
-            {
-                detail = $"{tag}.Position out-of-bounds/NaN ({pos})";
-                return true;
-            }
+            detail = $"{tag}.Position out-of-bounds/NaN ({pos})";
+            return true;
         }
-        if (readBodyRot != null && !IsFiniteQuaternion(readBodyRot(bodyPose)))
+        if (fldBodyRot?.GetValue(bodyPose) is Quaternion rot && !IsFiniteQuaternion(rot))
         {
             detail = $"{tag}.Rotation invalid";
             return true;
         }
-        if (readBodyVel != null && !IsFiniteVec(readBodyVel(bodyPose)))
+        if (fldBodyVel?.GetValue(bodyPose) is Vector3 vel && !IsFiniteVec(vel))
         {
             detail = $"{tag}.Velocity non-finite";
             return true;
         }
-        if (readBodyAngVel != null && !IsFiniteVec(readBodyAngVel(bodyPose)))
+        if (fldBodyAngVel?.GetValue(bodyPose) is Vector3 ang && !IsFiniteVec(ang))
         {
             detail = $"{tag}.AngularVelocity non-finite";
             return true;

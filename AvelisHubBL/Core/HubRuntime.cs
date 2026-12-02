@@ -43,7 +43,6 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
             levels = new LevelTools(fusion);
             esp = new EspTools(settings, player, fusion, log);
             defense = new FusionDefense(settings, fusion);
-            fusion.AttachSettings(settings);
             fusion.AttachDefense(defense);
             Bind("player", () => player.Bind(harmony));
             Bind("weapons", () => weapons.Bind(harmony));
