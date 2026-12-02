@@ -123,7 +123,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private Material obsidian = null!, rail = null!, headerBg = null!, kbPanel = null!, rim = null!, divider = null!,
         card = null!, activeNav = null!, hover = null!, pillOff = null!, pillOn = null!, actionPill = null!,
-        white = null!, track = null!, accent = null!, accentSoft = null!, chipOnAccent = null!;
+        white = null!, knobDark = null!, track = null!, accent = null!, accentSoft = null!;
     private Material? iconPrimaryMat, iconMutedMat, iconAccentMat, iconWhiteMat, pinMutedMat, pinWhiteMat, searchMutedMat, searchWhiteMat;
     private Material? unfocusedMaterial;
 
@@ -732,8 +732,9 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         pillOn = Material(surfaceShader, Color.white, 2998);
         actionPill = Material(surfaceShader, Color.white, 2998);
         track = Material(surfaceShader, Color.white, 2998);
-        chipOnAccent = Material(surfaceShader, Color.white, 2999);
         white = Material(colorShader, Color.white, 3002);
+        // Vind/NullUI switch knob: near-black dot on the white ON pill.
+        knobDark = Material(colorShader, Color.white, 3003);
 
         if (textureShader != null)
         {
@@ -808,11 +809,16 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         track.mainTexture = GlassTextures.Solid(ui.ColorWith("track-tint", "track-alpha", new Color(.169f, .169f, .200f), .98f));
         accent.mainTexture = GlassTextures.Solid(ui.ColorWith("accent", "accent-alpha", new Color(.145f, .388f, .922f), .98f));
         accentSoft.mainTexture = GlassTextures.Solid(ui.ColorWith("accent-soft-tint", "accent-soft-alpha", new Color(.145f, .388f, .922f), .24f));
-        chipOnAccent.mainTexture = GlassTextures.Solid(new Color(1f, 1f, 1f, .18f));
 
         var thumb = ui.Color("thumb-tint", new Color(.945f, .953f, .965f));
         thumb.a = 1f;
         white.mainTexture = GlassTextures.Solid(thumb);
+
+        // Vind switch knob: near-black on the white ON pill, so it stays
+        // visible against the new white toggle. Mirrors the theme: dark knob
+        // for dark themes, light for the light theme.
+        var knob = ui.Theme == "light" ? new Color(.93f, .93f, .93f) : new Color(.07f, .07f, .07f);
+        knobDark.mainTexture = GlassTextures.Solid(knob);
 
         foreach (var (texture, glyph, role) in iconTextures)
         {
@@ -1330,9 +1336,11 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var isSlider = row.Setting?.Toggle == false;
             var isToggleOn = isToggle && row.Setting!.On && available;
 
-            view.Surface.sharedMaterial = isToggleOn ? accent : card;
+            // Vind cards keep one surface either way; the ON state is shown by
+            // the switch itself, so the label never needs accent treatment.
+            view.Surface.sharedMaterial = card;
             view.Label.text = Clip(row.Title, isSlider ? 24 : 34);
-            view.Label.color = !available ? Quiet : (isToggleOn ? OnAccentText : Bright);
+            view.Label.color = !available ? Quiet : Bright;
             view.Label.transform.localPosition = new Vector3(-.172f, string.IsNullOrEmpty(detail) ? 0f : .009f, -.018f);
 
             view.Detail.text = Clip(detail ?? "", isSlider ? 26 : 38);
@@ -1359,16 +1367,19 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 {
                     view.ChipBg.transform.localPosition = new Vector3(.398f, 0f, -.010f);
                     view.ChipBg.transform.localScale = new Vector3(.068f, .027f, 1f);
-                    view.ChipBg.sharedMaterial = isToggleOn ? chipOnAccent : pillOff;
+                    // Vind iOS switch: ON = white pill + dark knob, OFF = dark
+                    // pill + light knob. The white pill is accent-driven
+                    // (--toggle-on), so the chip bg keeps the soft overlay.
+                    view.ChipBg.sharedMaterial = isToggleOn ? pillOn : pillOff;
                     if (available)
                     {
                         toggleKnobVisible[index] = true;
                         toggleKnobTargetX[index] = setting.On ? .418f : .378f;
                         view.ToggleKnob.gameObject.SetActive(true);
                         view.ToggleKnob.transform.localPosition = new Vector3(toggleKnobCurrentX[index], 0f, -.013f);
-                        view.ToggleKnob.sharedMaterial = white;
+                        view.ToggleKnob.sharedMaterial = setting.On ? knobDark : white;
                         view.ChipText.transform.localPosition = new Vector3(setting.On ? .383f : .413f, 0f, -.018f);
-                        view.ChipText.color = isToggleOn ? OnAccentText : Muted;
+                        view.ChipText.color = isToggleOn ? Bright : Muted;
                         view.ChipText.text = setting.On ? "ON" : "OFF";
                         Add(MainCenterX, ordinate, MainWidth - .024f, .056f, () => menu.Activate(row, setting.On ? 0f : 1f), view.Surface);
                     }
