@@ -6,41 +6,42 @@
 <title>Avelis V2 · Quest Dashboard</title>
 <style>
   :root, [data-theme="dark"] {
-    --canvas-bg: #101014;
-    --panel-bg: #18181c;
-    --header-bg: #141418;
-    --row-hover: #222228;
-    --border: #27272e;
-    --border-strong: #34343d;
-    --text-primary: #f1f3f6;
-    --text-muted: #9fa4b2;
-    --text-quiet: #646977;
-    --accent: #2563eb;
-    --accent-bright: #3b82f6;
-    --accent-nav: #1c2233;
-    --chip-bg: #25252c;
-    --chip-text: #cfd4df;
-    --track-bg: #2b2b33;
+    /* Vind/NullUI theme: near-black monochrome, white accent, hairline strokes */
+    --canvas-bg: #0d0d0d;
+    --panel-bg: #181818;
+    --header-bg: #101010;
+    --row-hover: #232323;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text-primary: #f0f0f0;
+    --text-muted: #96969b;
+    --text-quiet: #646469;
+    --accent: #ffffff;
+    --accent-bright: #ffffff;
+    --accent-nav: #262626;
+    --chip-bg: rgba(255, 255, 255, 0.10);
+    --chip-text: #d4d4d8;
+    --track-bg: rgba(255, 255, 255, 0.10);
     --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
   }
 
   [data-theme="light"] {
-    --canvas-bg: #dfe3ea;
-    --panel-bg: #eceef2;
-    --header-bg: #e2e5eb;
-    --row-hover: #dfe3eb;
-    --border: #cfd4de;
-    --border-strong: #bcc2ce;
-    --text-primary: #1c1f26;
-    --text-muted: #555c6b;
-    --text-quiet: #7d8594;
-    --accent: #1d4ed8;
-    --accent-bright: #1d4ed8;
-    --accent-nav: #dce5f7;
-    --chip-bg: #d9dde6;
-    --chip-text: #2a2e39;
-    --track-bg: #c9ced9;
-    --shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+    --canvas-bg: #e8e8e8;
+    --panel-bg: #ececec;
+    --header-bg: #e2e2e2;
+    --row-hover: #dcdcdc;
+    --border: rgba(0, 0, 0, 0.10);
+    --border-strong: rgba(0, 0, 0, 0.18);
+    --text-primary: #1c1c1c;
+    --text-muted: #55555b;
+    --text-quiet: #7d7d84;
+    --accent: #111111;
+    --accent-bright: #111111;
+    --accent-nav: #d8d8d8;
+    --chip-bg: rgba(0, 0, 0, 0.08);
+    --chip-text: #2a2a2e;
+    --track-bg: rgba(0, 0, 0, 0.12);
+    --shadow: 0 18px 40px rgba(15, 15, 15, 0.14);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -82,7 +83,7 @@
     padding: 0 12px;
     background: var(--panel-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     box-shadow: var(--shadow);
   }
   .search-pill svg {
@@ -158,7 +159,7 @@
     flex-shrink: 0;
     background: var(--panel-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     box-shadow: var(--shadow);
     overflow: hidden;
     display: flex;
@@ -274,7 +275,7 @@
     max-width: 560px;
     background: var(--panel-bg);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 10px;
     box-shadow: var(--shadow);
     overflow: hidden;
     display: flex;
@@ -328,27 +329,33 @@
   .col-rows::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
 
   .module-item {
-    border-radius: 6px;
+    border-radius: 10px;
     overflow: hidden;
   }
 
+  /* Vind BaseCard: translucent surface + hairline stroke; the ON state is
+     carried by the iOS switch, not a filled row. */
   .module-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    min-height: 40px;
-    padding: 7px 10px;
-    border-radius: 6px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
     cursor: pointer;
-    transition: background 100ms ease;
+    transition: background 120ms ease, border-color 120ms ease;
   }
-  .module-row:hover { background: var(--row-hover); }
+  .module-row:hover {
+    background: var(--row-hover);
+    border-color: var(--border-strong);
+  }
   .module-row.is-on {
-    background: var(--accent);
-    color: #ffffff;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-primary);
   }
-  .module-row.is-on:hover { filter: brightness(1.06); }
   .module-row.is-locked { opacity: 0.48; cursor: not-allowed; }
 
   .mod-left {
@@ -364,7 +371,7 @@
     text-overflow: ellipsis;
   }
   .module-row.is-on .mod-title {
-    color: #ffffff;
+    color: var(--text-primary);
     font-weight: 600;
   }
   .mod-sub {
@@ -375,7 +382,7 @@
     text-overflow: ellipsis;
     margin-top: 1px;
   }
-  .module-row.is-on .mod-sub { color: rgba(255, 255, 255, 0.82); }
+  .module-row.is-on .mod-sub { color: var(--text-muted); }
 
   .mod-right {
     display: flex;
@@ -383,6 +390,48 @@
     gap: 6px;
     flex-shrink: 0;
   }
+
+  /* Vind iOS switch: 40x22 pill, white when on with a dark knob */
+  .vind-switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: #2e3231;
+    border: 1px solid rgba(205, 212, 209, 0.28);
+    transition: background 0.2s ease, border-color 0.2s ease;
+    flex-shrink: 0;
+  }
+  .vind-switch::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: #e2e6e4;
+    transition: left 0.2s ease, background 0.2s ease;
+  }
+  .module-row.is-on .vind-switch {
+    background: #ffffff;
+    border-color: rgba(255, 255, 255, 0.20);
+  }
+  .module-row.is-on .vind-switch::after {
+    left: 19px;
+    background: #121212;
+  }
+  [data-theme="light"] .vind-switch {
+    background: #d0d0d0;
+    border-color: rgba(0, 0, 0, 0.14);
+  }
+  [data-theme="light"] .vind-switch::after { background: #3a3a3e; }
+  [data-theme="light"] .module-row.is-on .vind-switch {
+    background: #111111;
+    border-color: #111111;
+  }
+  [data-theme="light"] .module-row.is-on .vind-switch::after { background: #ffffff; }
 
   .state-chip {
     display: inline-flex;
@@ -397,10 +446,6 @@
     font-size: 11px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
-  }
-  .module-row.is-on .state-chip {
-    background: rgba(255, 255, 255, 0.20);
-    color: #ffffff;
   }
 
   .dots-btn {
@@ -452,8 +497,10 @@
     appearance: none;
     width: 12px;
     height: 12px;
-    border-radius: 3px;
+    border-radius: 6px;
     background: var(--accent-bright);
+    border: 2px solid var(--panel-bg);
+    box-shadow: 0 0 0 1px var(--border-strong);
     cursor: pointer;
   }
 
@@ -479,13 +526,14 @@
     cursor: pointer;
     height: 26px;
     padding: 0 10px;
-    border-radius: 4px;
+    border-radius: 6px;
     background: var(--chip-bg);
     color: var(--text-primary);
     font-size: 11.5px;
     font-weight: 600;
+    border: 1px solid var(--border);
   }
-  .run-btn:hover { background: var(--accent); color: #ffffff; }
+  .run-btn:hover { background: var(--accent); color: var(--canvas-bg); }
 
   .module-drawer {
     padding: 8px 12px 10px;
@@ -670,10 +718,10 @@ function buildModuleRow(secIdx, rIdx, row) {
   right.className = "mod-right";
 
   if (row.kind === "toggle") {
-    const chip = document.createElement("span");
-    chip.className = "state-chip";
-    chip.textContent = isLocked ? "Lock" : (row.on ? "ON" : "OFF");
-    right.appendChild(chip);
+    // Vind iOS switch — the row's is-on class drives its white/dark state.
+    const sw = document.createElement("span");
+    sw.className = "vind-switch";
+    right.appendChild(sw);
 
     rowEl.addEventListener("click", (e) => {
       if (e.target.closest(".dots-btn")) return;
