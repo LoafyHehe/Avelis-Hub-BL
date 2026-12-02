@@ -1,3 +1,4 @@
+using System;
 using AvelisHubBL.Core;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MelonLoader;
@@ -12,6 +13,16 @@ namespace AvelisHubBL.Features;
 // Design notes (researched, see RESEARCH notes delivered alongside):
 //  * Per-frame work is transform/scale writes only (no GC, no mesh rebuilds).
 //    Every string, color, material and size write is change-gated or quantized.
+//  * TEXT FIX (v2.1): all labels now use the engine's built-in dynamic font
+//    (LegacyRuntime.ttf / Arial.ttf) and its shared atlas material. The first
+//    v2 build replaced the font material with a Sprites/Default material —
+//    no font atlas, hence unreadable glyphs, and a font-less TextMesh is the
+//    prime suspect for the hard native crash on Quest. Glass pills render at
+//    queue 2999 so they always sit behind the 3000 font atlas.
+//  * HUD subsystems (stats, alerts, waypoints, world tags) are fault-isolated:
+//    each disables itself after 3 faults instead of throwing through the
+//    render loop. World scans slowed to 2.5s/3.5s — FindObjectsOfType walks
+//    all of IL2CPP memory and is very heavy on Android.
 //  * Scene scans (NPCs / guns) are throttled AND staggered, and their IL2CPP
 //    types are resolved once and cached — FindObjectsOfType is far too heavy
 //    to run at the old 0.45s/0.6s cadence with per-scan Il2CppType.From().
@@ -27,8 +38,13 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     private const int MaxWorldTags = 16;
     private const int BoneSegments = 16;
     private const float SlowRefreshInterval = .25f;
-    private const float NpcScanInterval = 1.1f;
-    private const float WeaponScanInterval = 1.6f;
+    // FindObjectsOfType on Android/IL2CPP walks every object in memory; with
+    // players mass-spawning cars and guns (see Latest.log), 1.1s/1.6s cadence
+    // was still heavy. 2.5s/3.5s keeps tags fresh enough at a fraction of the
+    // cost and removes the sustained native pressure that precedes the hard
+    // crash observed at 21:18.
+    private const float NpcScanInterval = 2.5f;
+    private const float WeaponScanInterval = 3.5f;
     private const float StatsRefreshInterval = .25f;
 
     private enum ChamMode { None, ThroughWall, VisibleOnly }
@@ -152,7 +168,9 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     private GameObject? poolRoot;
     private Mesh? unitQuad, unitRing;
-    private Shader? quadShader, textShader;
+    private Shader? quadShader;
+    private Font? espFont;
+    private Material? fontMat;
     private Material? fillMat, shadowMat, accentMat, hostAccentMat, pillGlassMat, hpBgMat, hpGreenMat, hpYellowMat, hpRedMat;
     private Material? chamPlayerMat, chamHostMat;
     private ChamMode chamMode = ChamMode.None;
@@ -200,12 +218,18 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         var head = player.Head;
         if (GameApi.Alive(head))
         {
-            UpdateStatsOverlay(head!);
-            UpdateAlertBanner(head!);
-            UpdateWaypointBeacons(allowed, head!);
-            if (settings.EspNpcs.On) UpdateWorldTags(npcSlots, activeNpcs, head!.position, ScanNpcs, 1.35f, new Color(1f, .541f, .502f, .95f), .014f, .040f, .0025f);
+            // Each HUD subsystem is isolated: a native/managed failure in one
+            // (corrupted TextMesh, dead player reference) must not kill the
+            // others. Faults are counted and a subsystem disables itself after
+            // too many instead of throwing through Update() every frame — a
+            // repeatedly throwing update loop mid-render is a plausible path
+            // to the hard native crash seen in Latest.log.
+            SafeHud("stats", () => UpdateStatsOverlay(head!));
+            SafeHud("alerts", () => UpdateAlertBanner(head!));
+            SafeHud("waypoints", () => UpdateWaypointBeacons(allowed, head!));
+            if (settings.EspNpcs.On) SafeHud("npc-tags", () => UpdateWorldTags(npcSlots, activeNpcs, head!.position, ScanNpcs, 1.35f, new Color(1f, .541f, .502f, .95f), .014f, .040f, .0025f));
             else HideWorldTags(npcSlots);
-            if (settings.EspWeapons.On) UpdateWorldTags(weaponSlots, activeWeapons, head!.position, ScanWeapons, .22f, new Color(.612f, .765f, 1f, .92f), .012f, .036f, .0022f);
+            if (settings.EspWeapons.On) SafeHud("weapon-tags", () => UpdateWorldTags(weaponSlots, activeWeapons, head!.position, ScanWeapons, .22f, new Color(.612f, .765f, 1f, .92f), .012f, .036f, .0022f));
             else HideWorldTags(weaponSlots);
         }
         else
@@ -312,6 +336,26 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         }
     }
 
+    // Per-subsystem fault budget: three strikes and the subsystem turns itself
+    // off for the session (logged once) instead of re-throwing through the
+    // render loop every frame.
+    private readonly Dictionary<string, int> hudFaults = new();
+
+    private void SafeHud(string name, Action action)
+    {
+        if (hudFaults.TryGetValue(name, out var strikes) && strikes >= 3) return;
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            hudFaults[name] = strikes + 1;
+            if (hudFaults[name] >= 3)
+                log.Warning($"Avelis ESP: '{name}' disabled after 3 faults (last: {ex.GetBaseException().Message}).");
+        }
+    }
+
     private void UpdateSlot(
         EspSlot slot,
         FusionTools.EspPlayerSnapshot snap,
@@ -409,7 +453,10 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             }
         }
 
-        var charSize = Mathf.Clamp(dist * .0026f, .0065f, .072f);
+        // Readable floor raised: at the old .0065 floor a label at 3-5 m was
+        // only a few pixels tall on a Quest panel — the "can't read it" report
+        // even when the font works. .011 keeps near labels comfortably legible.
+        var charSize = Mathf.Clamp(dist * .0031f, .011f, .072f);
         var textPad = Mathf.Clamp(dist * .014f, .04f, .35f);
 
         // ---- Name: glass pill + accent text (photons badge style) ----
@@ -939,14 +986,11 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             textMesh.alignment = TextAlignment.Center;
             textMesh.anchor = TextAnchor.MiddleCenter;
             textMesh.fontSize = 24;
-            if (textShader != null)
+            var textMr = root.GetComponent<MeshRenderer>();
+            if (textMr != null && espFont != null)
             {
-                var mr = root.GetComponent<MeshRenderer>();
-                if (mr != null)
-                {
-                    mr.sharedMaterial = new Material(textShader);
-                    assets.Add(mr.sharedMaterial);
-                }
+                textMesh.font = espFont;
+                if (fontMat != null) textMr.sharedMaterial = fontMat;
             }
             list.Add(new WorldTagSlot { Root = root, Pill = pill!, Label = textMesh });
         }
@@ -1373,10 +1417,41 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         quadShader = FindShader("Sprites/Default")
             ?? FindShader("Universal Render Pipeline/Unlit")
             ?? FindShader("Unlit/Color");
-        textShader = FindShader("Universal Render Pipeline/Unlit")
-            ?? FindShader("Sprites/Default")
-            ?? quadShader;
+
+        // Text must render with the built-in font's own atlas material. The
+        // v2 rewrite built text materials from a quad shader instead — such a
+        // material carries no font atlas, so every glyph drew as garbage (the
+        // "unreadable text" bug), and font-less TextMeshes are the most
+        // likely cause of the hard native crash on Quest (Latest.log ends
+        // mid-session at 21:18 with no managed exception).
+        if (espFont == null)
+        {
+            espFont = FindFont();
+            if (espFont != null)
+            {
+                // One shared atlas material for every label; tm.color tints via
+                // vertex colours, so sharing is safe and allocation-free.
+                fontMat = espFont.material;
+                if (fontMat != null) fontMat.renderQueue = 3000;
+            }
+            else
+            {
+                log.Warning("Avelis ESP: built-in font unavailable — text labels disabled (boxes/skeleton still work).");
+            }
+        }
         return quadShader != null;
+    }
+
+    private static Font? FindFont()
+    {
+        // Unity 2022+ keeps the legacy dynamic font at LegacyRuntime.ttf;
+        // older builds ship Arial.ttf. Both are engine built-ins (nothing to
+        // download) and both work on Android/Quest.
+        Font? f = null;
+        try { f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } catch { }
+        if (f == null) try { f = Resources.GetBuiltinResource<Font>("Arial.ttf"); } catch { }
+        if (f == null) try { f = Font.CreateDynamicFontFromOSFont("Arial", 42); } catch { }
+        return f;
     }
 
     private void BuildPool()
@@ -1397,15 +1472,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             unitRing = CreateUnitRing(48);
 
             // photons.solutions surfaces: #0b0b0a glass, hairline edges.
+            // Pills sit at 2999, BELOW the font atlas material (3000), so the
+            // glass never draws over the glyphs it backs.
             fillMat = MakeMat(quadShader, new Color(.043f, .043f, .039f, .14f), 3000);
-            shadowMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 3002);
-            accentMat = MakeMat(quadShader, ThemeColors[0], 3004);
-            hostAccentMat = MakeMat(quadShader, HostGold, 3005);
-            pillGlassMat = MakeMat(quadShader, new Color(.043f, .043f, .041f, .62f), 3001);
-            hpBgMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 3002);
-            hpGreenMat = MakeMat(quadShader, new Color(.310f, .749f, .451f, .96f), 3004); // #4fbf73
-            hpYellowMat = MakeMat(quadShader, new Color(.902f, .678f, .310f, .96f), 3004); // #e6ad4f
-            hpRedMat = MakeMat(quadShader, new Color(.949f, .290f, .243f, .96f), 3004);   // #f24a3e
+            shadowMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 2998);
+            accentMat = MakeMat(quadShader, ThemeColors[0], 3001);
+            hostAccentMat = MakeMat(quadShader, HostGold, 3001);
+            pillGlassMat = MakeMat(quadShader, new Color(.043f, .043f, .041f, .62f), 2999);
+            hpBgMat = MakeMat(quadShader, new Color(.031f, .031f, .027f, .88f), 2998);
+            hpGreenMat = MakeMat(quadShader, new Color(.310f, .749f, .451f, .96f), 3001); // #4fbf73
+            hpYellowMat = MakeMat(quadShader, new Color(.902f, .678f, .310f, .96f), 3001); // #e6ad4f
+            hpRedMat = MakeMat(quadShader, new Color(.949f, .290f, .243f, .96f), 3001);   // #f24a3e
 
             BuildChamMaterials();
 
@@ -1414,7 +1491,7 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
             appliedTheme = -1; // force ApplyThemeColors on first update
             built = true;
-            log.Msg($"Avelis ESP: initialized {MaxSlots}-slot renderer (quad={quadShader.name}, text={textShader?.name ?? "n/a"}, chamMode={chamMode}).");
+            log.Msg($"Avelis ESP: initialized {MaxSlots}-slot renderer (quad={quadShader.name}, font={(espFont != null ? "builtin" : "MISSING — labels off")}, chamMode={chamMode}).");
         }
         catch (Exception ex)
         {
@@ -1499,11 +1576,13 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         {
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
-            if (textShader != null)
+            // Never replace this material with a quad-shader material: the
+            // font atlas texture lives on the font's own material and without
+            // it glyphs draw as garbage. tm.color handles per-label tinting.
+            if (espFont != null)
             {
-                var mat = new Material(textShader);
-                assets.Add(mat);
-                mr.sharedMaterial = mat;
+                tm.font = espFont;
+                if (fontMat != null) mr.sharedMaterial = fontMat;
             }
         }
         return tm;
