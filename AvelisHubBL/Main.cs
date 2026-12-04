@@ -9,7 +9,7 @@ namespace AvelisHubBL;
 
 public sealed class Main : MelonMod
 {
-    internal const string Version = "1.0.2";
+    internal const string Version = "1.2.0-vind";
     private HubRuntime? runtime;
 
     public override void OnInitializeMelon()
