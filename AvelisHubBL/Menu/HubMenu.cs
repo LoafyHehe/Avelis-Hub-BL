@@ -14,6 +14,8 @@ internal sealed class HubMenu
 
     private readonly Func<bool> canAct;
     private readonly Func<string> currentRuntimeStatus;
+    private readonly FusionTools fusion;
+    private readonly AvatarTools avatars;
     private readonly List<Action> syncBone = new();
     private Page? root;
     private int boneRevision = -1;
@@ -31,6 +33,8 @@ internal sealed class HubMenu
         Status = HubLocale.ControlHint(settings);
         this.canAct = canAct;
         this.currentRuntimeStatus = currentRuntimeStatus;
+        this.fusion = fusion;
+        this.avatars = avatars;
         var chooseCrate = new HubRow("Search by name or barcode", Value: () => spawn.Query, Available: () => spawn.CanBrowse,
             Gameplay: false, Search: text => SetStatus(spawn.Search(text)));
         var spawnSelected = Do("Spawn selected", spawn.SpawnSelected, () => spawn.CanSpawn, value: () => spawn.SelectedCrate);
@@ -404,6 +408,21 @@ internal sealed class HubMenu
     {
         Status = text;
         Invalidate();
+    }
+
+    /// <summary>
+    /// Live session stats for the V7 hero card (Vind "System Info" pattern).
+    /// Reads are cheap and safe to call every redraw.
+    /// </summary>
+    internal (int Ping, int Players, bool Networked, string Avatar) SessionStats()
+    {
+        var networked = fusion.IsNetworked();
+        return (
+            networked ? fusion.GetPing() : 0,
+            networked ? fusion.PlayerCount : 1,
+            networked,
+            avatars.SelectedAvatar
+        );
     }
 
     internal static string Format(HubSettings.Setting setting) => setting.Toggle ? setting.On ? "ON" : "OFF" : setting.Value.ToString("0.##");

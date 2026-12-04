@@ -582,7 +582,7 @@
       <div class="avelis-brand-bar">
         <div class="avelis-logo">
           <span>AVELIS</span>
-          <span class="avelis-v2-badge">V2</span>
+          <span class="avelis-v2-badge">V3</span>
         </div>
         <div class="avelis-head-actions">
           <button type="button" class="icon-btn" id="theme-toggle-btn" title="Toggle Dark / Light theme">
@@ -597,7 +597,7 @@
       <div class="avelis-nav-list" id="nav-list"></div>
 
       <div class="avelis-sidebar-foot">
-        <span id="version-label">v1.0.2</span>
+        <span id="version-label">v1.0.3</span>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color:var(--accent-bright);">
           <rect x="4" y="5" width="3.5" height="14" rx="1"/>
           <rect x="10.2" y="5" width="3.5" height="10.5" rx="1"/>
@@ -841,7 +841,7 @@ function render() {
   const isLight = state.theme === "light";
   document.documentElement.setAttribute("data-theme", isLight ? "light" : "dark");
   $("theme-toggle-btn").innerHTML = isLight ? MOON_ICON : SUN_ICON;
-  $("version-label").textContent = "v" + (state.version || "1.0.2");
+  $("version-label").textContent = "v" + (state.version || "1.0.3");
   $("runtime-text").textContent = state.runtime || "BONELAB Connected";
   $("conn-dot").classList.add("online");
   $("status-text").textContent = state.status || "Ready.";

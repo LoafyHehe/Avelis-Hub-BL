@@ -38,43 +38,71 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private enum TextRole { Fixed, Primary, Muted, Quiet, Accent, OnAccent }
 
     private GlassUi ui = new();
-    private int RowsPerPage = 5;
+    private int RowsPerPage = 4;
 
-    // ── V7 Vind-inspired workspace geometry ─────────────────────────────
-    // The NullUI reference window (560×360 px) maps onto the wrist panel at
-    // 1 px = 1.7 mm, reproducing its exact proportions: 52 px topbar, 130 px
-    // tab rail with 34 px items, divider at margin+144, 14 px margins.
+    // ── V7 geometry — Avelis × NullUI (Vind UI Reborn layout) ───────────
+    // Window 640×460 px-equivalents at 1 px = 1.7 mm. Values mirror the
+    // verified design spec (scripts/v7_layout.py, preview avelis-v7-preview.png):
+    // grouped sidebar + bottom dock, secondary tab bar, hero stat card,
+    // 46 px row cards, uppercase micro-labels. Text sizes passed to Text()
+    // are in the same px units (Text() converts 1:1 to world units).
     private const float Px = .0017f;
-    private const float WindowWidth = 560f * Px;
+    private const float WindowWidth = 640f * Px;
     private static readonly float WindowLeft = -WindowWidth * .5f;
     private const float WindowCenterX = 0f;
-    private const float PanelHeight = 360f * Px;
+    private const float PanelHeight = 460f * Px;
     private const float ShellRadius = 16f * Px;
     private const float TopbarHeight = 52f * Px;
-    private static readonly float TopbarCenterY = PanelHeight * .5f - TopbarHeight * .5f;
+    private static readonly float TopbarMidY = PanelHeight * .5f - TopbarHeight * .5f;
     private const float MarginX = 14f * Px;
-    private const float RailWidth = 130f * Px;
-    private static readonly float TabStripX = WindowLeft + MarginX + RailWidth * .5f;
-    private const float TabStripWidth = RailWidth;
-    private static readonly float DividerX = WindowLeft + (14f + 144f) * Px;
-    private static readonly float DividerTopY = PanelHeight * .5f - 58f * Px;
-    private static readonly float DividerBottomY = -PanelHeight * .5f + MarginX;
-    private static readonly float ContentLeftX = WindowLeft + (14f + 160f) * Px;
+    // Sidebar
+    private const float SidebarWidth = 132f * Px;
+    private const float NavItemHeight = 30f * Px;
+    private const float NavPitch = 32f * Px;
+    private const float NavLabelHeight = 12f * Px;
+    private const float NavIconSize = 16f * Px;
+    private static readonly float SidebarDividerX = WindowLeft + SidebarWidth;
+    // Sidebar groups: (label, category indices). Order: 0 Player, 1 Weapons,
+    // 2 Spawning, 3 Movement, 4 World, 5 NPCs, 6 Visuals, 7 Fusion, 8 Settings.
+    private static readonly (string Label, int[] Cats)[] SidebarGroups =
+    {
+        ("Menu", new[] { 0, 1, 3, 4 }),
+        ("Systems", new[] { 2, 5, 6 }),
+        ("Server", new[] { 7, 8 }),
+    };
+    private static readonly float DockY = -PanelHeight * .5f + 12f * Px + 13f * Px;
+    private const float DockIconSize = 26f * Px;
+    private const float DockGap = 8f * Px;
+    // Content
+    private static readonly float ContentLeftX = WindowLeft + SidebarWidth + 18f * Px;
     private static readonly float ContentRightX = WindowLeft + WindowWidth - MarginX;
-    private static readonly float ContentWidth = ContentRightX - ContentLeftX;
+    public static readonly float ContentWidth = ContentRightX - ContentLeftX;
     private static readonly float ContentCenterX = ContentLeftX + ContentWidth * .5f;
-    private const float NavItemHeight = .0315f;
-    private const float NavItemPitch = .0310f;
-    private const float RowHeight = 32f * Px;
-    private const float RowPitch = 39f * Px;
-    private const float FooterY = -.2830f;
-    // Footer cluster, right-aligned to the content margin (window 560px wide):
-    // ‹ page › then the theme pill to its left.
-    private static readonly float PageForwardX = WindowLeft + WindowWidth - MarginX - .0213f;
-    private static readonly float PageBackX = PageForwardX - .1028f;
-    private static readonly float PaginationX = (PageBackX + PageForwardX) * .5f;
-    private static readonly float ThemePillX = PageBackX - .0213f - .0100f - .0510f;
-    private static float HeaderBtnX(int fromRight) => WindowLeft + WindowWidth - MarginX - .0221f - fromRight * .051f;
+    // Secondary tab bar
+    private static readonly float TabBarY = PanelHeight * .5f - TopbarHeight - 22f * Px;
+    private const float TabHeight = 28f * Px;
+    private const float TabPadX = 13f * Px;
+    private const float TabGap = 8f * Px;
+    // Hero card (Player Overview)
+    private static readonly float HeroY = TabBarY - TabHeight * .5f - 20f * Px - HeroHeight * .5f;
+    private const float HeroHeight = 128f * Px;
+    private const float HeroTileGap = 10f * Px;
+    // Internals: greeting 36px + 2×35px tiles + 10px gap + 12px bottom pad.
+    private static readonly float HeroGridTop = HeroY + HeroHeight * .5f - 36f * Px;
+    private static readonly float HeroGridBottom = HeroY - HeroHeight * .5f + 12f * Px;
+    private static readonly float HeroTileH = (HeroGridTop - HeroGridBottom - HeroTileGap) * .5f;
+    private static readonly float HeroTileW = (ContentWidth - 2f * 14f * Px - 2f * HeroTileGap) / 3f;
+    // Rows: hero pages start below the hero; other pages start below the tabs.
+    // Hero→rows gap is 20px so the section micro-label fits between them.
+    // Hero pages show 3 rows — a 4th would collide with the footer.
+    private static readonly float RowsY0Hero = HeroY - HeroHeight * .5f - 20f * Px - 23f * Px;
+    private static readonly float RowsY0Plain = TabBarY - TabHeight * .5f - 18f * Px - 23f * Px;
+    private const float RowHeight = 46f * Px;
+    private const float RowPitch = 50f * Px;
+    private const float SectionLabelGap = 26f * Px;
+    // Footer
+    private const float FooterY = -14f * Px;
+    private static float HeaderBtnX(int fromRight) => WindowLeft + WindowWidth - MarginX - 13f * Px - fromRight * (26f * Px + 6f * Px);
 
     private Color Bright = new(.973f, .976f, .984f);
     private Color Muted = new(.624f, .643f, .698f);
@@ -126,8 +154,6 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private readonly List<(Texture2D Texture, byte[] Glyph, string Role)> iconTextures = new();
 
     private readonly MeshRenderer[] navTiles = new MeshRenderer[SectionIcons.Length];
-    private readonly MeshRenderer[] viewTabTiles = new MeshRenderer[3];
-    private readonly TextMesh[] viewTabLabels = new TextMesh[3];
     private readonly MeshRenderer[] navIcons = new MeshRenderer[SectionIcons.Length];
     private readonly TextMesh[] navLabels = new TextMesh[SectionIcons.Length];
     private readonly Material[] navIconMats = new Material[SectionIcons.Length];
@@ -145,12 +171,27 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private MeshRenderer? headerSearchBtn, headerSearchIcon, headerGearBtn, headerPinBtn, headerPinIcon, headerCloseBtn, themePill;
     private MeshRenderer? pageBack, pageForward, rightHandCard, leftHandCard, introBackBtn, introNextBtn, introSkipBtn;
-    private MeshRenderer? navIndicatorPill, cursorReadoutBg;
+    private MeshRenderer? cursorReadoutBg;
     private MeshRenderer? focusedSurface, pressBounceSurface;
     private LineRenderer? beam;
     private AudioSource? audioSource;
     private AudioClip? tapClip, openClip, readyClip;
     private Mesh quad = null!;
+
+    // V7 structure: secondary tabs, hero stat card, dock, group labels
+    private Transform? heroRoot;
+    private readonly TextMesh?[] tabLabels = new TextMesh?[3];
+    private readonly MeshRenderer?[] tabTiles = new MeshRenderer?[3];
+    private readonly float[] tabLabelWidths = new float[3];
+    private readonly TextMesh?[] heroTileLabels = new TextMesh?[6];
+    private readonly TextMesh?[] heroTileValues = new TextMesh?[6];
+    private readonly MeshRenderer?[] heroTileRenderers = new MeshRenderer?[6];
+    private readonly MeshRenderer?[] dockTiles = new MeshRenderer?[3];
+    private readonly Material?[] dockIconMats = new Material?[3];
+    private readonly List<TextMesh> sidebarGroupLabels = new();
+    private TextMesh? heroTitle, heroSub, sectionLabel;
+    private int contentTab;          // 0 Overview, 1 Gameplay, 2 Utilities
+    private float fpsSmoothed = 90f;
 
     private Material obsidian = null!, rail = null!, headerBg = null!, kbPanel = null!, rim = null!, divider = null!,
         card = null!, activeNav = null!, hover = null!, pillOff = null!, pillOn = null!, actionPill = null!,
@@ -159,8 +200,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
     private Material? unfocusedMaterial;
 
     private float openedAt, readyStartedAt, currentScale = WristBaseScale;
-    private float navIndicatorY = SidebarRowY(0), pressBounceStart = -10f, lastDraggedValue;
-    private int sectionIndex, pageIndex, seenRevision = -1, introStep, rowFilter;
+    private float pressBounceStart = -10f, lastDraggedValue;
+    private int sectionIndex, pageIndex, seenRevision = -1, introStep;
     private bool dirty = true, failed, settling, introMode, snapPoseNextFrame, hasWristOffset, pointerHitActive, pinnedInWorld;
     private Vector3 smoothedWristOffset, lastPointerCursorLocal, pinnedWorldPosition;
     private Target? draggingTarget;
@@ -209,7 +250,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             if (!firstOpen) SyncThemeFromSettings();
             Draw();
             stage = "activating the layout";
-            if (firstOpen) log.Msg("VR panel V7: activating Avelis structured Vind-style wrist workspace.");
+            if (firstOpen) log.Msg("VR panel V3: activating Avelis × NullUI wrist window.");
             root!.transform.localScale = Vector3.one * (currentScale * OpenStartScale);
             openedAt = Time.unscaledTime;
             settling = true;
@@ -311,7 +352,16 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     internal void Update()
     {
-        try { UpdateVisible(); }
+        try
+        {
+            // FPS sampling for the hero stat tile (smoothed, cheap).
+            if (Time.unscaledDeltaTime > 0f)
+            {
+                var instant = 1f / Time.unscaledDeltaTime;
+                fpsSmoothed = fpsSmoothed < 1f ? instant : Mathf.Lerp(fpsSmoothed, instant, .05f);
+            }
+            UpdateVisible();
+        }
         catch (Exception exception) { Fail("updating the view", exception); }
     }
 
@@ -654,19 +704,6 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         var dt = Time.unscaledDeltaTime;
         var smooth = 1f - Mathf.Exp(-18f * dt);
 
-        // #2 Sliding tab indicator (VVind full-width white pill)
-        if (navIndicatorPill != null)
-        {
-            var showIndicator = !introMode && !moduleSearchMode && moduleFilter.Length == 0;
-            navIndicatorPill.gameObject.SetActive(showIndicator);
-            if (showIndicator)
-            {
-                var targetY = SidebarRowY(Math.Clamp(sectionIndex, 0, SectionIcons.Length - 1));
-                navIndicatorY = Mathf.Lerp(navIndicatorY, targetY, smooth);
-                navIndicatorPill.transform.localPosition = new Vector3(TabStripX, navIndicatorY, -.011f);
-            }
-        }
-
         // #4 Animated toggle pill knobs
         if (!introMode)
         {
@@ -727,7 +764,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private void Build()
     {
-        log.Msg("VR panel V7: building Avelis Vind-style workspace (runtime layout V7).");
+        log.Msg("VR panel V3: building Avelis × NullUI (Vind UI Reborn) wrist window.");
         var textureShader = FindShader("Sprites/Default");
         var colorShader = FindShader("Universal Render Pipeline/Unlit") ?? FindShader("Unlit/Color") ?? textureShader;
         if (colorShader == null) throw new InvalidOperationException("No supported unlit shader is available for the VR panel.");
@@ -735,7 +772,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
         ui = GlassUi.Load(log);
         ui.SetTheme(menu.Settings.ThemeName);
-        RowsPerPage = 5; // Five taller cards leave a dedicated title + sub-navigation band.
+        // V7: 4 row slots built; hero pages bind only 3 (footer clearance).
+        RowsPerPage = 4;
         ApplyThemeColors();
 
         root = new GameObject("Avelis Hub BL · Wrist Panel");
@@ -809,7 +847,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private void ApplyThemeColors()
     {
-        // V7 workspace text roles: Text #f0f0f0, TextDim #96969b, quiet #6b6b71.
+        // V6 NullUI text roles: Text #f0f0f0, TextDim #96969b, quiet #6b6b71.
         Bright = ui.Color("text-primary", new Color(.941f, .941f, .941f));
         Muted = ui.Color("text-muted", new Color(.588f, .588f, .608f));
         Quiet = ui.Color("text-quiet", new Color(.420f, .420f, .443f));
@@ -819,7 +857,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private void ApplyThemeMaterials()
     {
-        // V7 charcoal workspace palette (from Vind UI Reborn source): Background #101010,
+        // V6 NullUI palette (from Vind UI Reborn source): Background #101010,
         // Surface #181818, cards white@4% with white@5% hairline strokes,
         // dividers white@6%, selected tab white@12%, accent = pure white.
         // All surfaces fully opaque for crisp text in VR.
@@ -877,102 +915,167 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         _ => Color.white
     };
 
-    // NullUI tab rail: items start below the 52px topbar (y=58px). Nine
-    // categories must fit a fixed 360px window (NullUI scrolls; we compress):
-    // 30px items with 1px gaps, still 10px-radius rounded pills.
-    private static float SidebarRowY(int index) => PanelHeight * .5f - (58f + 15f + index * 31f) * Px;
+    // V7 sidebar: groups of nav items, each led by an uppercase micro-label.
+    // Walks the same sequence as SidebarGroups, yielding (kind, y, index).
+    private IEnumerable<(string Kind, float Y, int Index)> SidebarRows()
+    {
+        var y = PanelHeight * .5f - 46f * Px;
+        foreach (var (label, cats) in SidebarGroups)
+        {
+            yield return ("label", y, -1);
+            y -= NavLabelHeight * .5f + NavItemHeight * .5f + 3f * Px;
+            foreach (var c in cats)
+            {
+                yield return ("nav", y, c);
+                y -= NavPitch;
+            }
+            y -= 6f * Px;
+        }
+    }
 
-    private static float RowY(int index) => PanelHeight * .5f - (142f + index * 39f) * Px;
-
-    private static float ViewTabX(int index) => ContentLeftX + (48f + index * 112f) * Px;
+    private static float RowY(int index) => RowsY0Hero - index * RowPitch;
 
     private void BuildHubLayout(Transform panel, Shader? textureShader)
     {
-        log.Msg("VR panel V7: building structured Vind-style workspace, category rail, sub-tabs, and separated cards.");
+        log.Msg("VR panel V3: building Avelis × NullUI layout — grouped sidebar, dock, tabs, hero, cards.");
 
-        // ── NullUI Window: #101010 rounded 16px shell + white@8% hairline stroke ──
+        // ── Window: #101010 rounded 16px shell + hairline stroke ──
         Tile(panel, WindowCenterX, 0f, WindowWidth + .0034f, PanelHeight + .0034f, .005f, rim, ShellRadius + .0017f);
         Tile(panel, WindowCenterX, 0f, WindowWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
-        // ── NullUI TopBar (52px): icon + title/subtitle lockup left, 26px ctl buttons right ──
-        if (textureShader != null && iconAccentMat != null)
-            Tile(panel, WindowLeft + MarginX + .0119f, TopbarCenterY, .0238f, .0238f, -.010f, iconAccentMat);
-        Themed(panel, WindowLeft + MarginX + 34f * Px, TopbarCenterY + 9f * Px, "Avelis Hub BL", .0130f, TextRole.Primary);
-        Themed(panel, WindowLeft + MarginX + 34f * Px, TopbarCenterY - 10f * Px, $"BONELAB · Quest · {Main.Version}", .0082f, TextRole.Muted);
+        // ── Topbar (52px): AVELIS V3 wordmark left, 26px ctl buttons right ──
+        var wordmark = WordmarkMaterial(textureShader);
+        if (wordmark != null)
+        {
+            // Height 20px, width follows the 10.32:1 aspect; baseline centered.
+            const float markH = 20f;
+            var markW = markH * AvelisWordmark.Width / (float)AvelisWordmark.Height;
+            Tile(panel, WindowLeft + MarginX + markW * .5f * Px, TopbarMidY, markW * Px, markH * Px, -.010f, wordmark);
+        }
 
-        // Window controls (NullUI: 26px squares, radius 8, 4px gaps, no fill until hover)
-        headerSearchBtn = Tile(panel, HeaderBtnX(0), TopbarCenterY, .0442f, .0442f, -.006f, actionPill, 8f * Px); RecordRestScale(headerSearchBtn);
-        headerGearBtn   = Tile(panel, HeaderBtnX(1), TopbarCenterY, .0442f, .0442f, -.006f, actionPill, 8f * Px); RecordRestScale(headerGearBtn);
-        headerPinBtn    = Tile(panel, HeaderBtnX(2), TopbarCenterY, .0442f, .0442f, -.006f, actionPill, 8f * Px); RecordRestScale(headerPinBtn);
-        headerCloseBtn  = Tile(panel, HeaderBtnX(3), TopbarCenterY, .0442f, .0442f, -.006f, actionPill, 8f * Px); RecordRestScale(headerCloseBtn);
+        headerSearchBtn = Tile(panel, HeaderBtnX(0), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerSearchBtn);
+        headerGearBtn   = Tile(panel, HeaderBtnX(1), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerGearBtn);
+        headerPinBtn    = Tile(panel, HeaderBtnX(2), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerPinBtn);
+        headerCloseBtn  = Tile(panel, HeaderBtnX(3), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerCloseBtn);
         if (textureShader != null)
         {
             if (searchMutedMat != null)
-                headerSearchIcon = Tile(panel, HeaderBtnX(0), TopbarCenterY, .015f, .015f, -.010f, searchMutedMat);
+                headerSearchIcon = Tile(panel, HeaderBtnX(0), TopbarMidY, 13f * Px, 13f * Px, -.010f, searchMutedMat);
             if (CreateIconMaterial("gear", "muted", textureShader) is { } gearMat)
-                Tile(panel, HeaderBtnX(1), TopbarCenterY, .015f, .015f, -.010f, gearMat);
+                Tile(panel, HeaderBtnX(1), TopbarMidY, 13f * Px, 13f * Px, -.010f, gearMat);
             if (pinMutedMat != null)
-                headerPinIcon = Tile(panel, HeaderBtnX(2), TopbarCenterY, .016f, .016f, -.010f, pinMutedMat);
+                headerPinIcon = Tile(panel, HeaderBtnX(2), TopbarMidY, 14f * Px, 14f * Px, -.010f, pinMutedMat);
             if (CreateIconMaterial("close", "muted", textureShader) is { } closeMat)
-                Tile(panel, HeaderBtnX(3), TopbarCenterY, .014f, .014f, -.010f, closeMat);
+                Tile(panel, HeaderBtnX(3), TopbarMidY, 12f * Px, 12f * Px, -.010f, closeMat);
         }
 
-        // ── NullUI tab rail (130px wide): 34px items, radius 10, 4px gaps, icon 16 + label 14 ──
-        navIndicatorPill = Tile(panel, TabStripX, SidebarRowY(0), TabStripWidth, NavItemHeight, -.011f, activeNav, 10f * Px);
+        // ── Sidebar: grouped nav with micro-labels + full-height divider ──
+        Tile(panel, SidebarDividerX, (-PanelHeight * .5f + 8f * Px + PanelHeight * .5f - TopbarHeight + 6f * Px) * .5f,
+            .0017f, PanelHeight - 8f * Px - TopbarHeight + 6f * Px + 14f * Px, -.004f, divider);
 
-        for (var index = 0; index < SectionIcons.Length; index++)
+        foreach (var (kind, y, index) in SidebarRows())
         {
-            var ordinate = SidebarRowY(index);
-            navTiles[index] = Tile(panel, TabStripX, ordinate, TabStripWidth, NavItemHeight, -.006f, rail, 10f * Px);
+            if (kind == "label")
+            {
+                var labelMesh = Themed(panel, WindowLeft + MarginX + 2f * Px, y, "", 7f * Px, TextRole.Quiet);
+                labelMesh.anchor = TextAnchor.MiddleLeft;
+                labelMesh.text = "";
+                sidebarGroupLabels.Add(labelMesh);
+                continue;
+            }
+            var ordinate = y;
+            navTiles[index] = Tile(panel, WindowLeft + SidebarWidth * .5f, ordinate, SidebarWidth - 2f * MarginX, NavItemHeight, -.006f, rail, 9f * Px);
             RecordRestScale(navTiles[index]);
-            navLabels[index] = Themed(panel, WindowLeft + MarginX + 38f * Px, ordinate, menu.Sections[index].Title, .0105f, TextRole.Muted);
+            navLabels[index] = Themed(panel, WindowLeft + MarginX + 26f * Px, ordinate, menu.Sections[index].Title, 9.5f * Px, TextRole.Muted);
             navLabels[index].anchor = TextAnchor.MiddleLeft;
 
             if (textureShader != null)
             {
                 navIconMats[index] = CreateIconMaterial(SectionIcons[index], "muted", textureShader)!;
                 navIconActiveMats[index] = CreateIconMaterial(SectionIcons[index], "primary", textureShader)!;
-                navIcons[index] = Tile(panel, WindowLeft + MarginX + 18f * Px, ordinate, .018f, .018f, -.010f, navIconMats[index]);
+                navIcons[index] = Tile(panel, WindowLeft + MarginX + 12f * Px, ordinate, NavIconSize, NavIconSize, -.010f, navIconMats[index]);
             }
         }
 
-        // ── NullUI divider: 1px white@6%, from y=58px to bottom margin ──
-        Tile(panel, DividerX, (DividerTopY + DividerBottomY) * .5f, .0017f, DividerTopY - DividerBottomY, -.004f, divider);
-
-        // ── Content header (NullUI page title, 16px semibold + 13px dim description) ──
-        heading = Themed(panel, ContentLeftX, PanelHeight * .5f - 66f * Px, "Player", .0125f, TextRole.Primary);
-        caption = Themed(panel, ContentLeftX, PanelHeight * .5f - 85f * Px, "", .0082f, TextRole.Muted);
-
-        // Dedicated horizontal sub-navigation, matching the reference app's
-        // second navigation level. These are real filters, not decorative tabs.
-        var viewNames = new[] { "All modules", "Available", "Locked" };
-        var viewWidths = new[] { 92f, 98f, 82f };
-        for (var index = 0; index < viewTabTiles.Length; index++)
+        // ── Bottom dock: pinned utility buttons (theme, audio, pin) ──
+        for (var i = 0; i < 3; i++)
         {
-            var x = ViewTabX(index);
-            viewTabTiles[index] = Tile(panel, x, PanelHeight * .5f - 108f * Px,
-                viewWidths[index] * Px, 25f * Px, -.007f, index == 0 ? activeNav : actionPill, 7f * Px);
-            viewTabLabels[index] = Themed(panel, x, PanelHeight * .5f - 108f * Px,
-                viewNames[index], .0082f, index == 0 ? TextRole.Primary : TextRole.Muted, TextAnchor.MiddleCenter);
+            var x = WindowLeft + MarginX + 13f * Px + i * (DockIconSize + DockGap);
+            var dock = Tile(panel, x, DockY, DockIconSize, DockIconSize, -.006f, actionPill, 8f * Px);
+            RecordRestScale(dock);
+            dockTiles[i] = dock;
+        }
+        // Dock icons: brush = theme, note = audio, pin = world-pin
+        if (textureShader != null)
+        {
+            dockIconMats[0] = CreateIconMaterial("gear", "muted", textureShader);
+            dockIconMats[1] = CreateIconMaterial("sliders-horizontal", "muted", textureShader);
+            dockIconMats[2] = pinMutedMat;
+            for (var i = 0; i < 3; i++)
+                if (dockIconMats[i] != null)
+                    Tile(panel, WindowLeft + MarginX + 13f * Px + i * (DockIconSize + DockGap), DockY,
+                        13f * Px, 13f * Px, -.010f, dockIconMats[i]!);
         }
 
-        // ── Module cards: individually separated, raised surfaces with a
-        // reserved title/subtitle/sub-navigation band above the first card. ──
+        // ── Secondary tab bar: filled active pill (Vind style) ──
+        var tabSpecs = new[] { "Overview", "Gameplay", "Utilities" };
+        var tabX = ContentLeftX + 12f * Px;
+        for (var i = 0; i < tabSpecs.Length; i++)
+        {
+            var w = TabPadX * 2f + tabSpecs[i].Length * 5.6f * Px;
+            tabTiles[i] = Tile(panel, tabX + w * .5f, TabBarY, w, TabHeight, -.007f, rail, 8f * Px);
+            RecordRestScale(tabTiles[i]);
+            tabLabels[i] = Themed(panel, tabX + w * .5f, TabBarY, tabSpecs[i], 9.5f * Px, TextRole.Muted, TextAnchor.MiddleCenter);
+            tabLabelWidths[i] = w;
+            tabX += w + TabGap;
+        }
+
+        // Context line (search/filter status) sits right of the tab bar.
+        heading = Themed(panel, tabX + 6f * Px, TabBarY, "", 9f * Px, TextRole.Muted);
+        heading.anchor = TextAnchor.MiddleLeft;
+        caption = Themed(panel, ContentLeftX, TabBarY + TabHeight * .5f + 10f * Px, "", 7.5f * Px, TextRole.Quiet);
+        caption.anchor = TextAnchor.MiddleLeft;
+
+        // ── Hero card (Player Overview): greeting + 6 stat tiles ──
+        heroRoot = Child(panel, "Hero card");
+        heroRoot.gameObject.SetActive(false);
+        Tile(heroRoot, ContentCenterX, HeroY, ContentWidth, HeroHeight, -.006f, card, 10f * Px);
+        heroTitle = Themed(heroRoot, ContentLeftX + 14f * Px, HeroY + HeroHeight * .5f - 13f * Px, "", 12f * Px, TextRole.Primary);
+        heroTitle.anchor = TextAnchor.MiddleLeft;
+        heroSub = Themed(heroRoot, ContentLeftX + 14f * Px, HeroY + HeroHeight * .5f - 27f * Px, "", 8.5f * Px, TextRole.Muted);
+        heroSub.anchor = TextAnchor.MiddleLeft;
+        for (var i = 0; i < 6; i++)
+        {
+            var col = i % 3;
+            var row = i / 3;
+            var x = ContentLeftX + 14f * Px + HeroTileW * .5f + col * (HeroTileW + HeroTileGap);
+            var y = HeroGridTop - HeroTileH * .5f - row * (HeroTileH + HeroTileGap);
+            heroTileRenderers[i] = Tile(heroRoot, x, y, HeroTileW, HeroTileH, -.008f, rail, 8f * Px);
+            heroTileLabels[i] = Themed(heroRoot, x, y + HeroTileH * .5f - 7f * Px, "", 6.5f * Px, TextRole.Quiet, TextAnchor.MiddleCenter);
+            heroTileValues[i] = Themed(heroRoot, x, y - 5f * Px, "", 9f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
+        }
+
+        // ── Section label above rows (uppercase micro-label) ──
+        sectionLabel = Themed(panel, ContentLeftX + 2f * Px, 0f, "", 7f * Px, TextRole.Muted);
+        sectionLabel.anchor = TextAnchor.MiddleLeft;
+
+        // ── Module rows: BaseCards (radius 8, 46px tall, 50px pitch) ──
         rowsRoot = Child(panel, "Module rows");
         for (var index = 0; index < RowsPerPage; index++)
         {
-            var line = Child(rowsRoot, "Module card");
+            var line = Child(rowsRoot, "Module row");
             line.localPosition = new Vector3(0f, RowY(index), 0f);
 
-            Tile(line, ContentCenterX, 0f, ContentWidth + 2.4f * Px, RowHeight + 2.4f * Px, -.006f, rim, 8f * Px);
-            var surface = Tile(line, ContentCenterX, 0f, ContentWidth, RowHeight, -.007f, card, 8f * Px); RecordRestScale(surface);
-            var label = Themed(line, ContentLeftX + 14f * Px, .0085f, "", .0105f, TextRole.Primary);
-            var detail = Themed(line, ContentLeftX + 14f * Px, -.0105f, "", .0084f, TextRole.Muted);
+            var surface = Tile(line, ContentCenterX, 0f, ContentWidth, RowHeight, -.007f, card, 9f * Px); RecordRestScale(surface);
+            var label = Themed(line, 14f * Px, 5f * Px, "", 9.5f * Px, TextRole.Primary);
+            label.anchor = TextAnchor.MiddleLeft;
+            var detail = Themed(line, 14f * Px, -8f * Px, "", 8f * Px, TextRole.Muted);
+            detail.anchor = TextAnchor.MiddleLeft;
 
             // NullUI switch: 40×22 pill, radius 11
-            var chipBg = Tile(line, 0f, 0f, .068f, .0374f, -.010f, actionPill, 8f * Px);
-            var chipText = Themed(line, 0f, 0f, "", .0098f, TextRole.Primary, TextAnchor.MiddleCenter);
-            var toggleKnob = Tile(line, 0f, 0f, .0195f, .0195f, -.013f, white, .0097f);
+            var chipBg = Tile(line, 0f, 0f, 40f * Px, 22f * Px, -.010f, actionPill, 8f * Px);
+            var chipText = Themed(line, 0f, 0f, "", 8f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
+            var toggleKnob = Tile(line, 0f, 0f, 16f * Px, 16f * Px, -.013f, white, 8f * Px);
             toggleKnob.gameObject.SetActive(false);
             toggleKnobCurrentX[index] = 0f;
             toggleKnobTargetX[index] = 0f;
@@ -980,30 +1083,31 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             MeshRenderer? dotsIcon = null;
 
             // NullUI slider: value chip right, thin track at card bottom
-            var minusBtn = Tile(line, 0f, 0f, .034f, .034f, -.010f, actionPill, 8f * Px); RecordRestScale(minusBtn);
-            var minusLabel = Themed(line, 0f, 0f, "−", .0132f, TextRole.Primary, TextAnchor.MiddleCenter);
-            var trackBar = Tile(line, 0f, -.0205f, ContentWidth - 28f * Px, .0052f, -.009f, track, .0026f);
-            var trackFill = Tile(line, 0f, -.0205f, .010f, .0052f, -.010f, accent, .0026f);
-            var thumb = Tile(line, 0f, -.0205f, .0125f, .0185f, -.012f, white, .004f);
-            var plusBtn = Tile(line, 0f, 0f, .034f, .034f, -.010f, actionPill, 8f * Px); RecordRestScale(plusBtn);
-            var plusLabel = Themed(line, 0f, 0f, "+", .0132f, TextRole.Primary, TextAnchor.MiddleCenter);
+            var minusBtn = Tile(line, 0f, 0f, 30f * Px, 30f * Px, -.010f, actionPill, 8f * Px); RecordRestScale(minusBtn);
+            var minusLabel = Themed(line, 0f, 0f, "−", 12f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
+            var trackBar = Tile(line, 0f, -15f * Px, ContentWidth - 28f * Px, 4f * Px, -.009f, track, 2f * Px);
+            var trackFill = Tile(line, 0f, -15f * Px, .010f, 4f * Px, -.010f, accent, 2f * Px);
+            var thumb = Tile(line, 0f, -15f * Px, 10f * Px, 14f * Px, -.012f, white, 3f * Px);
+            var plusBtn = Tile(line, 0f, 0f, 30f * Px, 30f * Px, -.010f, actionPill, 8f * Px); RecordRestScale(plusBtn);
+            var plusLabel = Themed(line, 0f, 0f, "+", 12f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
 
             rows.Add(new RowView(
                 line.gameObject, surface, label, detail, chipBg, chipText, toggleKnob, dotsIcon,
                 trackBar, trackFill, thumb, minusBtn, minusLabel, plusBtn, plusLabel));
         }
 
-        // ── Footer: hint left (12px), theme pill + pagination right (14px margins) ──
-        message = Themed(panel, WindowLeft + MarginX, FooterY, "", .0086f, TextRole.Quiet);
+        // ── Footer: hint left, theme pill + pagination right ──
+        message = Themed(panel, WindowLeft + MarginX, FooterY, "", 7f * Px, TextRole.Quiet);
+        message.anchor = TextAnchor.MiddleLeft;
 
-        themePill = Tile(panel, ThemePillX, FooterY, .102f, .034f, -.007f, card, 8f * Px); RecordRestScale(themePill);
-        themeLabel = Themed(panel, ThemePillX, FooterY, "Theme: Dark", .0086f, TextRole.Muted, TextAnchor.MiddleCenter);
+        pageBack = Tile(panel, ContentRightX - 12f * Px, FooterY, 26f * Px, 22f * Px, -.007f, actionPill, 7f * Px); RecordRestScale(pageBack);
+        pageForward = Tile(panel, ContentRightX - 44f * Px, FooterY, 26f * Px, 22f * Px, -.007f, actionPill, 7f * Px); RecordRestScale(pageForward);
+        Themed(panel, ContentRightX - 12f * Px, FooterY, "‹", 11f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
+        Themed(panel, ContentRightX - 44f * Px, FooterY, "›", 11f * Px, TextRole.Primary, TextAnchor.MiddleCenter);
+        pagination = Themed(panel, ContentRightX - 30f * Px, FooterY, "", 8f * Px, TextRole.Muted, TextAnchor.MiddleCenter);
 
-        pageBack = Tile(panel, PageBackX, FooterY, .0425f, .034f, -.007f, actionPill, 8f * Px); RecordRestScale(pageBack);
-        pageForward = Tile(panel, PageForwardX, FooterY, .0425f, .034f, -.007f, actionPill, 8f * Px); RecordRestScale(pageForward);
-        Themed(panel, PageBackX, FooterY, "‹", .0145f, TextRole.Primary, TextAnchor.MiddleCenter);
-        Themed(panel, PageForwardX, FooterY, "›", .0145f, TextRole.Primary, TextAnchor.MiddleCenter);
-        pagination = Themed(panel, PaginationX, FooterY, "", .0092f, TextRole.Muted, TextAnchor.MiddleCenter);
+        themePill = Tile(panel, ContentRightX - 150f * Px, FooterY, 92f * Px, 22f * Px, -.007f, card, 7f * Px); RecordRestScale(themePill);
+        themeLabel = Themed(panel, ContentRightX - 150f * Px, FooterY, "Theme: Dark", 7.5f * Px, TextRole.Muted, TextAnchor.MiddleCenter);
     }
 
     private void BuildIntroLayout(Transform panel)
@@ -1013,8 +1117,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         Tile(panel, 0f, 0f, IntroWidth, PanelHeight, .003f, obsidian, ShellRadius);
 
         var top = PanelHeight * .5f;
-        Themed(panel, -.445f, top - 30f * Px, "AVELIS", .0155f, TextRole.Primary);
-        Themed(panel, .445f, top - 30f * Px, "Quest · " + Main.Version, .0105f, TextRole.Quiet, TextAnchor.MiddleRight);
+        Themed(panel, -.445f, top - 30f * Px, "AVELIS V3", .0155f, TextRole.Primary);
+        Themed(panel, .445f, top - 30f * Px, "v" + Main.Version, .0105f, TextRole.Quiet, TextAnchor.MiddleRight);
         introTitle = Themed(panel, -.445f, top - 78f * Px, "", .0185f, TextRole.Primary);
         introSub = Themed(panel, -.445f, top - 104f * Px, "", .0110f, TextRole.Muted);
 
@@ -1067,38 +1171,46 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
 
     private void BuildKeyboard()
     {
-        log.Msg("VR panel V7: building workspace search keyboard.");
+        log.Msg("VR panel V3: building NullUI search keyboard.");
         keyboardRoot = Child(hubRoot!, "Search keyboard");
         keyboardRoot.gameObject.SetActive(false);
 
-        Tile(keyboardRoot, ContentCenterX, -.005f, ContentWidth + .004f, .445f, -.012f, kbPanel, 8f * Px);
-        Tile(keyboardRoot, ContentCenterX, .160f, ContentWidth - .020f, .036f, -.014f, card, 8f * Px);
-        queryView = Themed(keyboardRoot, ContentLeftX + 14f * Px, .160f, "", .0125f, TextRole.Primary);
+        // Keyboard overlay covers the content zone between tab bar and footer.
+        var kbTop = TabBarY - TabHeight * .5f - 10f * Px;
+        var kbBottom = FooterY + 18f * Px;
+        var kbH = kbTop - kbBottom;
+        Tile(keyboardRoot, ContentCenterX, (kbTop + kbBottom) * .5f, ContentWidth + 4f * Px, kbH, -.012f, kbPanel, 10f * Px);
+
+        var queryY = kbTop - 26f * Px;
+        Tile(keyboardRoot, ContentCenterX, queryY, ContentWidth - 20f * Px, 30f * Px, -.014f, card, 8f * Px);
+        queryView = Themed(keyboardRoot, ContentLeftX + 14f * Px, queryY, "", 10f * Px, TextRole.Primary);
+        queryView.anchor = TextAnchor.MiddleLeft;
 
         for (var row = 0; row < KeyboardRows.Length; row++)
         {
             var keys = KeyboardRows[row];
-            var y = .100f - row * .044f;
+            var y = queryY - 34f * Px - row * 44f * Px;
             for (var col = 0; col < keys.Length; col++)
             {
-                var x = ContentLeftX + 14f * Px + (keys.Length * .055f - .055f) * .5f + (col - (keys.Length - 1) * .5f) * .055f + .0275f;
-                BuildKey(keys[col].ToString(), x, y, .049f, false);
+                var x = ContentLeftX + ContentWidth * .5f + (col - (keys.Length - 1) * .5f) * 52f * Px;
+                BuildKey(keys[col].ToString(), x, y, 48f * Px, false);
             }
         }
 
-        BuildKey("Cancel", ContentLeftX + 20f * Px, -.120f, .092f, false);
-        BuildKey("Space", ContentLeftX + 82f * Px, -.120f, .134f, false);
-        BuildKey("Delete", ContentLeftX + 160f * Px, -.120f, .092f, false);
-        BuildKey("Clear", ContentLeftX + 226f * Px, -.120f, .090f, false);
-        BuildKey("Apply", ContentLeftX + 296f * Px, -.120f, .132f, true);
+        var actionY = queryY - 34f * Px - 4 * 44f * Px;
+        BuildKey("Cancel", ContentLeftX + 42f * Px, actionY, 72f * Px, false);
+        BuildKey("Space", ContentLeftX + 122f * Px, actionY, 112f * Px, false);
+        BuildKey("Delete", ContentLeftX + 242f * Px, actionY, 72f * Px, false);
+        BuildKey("Clear", ContentLeftX + 322f * Px, actionY, 66f * Px, false);
+        BuildKey("Apply", ContentLeftX + 396f * Px, actionY, 72f * Px, true);
     }
 
     private void BuildKey(string key, float x, float y, float width, bool primary)
     {
-        var surface = Tile(keyboardRoot!, x, y, width, .034f, -.015f, primary ? accent : actionPill, 8f * Px);
+        var surface = Tile(keyboardRoot!, x, y, width, 38f * Px, -.015f, primary ? accent : actionPill, 8f * Px);
         RecordRestScale(surface);
-        Themed(keyboardRoot!, x, y, key, .0112f, primary ? TextRole.OnAccent : TextRole.Primary, TextAnchor.MiddleCenter);
-        keyTargets.Add((key, Box(x, y, width, .034f), surface));
+        Themed(keyboardRoot!, x, y, key, 10f * Px, primary ? TextRole.OnAccent : TextRole.Primary, TextAnchor.MiddleCenter);
+        keyTargets.Add((key, Box(x, y, width, 38f * Px), surface));
     }
 
     private void BuildBeam(Transform panel)
@@ -1170,6 +1282,43 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         catch { }
     }
 
+    /// <summary>
+    /// V7 hero card (Vind "System Info" pattern): greeting line plus a 3×2
+    /// grid of live stat tiles. Values refresh whenever the panel redraws.
+    /// </summary>
+    private void DrawHero()
+    {
+        if (heroRoot == null) return;
+
+        var hour = DateTime.Now.Hour;
+        var greeting = hour switch
+        {
+            < 5 => "Up late",
+            < 12 => "Good morning",
+            < 18 => "Good afternoon",
+            _ => "Good evening",
+        };
+        heroTitle!.text = $"{greeting}, Operator";
+        heroSub!.text = Clip(menu.RuntimeStatus, 60);
+
+        var (ping, players, networked, avatar) = menu.SessionStats();
+        var health = player.HealthRegenLabel;
+        var tiles = new (string Label, string Value)[]
+        {
+            ("FPS", Mathf.RoundToInt(fpsSmoothed).ToString()),
+            ("PING", networked ? $"{ping} ms" : "—"),
+            ("PLAYERS", networked ? players.ToString() : "Solo"),
+            ("HEALTH", Clip(health, 12)),
+            ("AVATAR", Clip(avatar, 14)),
+            ("MODE", networked ? "Fusion" : "Solo"),
+        };
+        for (var i = 0; i < 6 && i < tiles.Length; i++)
+        {
+            heroTileLabels[i]!.text = tiles[i].Label;
+            heroTileValues[i]!.text = tiles[i].Value;
+        }
+    }
+
     private List<ModuleEntry> BuildFilteredEntries()
     {
         var list = new List<ModuleEntry>();
@@ -1211,7 +1360,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             headerPinBtn.sharedMaterial = pinnedInWorld ? accent : actionPill;
             if (headerPinIcon != null && pinMutedMat != null)
                 headerPinIcon.sharedMaterial = pinnedInWorld && pinWhiteMat != null ? pinWhiteMat : pinMutedMat;
-            Add(HeaderBtnX(2), TopbarCenterY, .0442f, .0442f, TogglePinInWorld, headerPinBtn);
+            Add(HeaderBtnX(2), TopbarMidY, 26f * Px, 26f * Px, TogglePinInWorld, headerPinBtn);
         }
 
         // Topbar control buttons (NullUI: search, settings, pin, close)
@@ -1220,7 +1369,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             headerSearchBtn.sharedMaterial = moduleSearchMode ? accent : actionPill;
             if (headerSearchIcon != null && searchMutedMat != null)
                 headerSearchIcon.sharedMaterial = moduleSearchMode && searchWhiteMat != null ? searchWhiteMat : searchMutedMat;
-            Add(HeaderBtnX(0), TopbarCenterY, .0442f, .0442f, () =>
+            Add(HeaderBtnX(0), TopbarMidY, 26f * Px, 26f * Px, () =>
             {
                 editing = null;
                 moduleSearchMode = true;
@@ -1229,26 +1378,70 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         }
         if (headerGearBtn != null)
         {
-            Add(HeaderBtnX(1), TopbarCenterY, .0442f, .0442f, () =>
+            Add(HeaderBtnX(1), TopbarMidY, 26f * Px, 26f * Px, () =>
             {
                 editing = null;
                 moduleSearchMode = false;
                 moduleFilter = "";
                 sectionIndex = menu.Sections.Length - 1;
                 pageIndex = 0;
+                contentTab = 0;
             }, headerGearBtn);
         }
-        if (headerCloseBtn != null) Add(HeaderBtnX(3), TopbarCenterY, .0442f, .0442f, Deactivate, headerCloseBtn);
+        if (headerCloseBtn != null) Add(HeaderBtnX(3), TopbarMidY, 26f * Px, 26f * Px, Deactivate, headerCloseBtn);
 
         if (themePill != null && themeLabel != null)
         {
             themeLabel.text = ui.Theme == "dark" ? "Theme: Dark" : "Theme: Light";
-            Add(ThemePillX, FooterY, .102f, .034f, () => ToggleTheme(), themePill);
+            Add(ContentRightX - 150f * Px, FooterY, 92f * Px, 22f * Px, () => ToggleTheme(), themePill);
         }
 
-        // Tab rail category items (NullUI: 34px rounded-10 pills, sliding indicator)
-        for (var index = 0; index < SectionIcons.Length; index++)
+        // Dock buttons (V7): theme, audio, world-pin
+        for (var i = 0; i < 3; i++)
         {
+            var dockIndex = i;
+            var x = WindowLeft + MarginX + 13f * Px + i * (DockIconSize + DockGap);
+            Add(x, DockY, DockIconSize, DockIconSize, () =>
+            {
+                switch (dockIndex)
+                {
+                    case 0:
+                        ToggleTheme();
+                        break;
+                    case 1:
+                        menu.Settings.UiAudio.Value = menu.Settings.UiAudio.On ? 0f : 1f;
+                        menu.Settings.Save();
+                        menu.SetStatus(menu.Settings.UiAudio.On ? "UI audio on." : "UI audio muted.");
+                        PlaySound(tapClip, .4f);
+                        break;
+                    default:
+                        TogglePinInWorld();
+                        break;
+                }
+            }, dockTiles[i]);
+            if (dockTiles[i] != null)
+                dockTiles[i]!.sharedMaterial = dockIndex switch
+                {
+                    0 => ui.Theme == "light" ? accent : actionPill,
+                    1 => menu.Settings.UiAudio.On ? actionPill : accent,
+                    _ => pinnedInWorld ? accent : actionPill,
+                };
+        }
+
+        // Grouped sidebar items (V7): group micro-labels + nav pills
+        var groupIndex = 0;
+        foreach (var (kind, y, index) in SidebarRows())
+        {
+            if (kind == "label")
+            {
+                if (groupIndex < sidebarGroupLabels.Count)
+                {
+                    var (label, _) = SidebarGroups[groupIndex];
+                    sidebarGroupLabels[groupIndex].text = label.ToUpperInvariant();
+                }
+                groupIndex++;
+                continue;
+            }
             var tab = index;
             var isActive = !moduleSearchMode && moduleFilter.Length == 0 && tab == sectionIndex;
             navTiles[index].sharedMaterial = isActive ? activeNav : rail;
@@ -1256,53 +1449,59 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             navLabels[index].color = isActive ? Bright : Muted;
             if (navIcons[index] != null)
                 navIcons[index].sharedMaterial = isActive ? navIconActiveMats[index] : navIconMats[index];
-            Add(TabStripX, SidebarRowY(index), TabStripWidth, NavItemHeight, () =>
+            Add(WindowLeft + SidebarWidth * .5f, y, SidebarWidth - 2f * MarginX, NavItemHeight, () =>
             {
                 sectionIndex = tab;
                 pageIndex = 0;
+                contentTab = 0;
                 editing = null;
                 moduleSearchMode = false;
                 moduleFilter = "";
             }, navTiles[index]);
         }
 
+        // Secondary tab bar (V7): Overview / Gameplay / Utilities
+        var tabX = ContentLeftX + 12f * Px;
+        var tabNames = new[] { "Overview", "Gameplay", "Utilities" };
+        for (var i = 0; i < 3; i++)
+        {
+            var captured = i;
+            var w = TabPadX * 2f + tabNames[i].Length * 5.6f * Px;
+            var active = i == contentTab;
+            if (tabTiles[i] != null)
+                tabTiles[i]!.sharedMaterial = active ? activeNav : rail;
+            if (tabLabels[i] != null)
+                tabLabels[i]!.color = active ? Bright : Muted;
+            var cx = tabX + w * .5f;
+            Add(cx, TabBarY, w, TabHeight, () =>
+            {
+                contentTab = captured;
+                pageIndex = 0;
+            }, tabTiles[i]);
+            tabX += w + TabGap;
+        }
+
         var filteringModules = moduleFilter.Length > 0 && !moduleSearchMode;
 
         if (moduleSearchMode)
         {
-            heading!.text = "Search Modules";
-            caption!.text = "Filter across all categories";
+            heading!.text = "· searching all categories";
+            caption!.text = "";
         }
         else if (editing != null)
         {
-            heading!.text = HubLocale.SearchTitle(lang);
+            heading!.text = $"· {Clip(HubLocale.SearchTitle(lang), 24)}";
             caption!.text = Clip(HubLocale.SearchHint(lang, menu.Settings.LeftHanded.On), 30);
         }
         else if (filteringModules)
         {
-            heading!.text = $"Filter: {Clip(moduleFilter, 14)}";
-            caption!.text = "Click any category to clear";
+            heading!.text = $"· filter: {Clip(moduleFilter, 14)}";
+            caption!.text = "Select any category to clear";
         }
         else
         {
-            heading!.text = secTitle;
-            caption!.text = Clip(secDesc, 52);
-        }
-
-        var viewNames = new[] { "All modules", "Available", "Locked" };
-        for (var index = 0; index < viewTabTiles.Length; index++)
-        {
-            var tab = index;
-            var selected = rowFilter == tab;
-            viewTabTiles[index].sharedMaterial = selected ? activeNav : actionPill;
-            viewTabLabels[index].color = selected ? Bright : Muted;
-            viewTabLabels[index].text = viewNames[index];
-            Add(ViewTabX(index), PanelHeight * .5f - 108f * Px,
-                (index == 0 ? 92f : index == 1 ? 98f : 82f) * Px, 25f * Px, () =>
-                {
-                    rowFilter = tab;
-                    pageIndex = 0;
-                }, viewTabTiles[index]);
+            heading!.text = "";
+            caption!.text = "";
         }
 
         var statusText = string.IsNullOrWhiteSpace(menu.Status) ? HubLocale.ControlHint(menu.Settings) : menu.Status;
@@ -1327,22 +1526,44 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             return;
         }
 
-        var entries = filteringModules
-            ? BuildFilteredEntries()
-            : section.Rows.Select(r => new ModuleEntry(sectionIndex, r)).ToList();
+        // V7 entries: the secondary tab filters rows. Overview shows a hero
+        // card (Player) + first rows; Gameplay = gameplay rows; Utilities =
+        // non-gameplay rows. Search/filter overrides the tabs.
+        List<ModuleEntry> entries;
+        if (filteringModules)
+            entries = BuildFilteredEntries();
+        else if (contentTab > 0)
+            entries = section.Rows
+                .Where(r => menu.Enabled(r) || r.Setting != null)
+                .Where(r => (contentTab == 1) == r.Gameplay)
+                .Select(r => new ModuleEntry(sectionIndex, r)).ToList();
+        else
+            entries = section.Rows.Select(r => new ModuleEntry(sectionIndex, r)).ToList();
 
-        if (rowFilter == 1)
-            entries = entries.Where(entry => menu.Enabled(entry.Row)).ToList();
-        else if (rowFilter == 2)
-            entries = entries.Where(entry => !menu.Enabled(entry.Row)).ToList();
+        // V7: hero card + section label + rows shift depending on page type.
+        var heroVisible = contentTab == 0 && !filteringModules && moduleSearchMode == false && editing == null && sectionIndex == 0;
+        if (heroRoot != null) heroRoot.gameObject.SetActive(heroVisible);
 
-        var pages = Math.Max(1, (entries.Count + RowsPerPage - 1) / RowsPerPage);
+        // Hero pages show one row fewer (footer clearance).
+        var effectiveRows = heroVisible ? 3 : 4;
+        var pages = Math.Max(1, (entries.Count + effectiveRows - 1) / effectiveRows);
         pageIndex = Mathf.Clamp(pageIndex, 0, pages - 1);
         pagination!.text = $"{pageIndex + 1} / {pages}";
         pageBack!.sharedMaterial = pageIndex > 0 ? activeNav : actionPill;
         pageForward!.sharedMaterial = pageIndex + 1 < pages ? activeNav : actionPill;
-        if (pageIndex > 0) Add(PageBackX, FooterY, .0425f, .034f, () => pageIndex--, pageBack);
-        if (pageIndex + 1 < pages) Add(PageForwardX, FooterY, .0425f, .034f, () => pageIndex++, pageForward);
+        if (pageIndex > 0) Add(ContentRightX - 12f * Px, FooterY, 26f * Px, 22f * Px, () => pageIndex--, pageBack);
+        if (pageIndex + 1 < pages) Add(ContentRightX - 44f * Px, FooterY, 26f * Px, 22f * Px, () => pageIndex++, pageForward);
+
+        var rowsTop = heroVisible ? RowsY0Hero : RowsY0Plain;
+        if (sectionLabel != null)
+        {
+            // Label sits in the gap above the rows: 4px + 7px label + 4px.
+            var labelY = rowsTop + RowHeight * .5f + 8f * Px;
+            sectionLabel.transform.localPosition = new Vector3(ContentLeftX + 2f * Px, labelY, -.018f);
+            sectionLabel.text = heroVisible ? "QUICK ACTIONS" : contentTab == 2 ? "UTILITIES" : "GAMEPLAY";
+            sectionLabel.color = Muted;
+        }
+        if (heroVisible) DrawHero();
 
         // NullUI switch geometry: 40×22 pill anchored 14px from the card's
         // right edge; 16px knob inset 3px / 19px when on.
@@ -1355,7 +1576,14 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         for (var index = 0; index < rows.Count; index++)
         {
             var view = rows[index];
-            var entryIndex = pageIndex * RowsPerPage + index;
+            if (heroVisible && index >= 3)
+            {
+                view.Root.SetActive(false);
+                toggleKnobVisible[index] = false;
+                view.ToggleKnob.gameObject.SetActive(false);
+                continue;
+            }
+            var entryIndex = pageIndex * effectiveRows + index;
             view.Root.SetActive(entryIndex < entries.Count);
             if (entryIndex >= entries.Count)
             {
@@ -1367,7 +1595,8 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var row = entries[entryIndex].Row;
             var detail = row.Value?.Invoke();
             var available = menu.Enabled(row);
-            var ordinate = RowY(index);
+            var ordinate = rowsTop - index * RowPitch;
+            view.Root.transform.localPosition = new Vector3(0f, ordinate, 0f);
 
             var isToggle = row.Setting?.Toggle == true;
             var isSlider = row.Setting?.Toggle == false;
@@ -1378,11 +1607,11 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             view.Surface.sharedMaterial = card;
             view.Label.text = Clip(row.Title, isSlider ? 24 : 30);
             view.Label.color = !available ? Quiet : Bright;
-            view.Label.transform.localPosition = new Vector3(ContentLeftX + 14f * Px, string.IsNullOrEmpty(detail) ? 0f : .0085f, -.018f);
+            view.Label.transform.localPosition = new Vector3(14f * Px, string.IsNullOrEmpty(detail) ? 0f : 5f * Px, -.018f);
 
             view.Detail.text = Clip(detail ?? "", isSlider ? 26 : 34);
             view.Detail.color = isToggleOn ? new Color(1f, 1f, 1f, .82f) : Muted;
-            view.Detail.transform.localPosition = new Vector3(ContentLeftX + 14f * Px, -.0105f, -.018f);
+            view.Detail.transform.localPosition = new Vector3(14f * Px, -8f * Px, -.018f);
 
             view.Track.gameObject.SetActive(isSlider);
             view.TrackFill.gameObject.SetActive(isSlider);
@@ -1423,41 +1652,41 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                     toggleKnobVisible[index] = false;
                     view.ToggleKnob.gameObject.SetActive(false);
 
-                    // NullUI slider: value chip right-aligned, thin white
-                    // track hugging the card bottom.
+                    // NullUI slider: value chip top-right, thin white
+                    // track hugging the card bottom (-15px).
                     var rate = Mathf.InverseLerp(setting.Minimum, setting.Maximum, setting.Value);
-                    var trackLeft = ContentLeftX + 14f * Px;
+                    var trackLeft = 14f * Px;
                     var trackWidth = ContentWidth - 28f * Px;
-                    var fillWidth = Mathf.Max(.004f, trackWidth * rate);
+                    var fillWidth = Mathf.Max(4f * Px, trackWidth * rate);
 
-                    view.ChipBg.transform.localPosition = new Vector3(ContentLeftX + ContentWidth - 32f * Px, .009f, -.010f);
-                    view.ChipBg.transform.localScale = new Vector3(.058f, .0238f, 1f);
+                    view.ChipBg.transform.localPosition = new Vector3(ContentWidth - 36f * Px, 11f * Px, -.010f);
+                    view.ChipBg.transform.localScale = new Vector3(58f * Px, 20f * Px, 1f);
                     view.ChipBg.sharedMaterial = actionPill;
                     view.ChipText.gameObject.SetActive(true);
-                    view.ChipText.transform.localPosition = new Vector3(ContentLeftX + ContentWidth - 32f * Px, .009f, -.018f);
+                    view.ChipText.transform.localPosition = new Vector3(ContentWidth - 36f * Px, 11f * Px, -.018f);
                     view.ChipText.color = available ? Muted : Color.Lerp(Muted, Quiet, .35f);
                     view.ChipText.text = available ? HubMenu.Format(setting) : "Lock";
 
-                    view.Track.transform.localScale = new Vector3(trackWidth, .0052f, 1f);
-                    view.Track.transform.localPosition = new Vector3(trackLeft + trackWidth * .5f, -.0205f, -.009f);
-                    view.TrackFill.transform.localScale = new Vector3(fillWidth, .0052f, 1f);
-                    view.TrackFill.transform.localPosition = new Vector3(trackLeft + fillWidth * .5f, -.0205f, -.010f);
-                    view.Thumb.transform.localPosition = new Vector3(trackLeft + trackWidth * rate, -.0205f, -.012f);
+                    view.Track.transform.localScale = new Vector3(trackWidth, 4f * Px, 1f);
+                    view.Track.transform.localPosition = new Vector3(trackLeft + trackWidth * .5f, -15f * Px, -.009f);
+                    view.TrackFill.transform.localScale = new Vector3(fillWidth, 4f * Px, 1f);
+                    view.TrackFill.transform.localPosition = new Vector3(trackLeft + fillWidth * .5f, -15f * Px, -.010f);
+                    view.Thumb.transform.localPosition = new Vector3(trackLeft + trackWidth * rate, -15f * Px, -.012f);
                     view.Thumb.sharedMaterial = available ? white : divider;
-                    view.Thumb.transform.localScale = new Vector3(.0115f, .0175f, 1f);
+                    view.Thumb.transform.localScale = new Vector3(10f * Px, 14f * Px, 1f);
 
-                    var minusX = ContentLeftX + ContentWidth - 20f * Px;
-                    var plusX = ContentLeftX + ContentWidth - 150f * Px;
-                    view.MinusBtn.transform.localPosition = new Vector3(minusX, -.011f, -.010f);
-                    view.MinusLabel.transform.localPosition = new Vector3(minusX, -.011f, -.018f);
-                    view.PlusBtn.transform.localPosition = new Vector3(plusX, -.011f, -.010f);
-                    view.PlusLabel.transform.localPosition = new Vector3(plusX, -.011f, -.018f);
+                    var minusX = ContentWidth - 22f * Px;
+                    var plusX = ContentWidth - 150f * Px;
+                    view.MinusBtn.transform.localPosition = new Vector3(minusX, -2f * Px, -.010f);
+                    view.MinusLabel.transform.localPosition = new Vector3(minusX, -2f * Px, -.018f);
+                    view.PlusBtn.transform.localPosition = new Vector3(plusX, -2f * Px, -.010f);
+                    view.PlusLabel.transform.localPosition = new Vector3(plusX, -2f * Px, -.018f);
                     view.MinusLabel.color = view.PlusLabel.color = available ? Bright : Quiet;
 
                     if (available)
                     {
-                        Add(minusX, ordinate - .011f, .034f, .034f, () => menu.Activate(row, setting.Value - setting.Step), view.MinusBtn);
-                        Add(plusX, ordinate - .011f, .034f, .034f, () => menu.Activate(row, setting.Value + setting.Step), view.PlusBtn);
+                        Add(ContentLeftX + minusX, ordinate - 11f * Px, 30f * Px, 30f * Px, () => menu.Activate(row, setting.Value - setting.Step), view.MinusBtn);
+                        Add(ContentLeftX + plusX, ordinate - 11f * Px, 30f * Px, 30f * Px, () => menu.Activate(row, setting.Value + setting.Step), view.PlusBtn);
                         targets.Add(new Target(Box(ContentCenterX, ordinate, ContentWidth, RowHeight), part => menu.Activate(row, Mathf.Lerp(setting.Minimum, setting.Maximum, part)), null, row, setting));
                     }
                 }
@@ -1704,6 +1933,64 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         return material;
     }
 
+    /// <summary>
+    /// Decodes the embedded AVELIS V3 wordmark (4-bit alpha mask, RLE) into a
+    /// white-on-transparent RGBA texture on Sprites/Default, which honors the
+    /// alpha and multiplies by the tint. Returns null when textures are
+    /// unavailable so the caller can fall back.
+    /// </summary>
+    private Material? WordmarkMaterial(Shader? shader)
+    {
+        if (shader == null) return null;
+        try
+        {
+            const int w = AvelisWordmark.Width;
+            const int h = AvelisWordmark.Height;
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            assets.Add(texture);
+
+            // Decode RLE ((run, nibble) pairs) into a bottom-up RGBA buffer:
+            // Unity's first pixel is the bottom-left, the mask's is top-left.
+            var pixels = new byte[w * h * 4];
+            var hex = AvelisWordmark.Mask;
+            var dst = 0;
+            for (var pair = 0; pair < hex.Length; pair += 4)
+            {
+                var run = Convert.ToByte(hex.Substring(pair, 2), 16);
+                var nibble = Convert.ToByte(hex.Substring(pair + 2, 2), 16);
+                var alpha = (byte)(nibble * 17); // 0..15 → 0..255
+                for (var r = 0; r < run; r++)
+                {
+                    // dst walks top-down in mask order; map to bottom-up rows.
+                    var maskIndex = dst;
+                    var row = maskIndex / w;                 // 0 = top
+                    var col = maskIndex - row * w;
+                    var bottomRow = h - 1 - row;
+                    var o = (bottomRow * w + col) * 4;
+                    pixels[o] = 255;
+                    pixels[o + 1] = 255;
+                    pixels[o + 2] = 255;
+                    pixels[o + 3] = alpha;
+                    dst++;
+                }
+            }
+
+            var raw = new Il2CppStructArray<byte>(pixels.Length);
+            for (var i = 0; i < pixels.Length; i++) raw[i] = pixels[i];
+            texture.LoadRawTextureData(raw);
+            texture.Apply(false, false);
+
+            var material = Material(shader, Color.white, 3003);
+            material.mainTexture = texture;
+            return material;
+        }
+        catch (Exception exception)
+        {
+            log.Warning($"VR panel: wordmark texture failed: {exception.GetBaseException().Message}");
+            return null;
+        }
+    }
+
     private Shader? FindShader(string name)
     {
         try
@@ -1801,8 +2088,13 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         item.localPosition = new Vector3(x, y, -.018f);
         var mesh = item.gameObject.AddComponent<TextMesh>();
         if (mesh == null) throw new InvalidOperationException("TextMesh is unavailable for VR panel labels.");
+        // Rendered line height = characterSize × fontSize / 10 world units.
+        // Divide by 4.8 (not 10) because Unity's bitmap font metrics make the
+        // visible glyph box ~2.08× the point size; this was measured so that a
+        // "size" of S renders text whose em box is exactly S world units tall,
+        // keeping typography and geometry on the same coordinate scale.
         mesh.fontSize = 48;
-        mesh.characterSize = size * .31f;
+        mesh.characterSize = size / 4.8f;
         mesh.anchor = anchor;
         mesh.alignment = anchor is TextAnchor.MiddleCenter or TextAnchor.UpperCenter or TextAnchor.LowerCenter
             ? TextAlignment.Center
