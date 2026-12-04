@@ -2,6 +2,8 @@
   <img src="WordmarkV3.png" width="350" />
 </p>
 
+<hr />
+
 # Avelis Hub BL · Avelis V2
 
 Avelis Hub BL (**Avelis V2**, `v1.0.2`) is an Android-only **BONELAB code mod** for standalone Meta Quest. It features a dual-panel **wrist-anchored VR ClickGUI**, a live **Quest Browser Web Dashboard** (`DashboardServer`), procedural UI audio & haptic feedback, world-space pin-to-float anchoring, animated toggle pills, click ripples, and an onboarding setup flow for **language** and **handedness** (Right-Handed or Left-Handed). Everything works in both Solo and **LabFusion** multiplayer sessions, with networked spawning automatically routed through `LabFusion.RPC.NetworkAssetSpawner` alongside real-time lobby threat defense.
