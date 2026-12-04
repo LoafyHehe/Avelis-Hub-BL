@@ -198,8 +198,6 @@ internal sealed class HubMenu
             new Section("Fusion Ops", "Lobby defense, threat alerts, admin tools, waypoints & moderation", new[]
             {
                 Do("Fusion status", fusion.LobbyDetails, gameplay: false, value: fusion.SessionLabel),
-                Option("Auto-generate Fusion bits", settings.AutoGenerateBits, () => fusion.CanBits, gameplay: false),
-                Do("Give 100M Fusion bits", () => fusion.GiveBits(100_000_000, true), () => fusion.CanBits, gameplay: false, value: fusion.BitCountLabel),
                 Do("Leave Fusion Server & Clear All", () => { var r = fusion.LeaveServer(); var c = spawn.DeleteEverything(); return $"{r} · {c}"; }, () => fusion.IsNetworked(), gameplay: false),
                 Do("Threat Alert · View Details", defense.ViewActiveThreatDetails, gameplay: false, value: defense.ActiveAlertSummary),
                 Do("Alert Action: Leave Lobby", () => defense.LeaveLobby(), () => fusion.IsNetworked(), gameplay: false),

@@ -1,139 +1,136 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark" data-rows-per-page="7">
+<html lang="en" data-theme="dark" data-rows-per-page="6">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Avelis Hub BL</title>
 <style>
+  /* ────────────────────────────────────────────────────────────────
+     AVELIS × NULLUI DESIGN TOKENS (Vind UI Reborn)
+     Extracted from the NullUI 2.8.1 source theme table:
+       Background #101010 · Surface #181818 · Text #F0F0F0
+       TextDim #96969B · Accent #FFFFFF · Danger #CDCDD2
+       CornerRadius 16 · CornerRadiusSm 8 · Margin 14
+     Strokes are white at 88-95% transparency (hairline gray).
+     ──────────────────────────────────────────────────────────────── */
   :root {
-    --layout-sidebar-width: 0.265;
-    --layout-panel-width: 0.690;
-    --layout-panel-height: 0.680;
-    --layout-radius-shell: 0.014;
-    --layout-panel-center-x: 0.140;
-
-    --specular-angle: 0;
-    --specular-strength: 0;
-    --specular-card-strength: 0;
-    --specular-width: 0.36;
-    --specular-card-width: 0.30;
-    --specular-secondary: 0;
-    --rim-strength: 0.03;
-    --rim-width: 0.010;
-
-    /* Vind/NullUI theme: near-black monochrome surfaces (#101010/#181818),
-       WHITE as the accent, hairline white borders, iOS-style switches. */
-
-    --glass-shell-tint: #181818;
-    --glass-shell-alpha: 0.97;
-    --glass-rail-tint: #181818;
-    --glass-rail-alpha: 0.98;
-    --glass-header-tint: #101010;
-    --glass-header-alpha: 0.98;
-    --glass-keyboard-tint: #101010;
-    --glass-keyboard-alpha: 0.98;
-    --glass-card-tint: #1e1e1e;
-    --glass-card-alpha: 0.94;
-    --hover-tint: #262626;
-    --hover-alpha: 0.96;
-
-    --rim-glow-tint: #2e2e2e;
-    --rim-glow-alpha: 0.95;
-    --divider-tint: #2a2a2a;
-    --divider-alpha: 0.95;
-
-    --accent: #ffffff;
-    --accent-alpha: 0.98;
-    --accent-nav-tint: #262626;
-    --accent-nav-alpha: 0.96;
-    --accent-soft-tint: #ffffff;
-    --accent-soft-alpha: 0.24;
-
-    --toggle-off-tint: #2e3231;
-    --toggle-off-alpha: 0.96;
-    --toggle-on: #ffffff;
-    --toggle-on-alpha: 0.98;
-    --action-pill-tint: #232323;
-    --action-pill-alpha: 0.96;
-    --track-tint: #ffffff;
-    --track-alpha: 0.10;
-    --thumb-tint: #f1f3f6;
-
+    --glass-shell-tint: #202020;      /* window background */
+    --glass-shell-alpha: 1;
+    --glass-rail-tint: #1b1b1b;       /* tab rail = same as window (NullUI) */
+    --glass-rail-alpha: 1;
+    --glass-header-tint: #242424;     /* topbar = transparent over window */
+    --glass-header-alpha: 1;
+    --glass-keyboard-tint: #181818;   /* Surface */
+    --glass-keyboard-alpha: 1;
+    --glass-card-tint: #303030;       /* white@4% over #101010 ≈ #1a1a1a */
+    --glass-card-alpha: 1;
+    --hover-tint: #3a3a3a;            /* white@10% */
+    --hover-alpha: 1;
+    --rim-glow-tint: #3a3a3a;         /* window stroke: white@8% */
+    --rim-glow-alpha: 1;
+    --divider-tint: #383838;          /* white@6-7% */
+    --divider-alpha: 1;
+    --accent: #ffffff;                /* pure white accent (monochrome) */
+    --accent-alpha: 1;
+    --accent-nav-tint: #414141;       /* selected tab: white@12% */
+    --accent-nav-alpha: 1;
+    --accent-soft-tint: #2e2e2e;
+    --accent-soft-alpha: 1;
+    --toggle-off-tint: #232625;       /* NullUI #2e3231 @ 68% over #101010 */
+    --toggle-off-alpha: 1;
+    --toggle-on: #ffffff;             /* ON = solid white pill */
+    --toggle-on-alpha: 1;
+    --action-pill-tint: #383838;      /* keyboard keys / small buttons */
+    --action-pill-alpha: 1;
+    --track-tint: #2a2a2a;            /* slider track: white@9% */
+    --track-alpha: 1;
+    --thumb-tint: #f0f0f0;
     --text-primary: #f0f0f0;
     --text-muted: #96969b;
-    --text-quiet: #646469;
+    --text-quiet: #6b6b71;
     --text-accent: #ffffff;
+
+    /* NullUI layout metrics, in panel units (1 unit = 1 m).
+       Reference window 560×360 px → panel 0.955 × 0.610 m ⇒ 1px ≈ 0.0017 m. */
+    --layout-sidebar-width: 0.226;    /* 130 px tab rail */
+    --layout-panel-width: 0.729;      /* content 560-144-14-14 = 388 px? no: full window minus rail zone */
+    --layout-panel-center-x: 0.1485;
+    --layout-panel-height: 0.612;     /* 360 px */
+    --layout-radius-shell: 0.027;     /* CornerRadius 16 px */
+    --layout-radius-card: 0.0135;     /* CornerRadiusSm 8 px */
+    --layout-radius-nav: 0.017;       /* tab pill 10 px */
+    --layout-margin: 0.0238;          /* Margin 14 px */
   }
 
   [data-theme="dark"] {
-    --glass-shell-tint: #181818;
-    --glass-shell-alpha: 0.97;
-    --glass-rail-tint: #181818;
-    --glass-rail-alpha: 0.98;
-    --glass-header-tint: #101010;
-    --glass-header-alpha: 0.98;
-    --glass-keyboard-tint: #101010;
-    --glass-keyboard-alpha: 0.98;
-    --glass-card-tint: #1e1e1e;
-    --glass-card-alpha: 0.94;
-    --hover-tint: #262626;
-    --hover-alpha: 0.96;
-    --rim-glow-tint: #2e2e2e;
-    --rim-glow-alpha: 0.95;
-    --divider-tint: #2a2a2a;
-    --divider-alpha: 0.95;
+    --glass-shell-tint: #202020;
+    --glass-shell-alpha: 1;
+    --glass-rail-tint: #1b1b1b;
+    --glass-rail-alpha: 1;
+    --glass-header-tint: #242424;
+    --glass-header-alpha: 1;
+    --glass-keyboard-tint: #181818;
+    --glass-keyboard-alpha: 1;
+    --glass-card-tint: #303030;
+    --glass-card-alpha: 1;
+    --hover-tint: #3a3a3a;
+    --hover-alpha: 1;
+    --rim-glow-tint: #3a3a3a;
+    --rim-glow-alpha: 1;
+    --divider-tint: #383838;
+    --divider-alpha: 1;
     --accent: #ffffff;
-    --accent-alpha: 0.98;
-    --accent-nav-tint: #262626;
-    --accent-nav-alpha: 0.96;
-    --accent-soft-tint: #ffffff;
-    --accent-soft-alpha: 0.24;
-    --toggle-off-tint: #2e3231;
-    --toggle-off-alpha: 0.96;
+    --accent-alpha: 1;
+    --accent-nav-tint: #414141;
+    --accent-nav-alpha: 1;
+    --accent-soft-tint: #2e2e2e;
+    --accent-soft-alpha: 1;
+    --toggle-off-tint: #232625;
+    --toggle-off-alpha: 1;
     --toggle-on: #ffffff;
-    --toggle-on-alpha: 0.98;
-    --action-pill-tint: #232323;
-    --action-pill-alpha: 0.96;
-    --track-tint: #ffffff;
-    --track-alpha: 0.10;
-    --thumb-tint: #f1f3f6;
+    --toggle-on-alpha: 1;
+    --action-pill-tint: #383838;
+    --action-pill-alpha: 1;
+    --track-tint: #2a2a2a;
+    --track-alpha: 1;
+    --thumb-tint: #f0f0f0;
     --text-primary: #f0f0f0;
     --text-muted: #96969b;
-    --text-quiet: #646469;
+    --text-quiet: #6b6b71;
     --text-accent: #ffffff;
   }
 
   [data-theme="light"] {
-    --glass-shell-tint: #ececec;
-    --glass-shell-alpha: 0.97;
-    --glass-rail-tint: #ececec;
-    --glass-rail-alpha: 0.98;
-    --glass-header-tint: #e2e2e2;
-    --glass-header-alpha: 0.98;
-    --glass-keyboard-tint: #e4e4e4;
-    --glass-keyboard-alpha: 0.98;
-    --glass-card-tint: #e3e3e3;
-    --glass-card-alpha: 0.96;
-    --hover-tint: #d7d7d7;
-    --hover-alpha: 0.98;
-    --rim-glow-tint: #c9c9c9;
-    --rim-glow-alpha: 0.96;
-    --divider-tint: #d2d2d2;
-    --divider-alpha: 0.95;
+    --glass-shell-tint: #f2f2f2;
+    --glass-shell-alpha: 1;
+    --glass-rail-tint: #f2f2f2;
+    --glass-rail-alpha: 1;
+    --glass-header-tint: #f2f2f2;
+    --glass-header-alpha: 1;
+    --glass-keyboard-tint: #eaeaea;
+    --glass-keyboard-alpha: 1;
+    --glass-card-tint: #ffffff;
+    --glass-card-alpha: 1;
+    --hover-tint: #e4e4e4;
+    --hover-alpha: 1;
+    --rim-glow-tint: #d4d4d4;
+    --rim-glow-alpha: 1;
+    --divider-tint: #dedede;
+    --divider-alpha: 1;
     --accent: #111111;
-    --accent-alpha: 0.98;
+    --accent-alpha: 1;
     --accent-nav-tint: #dcdcdc;
-    --accent-nav-alpha: 0.96;
-    --accent-soft-tint: #111111;
-    --accent-soft-alpha: 0.16;
+    --accent-nav-alpha: 1;
+    --accent-soft-tint: #dcdcdc;
+    --accent-soft-alpha: 1;
     --toggle-off-tint: #d0d0d0;
-    --toggle-off-alpha: 0.96;
+    --toggle-off-alpha: 1;
     --toggle-on: #111111;
-    --toggle-on-alpha: 0.98;
-    --action-pill-tint: #d8d8d8;
-    --action-pill-alpha: 0.96;
-    --track-tint: #111111;
-    --track-alpha: 0.12;
+    --toggle-on-alpha: 1;
+    --action-pill-tint: #e2e2e2;
+    --action-pill-alpha: 1;
+    --track-tint: #d6d6d6;
+    --track-alpha: 1;
     --thumb-tint: #1d2028;
     --text-primary: #1c1c1c;
     --text-muted: #55555b;
@@ -152,180 +149,133 @@
     justify-content: center;
     padding: 24px;
   }
-  .avelis-stage {
-    display: flex;
-    gap: 14px;
-    align-items: flex-start;
-  }
-  .avelis-sidebar {
-    width: 224px;
-    background: var(--glass-rail-tint);
-    /* Vind hairline white stroke */
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  .avelis-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 14px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .avelis-brand {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: 0.4px;
-  }
-  .avelis-tag {
-    font-size: 10px;
-    font-weight: 700;
-    padding: 1px 5px;
-    border-radius: 4px;
-    border: 1px solid var(--text-accent);
-    color: var(--text-accent);
-  }
-  .avelis-nav {
-    display: flex;
-    flex-direction: column;
-    padding: 4px 0;
-  }
-  .avelis-nav-item {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 14px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-  .avelis-nav-item.active {
-    background: var(--accent-nav-tint);
-    color: var(--text-accent);
-    font-weight: 600;
-  }
-  .avelis-misc {
-    padding: 6px 14px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.8px;
-    color: var(--text-quiet);
-    background: var(--glass-header-tint);
-    border-top: 1px solid var(--divider-tint);
-    border-bottom: 1px solid var(--divider-tint);
-  }
-  .avelis-col {
-    width: 460px;
+
+  /* NullUI Window: #101010, radius 16, white@8% stroke */
+  .nullui-window {
+    width: 560px;
     background: var(--glass-shell-tint);
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 10px;
+    border-radius: 16px;
     overflow: hidden;
   }
-  .avelis-col-head {
+
+  /* NullUI TopBar 52px: icon + title 16 semibold + subtitle 13 dim */
+  .nullui-topbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    font-size: 13.5px;
-    font-weight: 600;
+    height: 52px;
+    padding: 0 14px;
   }
-  .avelis-rows {
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+  .nullui-title-lockup { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .nullui-title-texts { line-height: 1.1; }
+  .nullui-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+  .nullui-subtitle { font-size: 13px; color: var(--text-muted); }
+
+  /* NullUI window controls: 26px icons, radius 8, 4px gaps */
+  .nullui-controls { display: flex; gap: 4px; }
+  .nullui-ctl {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 13px;
   }
-  /* Vind BaseCard: translucent surface, hairline stroke, 10px radius */
-  .avelis-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 12px;
+
+  .nullui-body { display: flex; }
+
+  /* NullUI tab rail: 130px, items 34px r10, gap 4, icon 16 + label 14 TextDim */
+  .nullui-rail {
+    width: 130px;
+    padding: 4px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .nullui-tab {
+    height: 34px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 12px;
+    font-size: 14px; font-weight: 500;
     color: var(--text-muted);
-    font-size: 13px;
   }
-  .avelis-row.on {
-    background: rgba(255, 255, 255, 0.04);
+  .nullui-tab.active {
+    background: rgba(255, 255, 255, 0.12);
     color: var(--text-primary);
     font-weight: 600;
   }
-  .avelis-chip {
-    padding: 2px 8px;
-    border-radius: 4px;
-    background: rgba(255, 255, 255, 0.14);
-    font-size: 11px;
-    font-weight: 600;
+  .nullui-tab .ico { width: 16px; height: 16px; }
+
+  .nullui-content {
+    flex: 1;
+    padding: 14px 14px 14px 16px;
+    border-left: 1px solid rgba(255, 255, 255, 0.06);
   }
-  /* Vind iOS switch: 40x22 white pill w/ 16px dark knob when on */
-  .vind-switch {
-    position: relative;
-    width: 40px;
-    height: 22px;
-    border-radius: 11px;
-    background: #2e3231;
+
+  /* NullUI BaseCard: white@4% fill, white@5% stroke, radius 8 */
+  .nullui-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px;
+  }
+  .nullui-card .t { font-size: 14px; color: var(--text-primary); }
+  .nullui-card .d { font-size: 12px; color: var(--text-muted); }
+
+  /* NullUI switch: 40×22, ON = white + #121212 knob, OFF = #2e3231@32% */
+  .nullui-switch {
+    width: 40px; height: 22px; border-radius: 11px;
+    background: #2e3231; position: relative; flex-shrink: 0;
     border: 1px solid rgba(205, 212, 209, 0.28);
-    transition: background 0.2s ease;
-    flex-shrink: 0;
   }
-  .vind-switch::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 3px;
-    width: 16px;
-    height: 16px;
-    margin-top: -8px;
-    border-radius: 50%;
+  .nullui-switch::after {
+    content: ""; position: absolute; top: 2px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
     background: #e2e6e4;
-    transition: left 0.2s ease, background 0.2s ease;
   }
-  .avelis-row.on .vind-switch {
-    background: #ffffff;
-    border-color: rgba(255, 255, 255, 0.12);
-  }
-  .avelis-row.on .vind-switch::after {
-    left: 19px;
-    background: #121212;
+  .nullui-switch.on { background: #fff; }
+  .nullui-switch.on::after { left: 19px; background: #121212; }
+
+  .nullui-section {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--text-muted);
+    padding: 10px 2px 6px;
   }
 </style>
 </head>
 <body>
-<div class="avelis-stage">
-  <aside class="avelis-sidebar">
-    <div class="avelis-head">
-      <div class="avelis-brand">AVELIS <span class="avelis-tag">V2</span></div>
+<div class="nullui-window">
+  <div class="nullui-topbar">
+    <div class="nullui-title-lockup">
+      <div class="nullui-title-texts">
+        <div class="nullui-title">AVELIS</div>
+        <div class="nullui-subtitle">BONELAB Mod Menu · V6 NullUI</div>
+      </div>
     </div>
-    <div class="avelis-nav">
-      <div class="avelis-nav-item active"><span>Player</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Weapons</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Spawning</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Movement</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>World</span><span>›</span></div>
-      <div class="avelis-misc">MISC</div>
-      <div class="avelis-nav-item"><span>NPCs</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Visuals</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Fusion Ops</span><span>›</span></div>
-      <div class="avelis-nav-item"><span>Settings</span><span>›</span></div>
+    <div class="nullui-controls">
+      <div class="nullui-ctl">⌕</div>
+      <div class="nullui-ctl">–</div>
+      <div class="nullui-ctl">▢</div>
+      <div class="nullui-ctl">✕</div>
     </div>
-  </aside>
-  <section class="avelis-col">
-    <div class="avelis-col-head">
-      <span>Player</span>
-      <span>^</span>
+  </div>
+  <div class="nullui-body">
+    <div class="nullui-rail">
+      <div class="nullui-tab active"><span class="ico">◉</span>Home</div>
+      <div class="nullui-tab"><span class="ico">◎</span>General</div>
+      <div class="nullui-tab"><span class="ico">◍</span>Settings</div>
     </div>
-    <div class="avelis-rows">
-      <div class="avelis-row on"><span>God mode (Solo &amp; Fusion)</span><span class="vind-switch"></span></div>
-      <div class="avelis-row"><span>Restore health</span><span class="avelis-chip">Run</span></div>
-      <div class="avelis-row"><span>Climb any surface</span><span class="vind-switch"></span></div>
+    <div class="nullui-content">
+      <div class="nullui-section">Player</div>
+      <div class="nullui-card" style="margin-top:4px">
+        <div><div class="t">God mode (Solo &amp; Fusion)</div></div>
+        <div class="nullui-switch on"></div>
+      </div>
+      <div class="nullui-card" style="margin-top:4px">
+        <div><div class="t">Restore health</div></div>
+        <div class="d">Run</div>
+      </div>
     </div>
-  </section>
+  </div>
 </div>
 </body>
 </html>
