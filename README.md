@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="WordmarkV3.png" width="256" />
+  <img src="WordmarkV3.png" width="350" />
 </p>
 
 # Avelis Hub BL · Avelis V2
