@@ -952,6 +952,11 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
             var markW = markH * AvelisWordmark.Width / (float)AvelisWordmark.Height;
             Tile(panel, WindowLeft + MarginX + markW * .5f * Px, TopbarMidY, markW * Px, markH * Px, -.010f, wordmark);
         }
+        else
+        {
+            // Texture path unavailable — keep the V3 branding as a text label.
+            Themed(panel, WindowLeft + MarginX + 2f * Px, TopbarMidY, "AVELIS V3", 12f * Px, TextRole.Primary, TextAnchor.MiddleLeft);
+        }
 
         headerSearchBtn = Tile(panel, HeaderBtnX(0), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerSearchBtn);
         headerGearBtn   = Tile(panel, HeaderBtnX(1), TopbarMidY, 26f * Px, 26f * Px, -.006f, actionPill, 7f * Px); RecordRestScale(headerGearBtn);
@@ -1946,8 +1951,7 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
         {
             const int w = AvelisWordmark.Width;
             const int h = AvelisWordmark.Height;
-            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
-            assets.Add(texture);
+            log.Msg($"VR panel: wordmark decoding {w}x{h} mask ({AvelisWordmark.Mask.Length} hex chars).");
 
             // Decode RLE ((run, nibble) pairs) into a bottom-up RGBA buffer:
             // Unity's first pixel is the bottom-left, the mask's is top-left.
@@ -1975,13 +1979,19 @@ internal sealed class VrPanel(HubMenu menu, PlayerTools player, MelonLogger.Inst
                 }
             }
 
-            var raw = new Il2CppStructArray<byte>(pixels.Length);
-            for (var i = 0; i < pixels.Length; i++) raw[i] = pixels[i];
-            texture.LoadRawTextureData(raw);
-            texture.Apply(false, false);
+            log.Msg("VR panel: wordmark mask decoded; creating texture.");
+            var texture = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            assets.Add(texture);
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Bilinear;
+            // Same upload pattern as GlassTextures (proven on-device).
+            texture.LoadRawTextureData(new Il2CppStructArray<byte>(pixels));
+            texture.Apply(false, true);
+            log.Msg("VR panel: wordmark texture uploaded; creating material.");
 
             var material = Material(shader, Color.white, 3003);
             material.mainTexture = texture;
+            log.Msg("VR panel: wordmark ready.");
             return material;
         }
         catch (Exception exception)
