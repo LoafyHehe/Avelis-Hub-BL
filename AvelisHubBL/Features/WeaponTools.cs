@@ -19,13 +19,15 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private Func<object?, object>? inventoryInstance, magState, cartridge, projectile;
     private Func<object?, object>? lightGroup, mediumGroup, heavyGroup;
     private Func<object?, Transform>? firePoint;
-    private MethodInfo? addCartridge, getCartridgeCount, fireMethod;
+    private MethodInfo? addCartridge, getCartridgeCount, fireMethod, getBoneTransform;
     private Func<object?, int>? ammo, gunAmmo;
     private Func<object?, float>? damage, roundsPerMinute, roundsPerSecond, fireDuration, startSpeed;
     private Action<object, float>? setDamage, setRoundsPerMinute, setRoundsPerSecond, setFireDuration, setStartSpeed;
     private Action<object>? refill;
     private Func<object?, bool>? puppetIsDead;
+    private Func<object?, object>? puppetTargetAnimator;
     private Il2CppSystem.Type? puppetNativeType;
+    private object? headBoneArg;
     private GameObject? leftObject, rightObject;
     private Component? leftGun, rightGun;
     private float nextAutoFire, nextTargetScan, nextSlowFusionScan;
@@ -38,13 +40,21 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     private readonly record struct FireRate(float Rpm, float RoundsPerSecond, float Duration);
     private readonly Dictionary<Rigidbody, float> originalMasses = new();
     private bool weightlessApplied;
+    // Perf: rateDirty tracks whether fire-rate overrides are live so the
+    // no-gun-features fast path above can still restore them; fireAction is
+    // the Fire() method pre-compiled to a delegate (MethodInfo.Invoke
+    // allocates an argument array on every shot).
+    private bool rateDirty;
+    private Action<object>? fireAction;
+    // Lazy no-recoil patch state (see Bind note on AddForceAtPosition).
+    private MethodInfo? recoilPatchTarget;
+    private global::HarmonyLib.Harmony? recoilHarmony;
+    private bool recoilPatchLive;
     private AudioClip? blastClip, hitmarkerClip;
     private Material? blastMat;
     private Func<GameObject, object?>? lookupDamageReceiver;
-    private MethodInfo? receiveAttack, recoilTargetMethod;
+    private MethodInfo? receiveAttack;
     private Type? attackTypeClass, attackDamageEnum;
-    private global::HarmonyLib.Harmony? harmonyInstance;
-    private bool recoilHookInstalled, recoilHookAttempted;
 
     internal bool CanReserve { get; private set; }
     internal bool CanFillReserves => (inventoryInstance != null && addCartridge != null && (lightGroup != null || mediumGroup != null || heavyGroup != null)) || fusion.Detected;
@@ -60,7 +70,6 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
     internal void Bind(global::HarmonyLib.Harmony harmony)
     {
         active = this;
-        harmonyInstance = harmony;
         var gun = GameApi.Marrow("Gun");
         var inventory = GameApi.Marrow("AmmoInventory");
         var cartridgeType = GameApi.Marrow("Data.CartridgeData");
@@ -106,6 +115,14 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         {
             puppetNativeType = Il2CppType.From(puppetType);
             puppetIsDead = GameApi.Read<bool>(puppetType, "isDead");
+            puppetTargetAnimator = GameApi.Read<object>(puppetType, "targetAnimator");
+            var animType = GameApi.Find("UnityEngine.Animator");
+            var bonesEnum = GameApi.Find("UnityEngine.HumanBodyBones");
+            if (animType != null && bonesEnum != null)
+            {
+                getBoneTransform = GameApi.Method(animType, "GetBoneTransform", bonesEnum);
+                headBoneArg = Enum.ToObject(bonesEnum, 10); // HumanBodyBones.Head
+            }
         }
 
         attackTypeClass = GameApi.Marrow("Combat.Attack");
@@ -128,8 +145,15 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         if (Hook(harmony, fireMethod, prefix: nameof(BeginFire), finalizer: nameof(EndFire)))
         {
             CanDamage = cartridge != null && projectile != null && damage != null && setDamage != null;
-            recoilTargetMethod = GameApi.Method(typeof(Rigidbody), "AddForceAtPosition", typeof(Vector3), typeof(Vector3), typeof(ForceMode));
-            CanRecoil = recoilTargetMethod != null;
+            // Perf: the no-recoil filter is a Harmony prefix on
+            // Rigidbody.AddForceAtPosition — one of the hottest physics calls
+            // in the game (every impact, ragdoll and prop). Installing it
+            // permanently made every physics interaction in the scene pay a
+            // native→managed trampoline even with No Recoil OFF. The patch is
+            // now lazy: applied only while NoRecoil is on (see Update), and
+            // unpatched the moment it is turned off.
+            recoilPatchTarget = GameApi.Method(typeof(Rigidbody), "AddForceAtPosition", typeof(Vector3), typeof(Vector3), typeof(ForceMode));
+            CanRecoil = recoilPatchTarget != null;
         }
     }
 
@@ -153,16 +177,47 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
 
     internal void Update()
     {
+        // Lazy no-recoil patch: live only while the toggle is on. With it off,
+        // AddForceAtPosition runs at full native speed again. Uses a dedicated
+        // Harmony instance so Unpatch can never touch another mod's patches.
+        if (settings.Recoil.On)
+        {
+            if (!recoilPatchLive && recoilPatchTarget != null)
+            {
+                try
+                {
+                    recoilHarmony ??= new global::HarmonyLib.Harmony("AvelisHubBL.Recoil");
+                    recoilHarmony.Patch(recoilPatchTarget, prefix: Patch(nameof(FilterRecoil)));
+                    recoilPatchLive = true;
+                }
+                catch { recoilPatchTarget = null; }
+            }
+        }
+        else if (recoilPatchLive && recoilHarmony != null)
+        {
+            try { recoilHarmony.Unpatch(recoilPatchTarget!, HarmonyPatchType.All, "AvelisHubBL.Recoil"); } catch { }
+            recoilPatchLive = false;
+        }
+
         if (settings.Reserve.On && Time.unscaledTime >= nextReserveCheck)
         {
             nextReserveCheck = Time.unscaledTime + .5f;
             MaintainReserveStock();
         }
 
-        if (settings.Recoil.On && !recoilHookInstalled && !recoilHookAttempted && harmonyInstance != null && recoilTargetMethod != null)
+        // Perf: HeldLeft/HeldRight are reflection-delegate interop calls that
+        // used to run every frame even with every gun feature off. Only
+        // refresh them when at least one held-gun feature is active.
+        var needGuns = settings.WeightlessGuns.On
+            || settings.FullAuto.On
+            || settings.SilentAim.On
+            || (CanRapid && settings.FireRate.Value != 1f)
+            || (CanReload && settings.Reload.On && Time.unscaledTime >= nextRefill);
+        if (!needGuns)
         {
-            recoilHookAttempted = true;
-            recoilHookInstalled = Hook(harmonyInstance, recoilTargetMethod, prefix: nameof(FilterRecoil));
+            if (weightlessApplied) RestoreWeightlessGuns();
+            if (rateDirty) RestoreRates();
+            return;
         }
 
         if (gunChild == null)
@@ -189,6 +244,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                 if (rightGun != leftGun)
                     ApplyRate(rightGun);
             }
+            rateDirty = modifiedRates.Count > 0;
         }
         if (CanReload && settings.Reload.On && Time.unscaledTime >= nextRefill)
         {
@@ -207,7 +263,7 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
                 var rpm = roundsPerMinute != null ? roundsPerMinute(activeGun) : 600f;
                 var tunedRpm = MathF.Max(60f, rpm * settings.FireRate.Value);
                 nextAutoFire = Time.unscaledTime + (60f / tunedRpm);
-                try { fireMethod.Invoke(activeGun, null); } catch { }
+                try { fireAction ??= GameApi.Action(fireMethod); fireAction?.Invoke(activeGun); } catch { }
             }
         }
     }
@@ -219,7 +275,11 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         {
             var doSlow = now >= nextSlowFusionScan;
             if (doSlow) nextSlowFusionScan = now + .25f;
-            fusion.FillEspSnapshots(silentSnapshots, doSlow);
+            // Perf: same fix as the ESP — the cached snapshot list is already
+            // re-validated where it is consumed; the player walk only needs
+            // to run on the slow cadence, not every frame.
+            if (doSlow || silentSnapshots.Count == 0)
+                fusion.FillEspSnapshots(silentSnapshots, doSlow);
         }
         else if (silentSnapshots.Count > 0)
         {
@@ -260,17 +320,16 @@ internal sealed class WeaponTools(HubSettings initialSettings, PlayerTools playe
         Transform? headTr = null;
         try
         {
-            var children = puppet.GetComponentsInChildren<Transform>(false);
-            if (children != null)
+            if (getBoneTransform != null && headBoneArg != null && puppetTargetAnimator?.Invoke(puppet) is { } anim && GameApi.Alive(anim))
+                headTr = getBoneTransform.Invoke(anim, new[] { headBoneArg }) as Transform;
+            if (!GameApi.Alive(headTr))
             {
-                for (var i = 0; i < children.Count; i++)
+                foreach (var child in puppet.GetComponentsInChildren<Transform>(false))
                 {
-                    var child = children[i];
-                    if (!GameApi.Alive(child)) continue;
-                    var n = child!.name;
+                    if (child == null) continue;
+                    var n = child.name;
                     if (n.Equals("Head", StringComparison.OrdinalIgnoreCase)
-                        || n.EndsWith("Head", StringComparison.OrdinalIgnoreCase)
-                        || EspMath.MatchBoneSlot(n) == 4)
+                        || n.EndsWith("Head", StringComparison.OrdinalIgnoreCase))
                     {
                         headTr = child;
                         break;

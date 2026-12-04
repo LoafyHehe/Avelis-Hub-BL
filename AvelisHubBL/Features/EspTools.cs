@@ -224,12 +224,17 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             // too many instead of throwing through Update() every frame — a
             // repeatedly throwing update loop mid-render is a plausible path
             // to the hard native crash seen in Latest.log.
-            SafeHud("stats", () => UpdateStatsOverlay(head!));
-            SafeHud("alerts", () => UpdateAlertBanner(head!));
-            SafeHud("waypoints", () => UpdateWaypointBeacons(allowed, head!));
-            if (settings.EspNpcs.On) SafeHud("npc-tags", () => UpdateWorldTags(npcSlots, activeNpcs, head!.position, ScanNpcs, 1.35f, new Color(1f, .541f, .502f, .95f), .014f, .040f, .0025f));
+            //
+            // Perf: the old code built six closures and two delegate method-
+            // groups here EVERY frame (7+ heap objects per frame => steady GC
+            // pressure on Android's Boehm GC). This enum-dispatch version is
+            // allocation-free.
+            SafeHud(HudId.Stats, head!, allowed);
+            SafeHud(HudId.Alerts, head!, allowed);
+            SafeHud(HudId.Waypoints, head!, allowed);
+            if (settings.EspNpcs.On) SafeHud(HudId.NpcTags, head!, allowed);
             else HideWorldTags(npcSlots);
-            if (settings.EspWeapons.On) SafeHud("weapon-tags", () => UpdateWorldTags(weaponSlots, activeWeapons, head!.position, ScanWeapons, .22f, new Color(.612f, .765f, 1f, .92f), .012f, .036f, .0022f));
+            if (settings.EspWeapons.On) SafeHud(HudId.WeaponTags, head!, allowed);
             else HideWorldTags(weaponSlots);
         }
         else
@@ -274,7 +279,14 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
             if (doSlow)
                 nextSlowRefresh = now + SlowRefreshInterval;
 
-            fusion.FillEspSnapshots(snapshots, doSlow);
+            // Perf: FillEspSnapshots used to run EVERY frame, walking the
+            // whole Fusion player list through reflection delegates. The
+            // per-slot loop below already re-validates each cached snapshot
+            // (Alive + range) every frame, so the player list itself only
+            // needs refreshing on the slow cadence (0.25s) — same freshness,
+            // fraction of the interop calls.
+            if (doSlow)
+                fusion.FillEspSnapshots(snapshots, doSlow);
 
             if (settings.EspChams.On && !chamsDisabled)
             {
@@ -338,21 +350,47 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
 
     // Per-subsystem fault budget: three strikes and the subsystem turns itself
     // off for the session (logged once) instead of re-throwing through the
-    // render loop every frame.
-    private readonly Dictionary<string, int> hudFaults = new();
+    // render loop every frame. Keyed by int (enum) — no string hashing and,
+    // combined with the switch dispatch below, zero allocations per frame.
+    private readonly Dictionary<int, int> hudFaults = new();
 
-    private void SafeHud(string name, Action action)
+    private enum HudId { Stats, Alerts, Waypoints, NpcTags, WeaponTags }
+
+    private void SafeHud(HudId id, Transform head, bool allowed)
     {
-        if (hudFaults.TryGetValue(name, out var strikes) && strikes >= 3) return;
+        var key = (int)id;
+        if (hudFaults.TryGetValue(key, out var strikes) && strikes >= 3) return;
         try
         {
-            action();
+            switch (id)
+            {
+                case HudId.Stats:
+                    UpdateStatsOverlay(head);
+                    return;
+                case HudId.Alerts:
+                    UpdateAlertBanner(head);
+                    return;
+                case HudId.Waypoints:
+                    UpdateWaypointBeacons(allowed, head);
+                    return;
+                case HudId.NpcTags:
+                    UpdateWorldTags(npcSlots, activeNpcs, head.position, isNpc: true,
+                        heightOffset: 1.35f, color: new Color(1f, .541f, .502f, .95f),
+                        sizeMin: .014f, sizeMax: .040f, sizeK: .0025f);
+                    return;
+                case HudId.WeaponTags:
+                    UpdateWorldTags(weaponSlots, activeWeapons, head.position, isNpc: false,
+                        heightOffset: .22f, color: new Color(.612f, .765f, 1f, .92f),
+                        sizeMin: .012f, sizeMax: .036f, sizeK: .0022f);
+                    return;
+            }
         }
         catch (Exception ex)
         {
-            hudFaults[name] = strikes + 1;
-            if (hudFaults[name] >= 3)
-                log.Warning($"Avelis ESP: '{name}' disabled after 3 faults (last: {ex.GetBaseException().Message}).");
+            var count = strikes + 1;
+            hudFaults[key] = count;
+            if (count >= 3)
+                log.Warning($"Avelis ESP: '{id}' disabled after 3 faults (last: {ex.GetBaseException().Message}).");
         }
     }
 
@@ -880,13 +918,12 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
     // ------------------------------------------------------------------
     // World tags (NPCs / weapons) — generic, throttled, staggered
     // ------------------------------------------------------------------
-    private delegate void ScanDelegate();
 
     private void UpdateWorldTags(
         List<WorldTagSlot> slotList,
         List<(Component Src, string Name)> active,
         Vector3 camPos,
-        ScanDelegate scan,
+        bool isNpc,
         float heightOffset,
         Color color,
         float sizeMin,
@@ -894,18 +931,18 @@ internal sealed class EspTools(HubSettings settings, PlayerTools player, FusionT
         float sizeK)
     {
         var now = Time.unscaledTime;
-        if (ReferenceEquals(slotList, npcSlots))
+        if (isNpc)
         {
             if (now >= nextNpcScan)
             {
                 nextNpcScan = now + NpcScanInterval;
-                scan();
+                ScanNpcs();
             }
         }
         else if (now >= nextWeaponScan)
         {
             nextWeaponScan = now + WeaponScanInterval;
-            scan();
+            ScanWeapons();
         }
 
         var used = 0;

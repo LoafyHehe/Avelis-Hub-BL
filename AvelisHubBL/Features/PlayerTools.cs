@@ -58,11 +58,10 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private bool strengthDirty, jumped, flightApplied, noclipApplied, freezeApplied, triggerLatched, mortalityOverridden, regenOverridden;
     private Vector3 smoothedFlightVel;
     private float qsLastCheckedScale = 1f;
-    private bool qsPreviousEnabled, qsHasHooks, qsHooksAttempted;
+    private bool qsPreviousEnabled, qsHasHooks, qsHooksInstalled;
+    private readonly List<MethodInfo> qsPatchedTargets = new();
+    private global::HarmonyLib.Harmony? qsHarmony;
     private static bool qsReturnScaled, qsForceDefaultTime;
-    private HarmonyLib.Harmony? harmonyInstance;
-    private Type? boundHealthType;
-    private bool healthGuardAvailable, healthGuardsInstalled, healthGuardsAttempted;
     private Rigidbody? teleBody;
     private bool teleSavedGravity, teleWasHeld;
     private float teleDistance = 3f;
@@ -80,7 +79,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private MethodInfo? timeManagerResetMethod, timeManagerStaticReset;
     private Light? headLight;
     private bool airJumpTriggered, stickJumpLatched, menuOpenActive;
-    private float lastChordTime = -10f, nextQuickBindAt;
+    private float lastChordTime = -10f, nextQuickBindAt, nextQuickBindPoll;
 
     internal event Action<string>? OnToast;
     internal bool IsFlying => settings.Flight.On;
@@ -160,7 +159,6 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     internal void Bind(global::HarmonyLib.Harmony harmony)
     {
         active = this;
-        harmonyInstance = harmony;
         var rigType = GameApi.Marrow("RigManager");
         var physicsType = GameApi.Marrow("PhysicsRig");
         var controller = GameApi.MemberType(typeof(Player), "LeftController");
@@ -293,9 +291,10 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             }
         }
 
-        boundHealthType = healthType;
-        healthGuardAvailable = HasHealthGuardTargets(healthType);
-        HasDamageGuard = healthGuardAvailable;
+        PatchHealthGuards(harmony, healthType);
+        // Quicksilver hooks are lazy now — installed on first enable via
+        // PatchQuicksilverHooks() from UpdateQuicksilver(), which creates a
+        // dedicated Harmony instance for a surgical unpatch.
 
         var timeMgrType = GameApi.Marrow("TimeManager")
             ?? GameApi.Marrow("Utilities.TimeManager")
@@ -317,30 +316,6 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         }
     }
 
-    private static bool HasHealthGuardTargets(Type? healthType)
-    {
-        if (healthType == null) return false;
-        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-        for (var type = healthType; type != null && type != typeof(object); type = type.BaseType)
-        {
-            foreach (var method in type.GetMethods(flags | BindingFlags.DeclaredOnly))
-            {
-                if (!method.IsGenericMethodDefinition && !method.IsSpecialName
-                    && method.Name is ("OnReceivedDamage" or "TAKEDAMAGE" or "ApplyKillDamage" or "Dying"))
-                    return true;
-            }
-        }
-        return false;
-    }
-
-    private void EnsureHealthGuards()
-    {
-        if (healthGuardsInstalled || healthGuardsAttempted || harmonyInstance == null || boundHealthType == null)
-            return;
-        healthGuardsAttempted = true;
-        PatchHealthGuards(harmonyInstance, boundHealthType);
-    }
-
     private void PatchHealthGuards(global::HarmonyLib.Harmony harmony, Type? healthType)
     {
         if (healthType == null) return;
@@ -350,8 +325,6 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
         for (var type = healthType; type != null && type != typeof(object); type = type.BaseType)
         {
-            if (type.Namespace != null && type.Namespace.StartsWith("UnityEngine", StringComparison.Ordinal))
-                break;
             foreach (var method in type.GetMethods(flags | BindingFlags.DeclaredOnly))
             {
                 if (method.IsGenericMethodDefinition || method.IsSpecialName) continue;
@@ -369,8 +342,7 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             }
         }
 
-        healthGuardsInstalled = patched > 0;
-        HasDamageGuard = healthGuardsInstalled || healthGuardAvailable;
+        HasDamageGuard = patched > 0;
     }
 
     private object? CurrentHealth() => rig != null ? getHealth?.Invoke(rig) : null;
@@ -559,21 +531,29 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         var jump = jumped;
         jumped = false;
 
-        // Infinite air jump stick flick check
-        var grounder = getGrounder?.Invoke(physicsRig);
-        var isGrounded = GameApi.Alive(grounder) && grounded?.Invoke(grounder) == true;
-        if (!isGrounded && settings.InfiniteAirJump.On)
+        // Infinite air jump stick flick check. Perf: the grounder lookup is
+        // an interop call chain; only pay it when air-jump is actually on.
+        if (settings.InfiniteAirJump.On)
         {
-            var stickY = ReadStick(getRight).y;
-            if (stickY > .68f)
+            var grounder = getGrounder?.Invoke(physicsRig);
+            var isGrounded = GameApi.Alive(grounder) && grounded?.Invoke(grounder) == true;
+            if (!isGrounded)
             {
-                if (!stickJumpLatched)
+                var stickY = ReadStick(getRight).y;
+                if (stickY > .68f)
                 {
-                    stickJumpLatched = true;
-                    airJumpTriggered = true;
+                    if (!stickJumpLatched)
+                    {
+                        stickJumpLatched = true;
+                        airJumpTriggered = true;
+                    }
+                }
+                else if (stickY < .25f)
+                {
+                    stickJumpLatched = false;
                 }
             }
-            else if (stickY < .25f)
+            else
             {
                 stickJumpLatched = false;
             }
@@ -741,7 +721,20 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
     private void UpdateHealth()
     {
+        // Perf: with no health feature engaged this method is a no-op, but it
+        // still cost several reflection/interop calls per physics tick
+        // (IsNetworked, getHealth, mode reads). All of the restore paths
+        // guarded below early-out on the same flags, so skipping when
+        // everything is clean is behaviour-identical.
         var regenMode = (int)MathF.Round(settings.HealthRegenOverride.Value);
+        if (regenMode == 0
+            && !regenOverridden
+            && !mortalityOverridden
+            && !settings.God.On
+            && protectedHealth == null)
+        {
+            return;
+        }
         if (fusion.CanRegenerationOverride && (fusion.IsNetworked() || fusion.Detected))
         {
             if (regenMode == 0 && regenOverridden)
@@ -761,8 +754,6 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             RestoreHealth();
             return;
         }
-
-        EnsureHealthGuards();
 
         var health = getHealth?.Invoke(rig);
         if (!GameApi.Alive(health))
@@ -953,13 +944,9 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             if (beacon.GetComponent<Collider>() is { } col) col.enabled = false;
             if (beacon.GetComponent<MeshRenderer>() is { } mr)
             {
-                var shader = Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-                if (shader != null)
-                {
-                    var mat = new Material(shader);
-                    mat.color = new Color(.22f, .85f, 1f, .92f);
-                    mr.material = mat;
-                }
+                var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Sprites/Default"));
+                mat.color = new Color(.22f, .85f, 1f, .92f);
+                mr.material = mat;
             }
         }
 
@@ -1360,8 +1347,20 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
 
     // ─── Quicksilver Bullet-Time (Lakatrazz/Quicksilver) ───
 
-    private void PatchQuicksilverHooks(global::HarmonyLib.Harmony harmony)
+    // Perf: Harmony detours on Time.deltaTime / fixedDeltaTime / timeScale
+    // getters used to be installed permanently at startup — even with
+    // Quicksilver OFF. Those getters are among the most-called APIs in the
+    // engine (every game script reading time pays a native→managed trampoline
+    // through our postfix). That constant overhead is the prime suspect for
+    // the "constant ~19 fps" report. Now the hooks are lazy: installed on the
+    // first Quicksilver enable, fully unpatched when it is turned off. A
+    // dedicated Harmony instance ("AvelisHubBL.Quicksilver") makes the
+    // unpatch surgical — it can never touch another mod's patches.
+    private void PatchQuicksilverHooks()
     {
+        if (qsHooksInstalled) return;
+        qsHarmony ??= new global::HarmonyLib.Harmony("AvelisHubBL.Quicksilver");
+        var harmonyForPatch = qsHarmony;
         var patched = 0;
         void TryPatch(MethodInfo? target, string? prefixName = null, string? postfixName = null)
         {
@@ -1370,8 +1369,9 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
             {
                 var pre = prefixName != null ? new HarmonyMethod(typeof(PlayerTools), prefixName) : null;
                 var post = postfixName != null ? new HarmonyMethod(typeof(PlayerTools), postfixName) : null;
-                harmony.Patch(target, prefix: pre, postfix: post);
+                harmonyForPatch.Patch(target, prefix: pre, postfix: post);
                 patched++;
+                qsPatchedTargets.Add(target);
             }
             catch (Exception ex)
             {
@@ -1409,6 +1409,21 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         TryPatch(typeof(Time).GetProperty("fixedDeltaTime", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod(), postfixName: nameof(QsGetFixedDeltaTimePostfix));
         TryPatch(typeof(Time).GetProperty("timeScale", BindingFlags.Public | BindingFlags.Static)?.GetGetMethod(), postfixName: nameof(QsGetTimeScalePostfix));
         qsHasHooks = patched > 0;
+        qsHooksInstalled = patched > 0;
+    }
+
+    private void UnpatchQuicksilverHooks()
+    {
+        if (!qsHooksInstalled) return;
+        foreach (var target in qsPatchedTargets)
+        {
+            if (target == null) continue;
+            try { qsHarmony?.Unpatch(target, HarmonyPatchType.All, "AvelisHubBL.Quicksilver"); }
+            catch { }
+        }
+        qsPatchedTargets.Clear();
+        qsHooksInstalled = false;
+        qsHasHooks = false;
     }
 
     private static bool IsQuicksilverRunning => active != null && active.settings.Quicksilver.On && active.gameplayAllowed() && active.rig != null;
@@ -1488,15 +1503,17 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
         if (!enabled)
         {
             if (qsPreviousEnabled) RestoreQuicksilver();
+            // Perf: fully remove the Time-getter detours while Quicksilver is
+            // off so no other script pays our trampoline cost.
+            if (qsHooksInstalled) UnpatchQuicksilverHooks();
             qsPreviousEnabled = false;
             return;
         }
 
-        if (!qsHasHooks && !qsHooksAttempted && harmonyInstance != null)
-        {
-            qsHooksAttempted = true;
-            PatchQuicksilverHooks(harmonyInstance);
-        }
+        // Lazy-install: hooks (including the Time getter detours) only exist
+        // while Quicksilver is actually running.
+        if (!qsHooksInstalled)
+            PatchQuicksilverHooks();
 
         if (readBallLoco != null && !readBallLoco(physicsRig))
             return;
@@ -1859,6 +1876,11 @@ internal sealed class PlayerTools(HubSettings initialSettings, FusionTools initi
     private void UpdateQuickBinds()
     {
         if (!settings.QuickBinds.On || Time.unscaledTime < nextQuickBindAt) return;
+        // Perf: four reflection button reads per physics tick (~72/s) was
+        // pure interop overhead; 90ms polling keeps chords snappy while
+        // cutting the reads ~7x.
+        if (Time.unscaledTime < nextQuickBindPoll) return;
+        nextQuickBindPoll = Time.unscaledTime + .09f;
 
         var leftThumb = ReadButton(getLeft, thumbClickDown);
         var rightThumb = ReadButton(getRight, thumbClickDown);
