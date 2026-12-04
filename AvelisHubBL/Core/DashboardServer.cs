@@ -29,6 +29,7 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
     private Thread? worker;
     private volatile bool running;
     private float nextRefresh;
+    private int builtRevision = -1;
 
     internal void Start()
     {
@@ -89,9 +90,16 @@ internal sealed class DashboardServer(HubMenu menu, MelonLogger.Instance log) : 
                 log.Warning($"Dashboard theme change failed: {exception.GetBaseException().Message}");
             }
         }
-        if (refreshed || Time.unscaledTime >= nextRefresh)
+        // Perf: BuildState() serialises every section/row through the
+        // reflection-backed Value callbacks on the MAIN thread. It used to
+        // run every 0.5s unconditionally (~2Hz hitch source). Now it only
+        // runs when the menu actually changed (Revision bump) or after a
+        // 1.5s idle fallback, cutting the serialisation cost ~3x for a
+        // dashboard that is often not even open.
+        if (refreshed || menu.Revision != builtRevision || Time.unscaledTime >= nextRefresh)
         {
-            nextRefresh = Time.unscaledTime + .5f;
+            nextRefresh = Time.unscaledTime + 1.5f;
+            builtRevision = menu.Revision;
             try { stateJson = BuildState(); }
             catch (Exception exception)
             {

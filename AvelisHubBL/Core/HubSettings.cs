@@ -91,7 +91,7 @@ internal sealed class HubSettings
         Language = PreferenceNumber("Language", 0f, 0f, 4f, 1f);
         LeftHanded = PreferenceToggle("LeftHanded", 0f);
         WristAnchor = PreferenceNumber("WristAnchor", 0f, 0f, 2f, 1f); // 0=Auto (Opposite Hand), 1=Left Wrist, 2=Right Wrist
-        PanelScale = PreferenceNumber("WristPanelScale", 1f, .7f, 1.4f, .1f);
+        PanelScale = PreferenceNumber("WristPanelScale", 1.15f, .7f, 1.5f, .05f); // V4: bigger default, finer steps
         UiAudio = PreferenceToggle("UiAudio", 1f);
         LightTheme = PreferenceToggle("LightTheme", 0f);
 

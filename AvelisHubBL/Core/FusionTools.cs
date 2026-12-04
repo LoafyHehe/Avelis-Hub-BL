@@ -186,7 +186,31 @@ internal sealed class FusionTools
     internal int TrackedNetworkSpawnCount => spawnedEntityIds.Count;
     internal int SpawnLogCount { get { lock (spawnLog) return spawnLog.Count; } }
 
+    // Perf: IsNetworked() answered up to 4 reflection-delegate (IL2CPP) calls
+    // and is hit several times per frame (runtime gating, ESP, weapons, HUD,
+    // status text). Lobby membership cannot flip faster than ~250ms, so the
+    // result is cached with a short TTL and re-validated at most 4x/second.
+    private float networkedCacheAt = -1f;
+    private bool networkedCache;
+
+    internal void ResetNetworkCache()
+    {
+        networkedCacheAt = -1f;
+        networkedCache = false;
+    }
+
     internal bool IsNetworked()
+    {
+        var now = Time.unscaledTime;
+        if (networkedCacheAt >= 0f && now - networkedCacheAt < .25f)
+            return networkedCache;
+        var result = ComputeNetworked();
+        networkedCache = result;
+        networkedCacheAt = now;
+        return result;
+    }
+
+    private bool ComputeNetworked()
     {
         if (fusionAssembly == null) return false;
         try

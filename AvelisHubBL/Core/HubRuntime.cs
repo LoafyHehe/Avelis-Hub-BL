@@ -30,6 +30,12 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     private int fusionRetryAttempts;
     private const int MaxFusionRetries = 10;
 
+    // Perf: HelperMethods.IsLoading() crosses into IL2CPP every call and the
+    // loading state cannot flip more than a few times a second — cache it.
+    private float loadingCacheAt = -1f;
+    private bool loadingCache;
+    private double lastFrameMark = -1d;
+
     internal void Initialize()
     {
         try
@@ -83,6 +89,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     {
         if (!ready || disabled)
             return;
+        var frameStart = PerfProbe.Mark();
         try
         {
             if ((!fusion.Detected || !fusion.CanNetworkSpawn)
@@ -93,7 +100,7 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
                 fusionRetryAttempts++;
                 Bind("Fusion", () => fusion.Bind(harmony));
             }
-            var playable = Time.unscaledTime >= sceneReadyAt && player.Head != null && !Loading();
+            var playable = Time.unscaledTime >= sceneReadyAt && player.Head != null && !LoadingCached();
             if (allowed && !playable)
                 Restore();
             allowed = playable;
@@ -107,31 +114,42 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
                 reason = nextReason;
                 menu.Invalidate();
             }
-            menu.TryAttach();
-            fusion.Update();
+            using (PerfProbe.Step(PerfProbe.Menu)) { menu.TryAttach(); }
+            using (PerfProbe.Step(PerfProbe.Fusion)) { fusion.Update(); }
             var alertNow = defense?.ActiveAlertText;
             if (!string.Equals(alertNow, lastAlertSnapshot, StringComparison.Ordinal))
             {
                 lastAlertSnapshot = alertNow;
                 menu.Invalidate();
             }
-            if (spawn.Update(allowed)) menu.Invalidate();
-            avatars.Update(allowed);
-            esp.Update(allowed);
+            using (PerfProbe.Step(PerfProbe.Spawn))
+            {
+                if (spawn.Update(allowed)) menu.Invalidate();
+            }
+            using (PerfProbe.Step(PerfProbe.Avatars)) { avatars.Update(allowed); }
+            using (PerfProbe.Step(PerfProbe.Esp)) { esp.Update(allowed); }
             if (allowed)
             {
-                world.Update();
-                weapons.Update();
+                using (PerfProbe.Step(PerfProbe.World)) { world.Update(); }
+                using (PerfProbe.Step(PerfProbe.Weapons)) { weapons.Update(); }
             }
-            var chord = player.Chord;
+            bool chord;
+            using (PerfProbe.Step(PerfProbe.Chord)) { chord = player.Chord; }
             if (chord && !chordHeld)
                 TogglePanel();
             chordHeld = chord;
-            panel.Update();
-            dashboard?.Update();
-            menu.SyncBoneMenu();
+            using (PerfProbe.Step(PerfProbe.Panel)) { panel.Update(); }
+            using (PerfProbe.Step(PerfProbe.Dashboard)) { dashboard?.Update(); }
+            using (PerfProbe.Step(PerfProbe.Menu)) { menu.SyncBoneMenu(); }
         }
         catch (Exception exception) { Fault(exception); }
+        finally
+        {
+            var frameEnd = PerfProbe.Mark();
+            if (lastFrameMark >= 0d)
+                PerfProbe.Frame(frameEnd - lastFrameMark, log);
+            lastFrameMark = frameEnd;
+        }
     }
 
     internal void LateUpdate()
@@ -154,6 +172,19 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
     {
         try { return HelperMethods.IsLoading(); }
         catch (NullReferenceException) { return true; }
+    }
+
+    // Perf: IsLoading() is an IL2CPP interop call; the answer cannot change
+    // meaningfully faster than ~100ms, so cache it and cut one native call
+    // per frame from the hot path.
+    private bool LoadingCached()
+    {
+        var now = Time.unscaledTime;
+        if (loadingCacheAt >= 0f && now - loadingCacheAt < .1f)
+            return loadingCache;
+        loadingCache = Loading();
+        loadingCacheAt = now;
+        return loadingCache;
     }
 
     private string TogglePanel()
@@ -217,6 +248,8 @@ internal sealed class HubRuntime(MelonLogger.Instance log, global::HarmonyLib.Ha
         Restore();
         fusionRetryAttempts = 0;
         nextFusionCheck = 0f;
+        loadingCacheAt = -1f;
+        fusion.ResetNetworkCache();
         Bind("Fusion", () => fusion.Bind(harmony));
         Bind("scene cleanup", spawn.ChangeScene);
         Bind("esp scene cleanup", esp.ChangeScene);
